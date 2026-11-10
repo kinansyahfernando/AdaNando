@@ -5,6 +5,10 @@ import '../../../../core/utils/responsive.dart';
 import '../../data/models/question.dart';
 import '../providers/practice_provider.dart';
 import 'practice_page.dart';
+import '../widgets/question_image.dart';
+import '../widgets/math_text.dart';
+import '../widgets/animated_number.dart';
+import '../widgets/confetti_burst.dart';
 
 /// Ringkasan hasil latihan + tinjauan semua soal.
 class PracticeResultPage extends StatelessWidget {
@@ -88,7 +92,7 @@ class _SummaryCard extends StatelessWidget {
     final color = result.subtest.color;
     final percent = (result.accuracy * 100).round();
 
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -116,18 +120,14 @@ class _SummaryCard extends StatelessWidget {
                 SizedBox(
                   width: 140,
                   height: 140,
-                  child: CircularProgressIndicator(
-                    value: result.accuracy,
-                    strokeWidth: 10,
-                    backgroundColor: AppColors.border,
-                    color: color,
-                  ),
+                  child: AnimatedRing(value: result.accuracy, color: color),
                 ),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      '$percent%',
+                    AnimatedNumber(
+                      value: percent,
+                      suffix: '%',
                       style: TextStyle(
                         fontSize: 34,
                         fontWeight: FontWeight.w800,
@@ -189,6 +189,12 @@ class _SummaryCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+    return Stack(
+      children: [
+        card,
+        if (result.accuracy >= 0.7) const Positioned.fill(child: ConfettiBurst()),
+      ],
     );
   }
 }
@@ -350,7 +356,7 @@ class _ReviewTile extends StatelessWidget {
           style: const TextStyle(fontSize: 13, color: AppColors.muted),
         ),
         children: [
-          Text(
+          MathText(
             question.text,
             style: const TextStyle(
               fontSize: 14.5,
@@ -359,6 +365,10 @@ class _ReviewTile extends StatelessWidget {
               color: AppColors.ink,
             ),
           ),
+          if (question.imageUrl != null) ...[
+            const SizedBox(height: 12),
+            QuestionImage(url: question.imageUrl!),
+          ],
           const SizedBox(height: 10),
           Text(
             'Jawabanmu: ${Question.labelOf(review.selectedIndex)}. ${question.options[review.selectedIndex]}',
@@ -372,7 +382,7 @@ class _ReviewTile extends StatelessWidget {
           if (!review.isCorrect) ...[
             const SizedBox(height: 4),
             Text(
-              'Jawaban benar: ${question.correctLabel}. ${question.options[question.correctIndex]}',
+              'Jawaban benar: ${question.correctLabel}. ${question.optionLabel(question.correctIndex)}',
               style: const TextStyle(
                 fontSize: 14,
                 height: 1.4,
@@ -392,7 +402,7 @@ class _ReviewTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          MathText(
             question.explanation,
             style: const TextStyle(
               fontSize: 14,

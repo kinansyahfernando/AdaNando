@@ -5,5 +5,5 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 COPY . .
 EXPOSE 3000
-# Tabel dibuat / diperbarui otomatis oleh server.js tiap start (aman diulang)
-CMD ["node", "server.js"]
+# Tabel dibuat / diperbarui otomatis tiap start (aman diulang), lalu server berjalan
+CMD ["sh", "-c", "node scripts/migrate.js && node server.js"]

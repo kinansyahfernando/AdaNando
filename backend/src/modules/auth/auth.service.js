@@ -28,8 +28,9 @@ const classNameOf = async (classId) => {
   return rows[0] ? rows[0].name : null;
 };
 
-const issueToken = (user, sid) =>
-  jwt.sign({ id: user.id, role: user.role, sid }, env.jwtSecret, { expiresIn: env.jwtExpires });
+// ts = waktu penerbitan (ms). Dipakai untuk mencabut semua token lama saat pengguna keluar / ganti password.
+const issueToken = (user, sid, ts = Date.now()) =>
+  jwt.sign({ id: user.id, role: user.role, sid, ts }, env.jwtSecret, { expiresIn: env.jwtExpires });
 
 const login = async (req, identifier, password) => {
   const id = str(identifier, 150).toLowerCase();
@@ -116,14 +117,16 @@ const changePassword = async (req, user, oldPassword, newPassword) => {
   if (oldPassword === newPassword) throw new HttpError('Password baru harus berbeda dari password lama.');
 
   const sid = crypto.randomBytes(16).toString('hex'); // sesi lain otomatis keluar
-  await pool.query('UPDATE users SET password = ?, must_change_password = 0, session_id = ? WHERE id = ?',
-    [await bcrypt.hash(String(newPassword), 10), sid, user.id]);
+  const now = Date.now();
+  await pool.query('UPDATE users SET password = ?, must_change_password = 0, session_id = ?, logout_at = ? WHERE id = ?',
+    [await bcrypt.hash(String(newPassword), 10), sid, now, user.id]);
   await audit(req, 'change_password', user.email);
-  return { message: 'Password berhasil diganti.', token: issueToken(user, sid) };
+  return { message: 'Password berhasil diganti.', token: issueToken(user, sid, now) };
 };
 
 const logout = async (req, user) => {
-  await pool.query('UPDATE users SET session_id = NULL WHERE id = ?', [user.id]);
+  // Semua token yang terbit sebelum saat ini (aplikasi, panel, perangkat lain) langsung tidak berlaku
+  await pool.query('UPDATE users SET session_id = NULL, logout_at = ? WHERE id = ?', [Date.now(), user.id]);
   await audit(req, 'logout', user.email);
   return { message: 'OK' };
 };

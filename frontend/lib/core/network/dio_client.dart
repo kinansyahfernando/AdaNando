@@ -35,6 +35,14 @@ class DioClient {
     return 'http://127.0.0.1:3000/api/v1';
   }
 
+  /// Alamat lengkap untuk berkas milik server (gambar soal, mis. /uploads/…).
+  /// Alamat yang sudah lengkap (http…) dikembalikan apa adanya.
+  static String assetUrl(String path) {
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    final origin = baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
+    return path.startsWith('/') ? '$origin$path' : '$origin/$path';
+  }
+
   /// Singleton Dio, dibuat sekali saat pertama dipakai (lazy).
   static final Dio instance = _build();
 

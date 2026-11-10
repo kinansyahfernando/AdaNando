@@ -31,6 +31,14 @@ examsRouter.get('/', wrap(async (req, res) => {
   const [attempts] = await pool.query(
     "SELECT id, exam_id, status, end_reason, started_at FROM exam_attempts WHERE user_id = ? AND COALESCE(end_reason,'') <> 'reset' ORDER BY id DESC", [user.id]
   );
+  // Jumlah soal tersedia di bank per mapel (untuk menampilkan jumlah soal yang sebenarnya diterima)
+  const [poolRows] = await pool.query(
+    "SELECT subtest_id, COUNT(*) AS n FROM questions WHERE is_active = 1 AND usage_type IN ('ujian','semua') GROUP BY subtest_id"
+  );
+  const poolOf = new Map(poolRows.map((r) => [r.subtest_id, Number(r.n)]));
+  const effectiveTotal = (exam) => exam.sections.reduce((n, s) => n + (s.questionIds && s.questionIds.length
+    ? s.questionIds.length : Math.min(s.questions, poolOf.get(s.subtestId) || 0)), 0);
+
   const now = Date.now();
   const items = [];
   for (const row of exams) {
@@ -51,9 +59,8 @@ examsRouter.get('/', wrap(async (req, res) => {
     items.push({
       id: exam.id, title: exam.title, description: exam.description, kind: exam.kind,
       startAt: exam.startAt, endAt: exam.endAt, phase,
-      totalQuestions: totalQuestions(exam), totalSeconds: totalSeconds(exam),
+      totalQuestions: effectiveTotal(exam), totalSeconds: totalSeconds(exam),
       sections: exam.sections.length,
-      maxViolations: exam.maxViolations,
       requiresToken: !!exam.accessToken,
       maxAttempts: exam.maxAttempts,
       runningAttemptId: running ? running.id : null,

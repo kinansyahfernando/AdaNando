@@ -6,6 +6,7 @@ import 'account_page.dart';
 import 'belajar_bareng_page.dart';
 import 'potensi_page.dart';
 import 'student_home_page.dart';
+import '../widgets/logout_dialog.dart';
 
 /// Kerangka utama siswa: menu bawah di HP, menu samping di layar lebar.
 /// Tab: Beranda (pilih subtes) · Belajar Bareng · Potensi · Akun.
@@ -49,6 +50,20 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
                     ? NavigationRailLabelType.none
                     : NavigationRailLabelType.all,
                 backgroundColor: AppColors.surface,
+                trailing: Expanded(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: IconButton(
+                        tooltip: 'Keluar',
+                        color: AppColors.danger,
+                        icon: const Icon(Icons.logout_rounded),
+                        onPressed: () => confirmAndLogout(context),
+                      ),
+                    ),
+                  ),
+                ),
                 destinations: const [
                   NavigationRailDestination(
                     icon: Icon(Icons.home_outlined),

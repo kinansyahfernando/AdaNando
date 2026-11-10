@@ -12,6 +12,9 @@ external void _fullscreen();
 @JS('adaExamExitFullscreen')
 external void _exitFullscreen();
 
+@JS('adaVibrate')
+external void _vibrate(int ms);
+
 /// Penjaga ujian untuk web / PWA (laptop, Chromebook, iPhone, Android).
 class ExamGuard {
   ExamGuard._();
@@ -44,6 +47,13 @@ class ExamGuard {
   static void exitFullscreen() {
     try {
       _exitFullscreen();
+    } catch (_) {}
+  }
+
+  /// Getar singkat (Android Chrome). Aman dipanggil di browser yang tidak mendukung.
+  static void vibrate([int ms = 200]) {
+    try {
+      _vibrate(ms);
     } catch (_) {}
   }
 }

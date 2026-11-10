@@ -5,34 +5,13 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../auth/presentation/pages/change_password_page.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../widgets/logout_dialog.dart';
 
 /// Halaman akun siswa: info singkat dan tombol keluar.
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
 
-  Future<void> _confirmLogout(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Keluar dari akun?'),
-        content: const Text('Kamu perlu login lagi untuk melanjutkan belajar.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || !context.mounted) return;
-
-    await context.read<AuthProvider>().logout();
-  }
+  Future<void> _confirmLogout(BuildContext context) => confirmAndLogout(context);
 
   @override
   Widget build(BuildContext context) {

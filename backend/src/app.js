@@ -61,27 +61,38 @@ api.use('/practice', require('./modules/practice/practice.routes'));
 const { examsRouter, attemptsRouter } = require('./modules/attempts/attempts.routes');
 api.use('/exams', examsRouter);
 api.use('/attempts', attemptsRouter);
+api.use('/announcements', require('./modules/announcements/announcements.routes').publicRouter);
 
 // Panel guru / admin
 const staff = express.Router();
-staff.use(authenticate, requirePasswordChanged, requireRole('admin', 'guru'));
+staff.use(authenticate, requirePasswordChanged, requireRole('admin', 'guru', 'pengawas'));
 staff.use('/users', require('./modules/users/users.routes'));
 staff.use('/classes', require('./modules/classes/classes.routes'));
 staff.use('/subjects', require('./modules/subjects/subjects.routes'));
 staff.use('/questions', require('./modules/questions/questions.routes'));
 staff.use('/exams', require('./modules/exams/exams.routes'));
 staff.use('/potensi', require('./modules/reports/potensi.routes'));
+staff.use('/exports', require('./modules/exports/exports.routes'));
+staff.use('/announcements', require('./modules/announcements/announcements.routes').staff);
 staff.use('/', require('./modules/reports/dashboard.routes'));
 api.use('/admin', staff);
 
 app.use('/api/v1', api);
 app.use('/api', (req, res) => notFound(req, res));
 
+// ---------- Gambar soal: /uploads/... (CORS agar Flutter Web boleh memuatnya) ----------
+app.use('/uploads', cors(corsOptions), (req, res, next) => {
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  next();
+}, express.static(path.join(__dirname, '..', 'public', 'uploads'), { index: false, dotfiles: 'deny' }));
+
 // ---------- Panel admin (web) di /admin ----------
 const adminDir = path.join(__dirname, '..', 'public', 'admin');
 app.use('/admin', (req, res, next) => {
   res.setHeader('Content-Security-Policy',
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
   res.setHeader('Cache-Control', 'no-cache');
   next();
 }, express.static(adminDir));

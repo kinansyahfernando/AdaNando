@@ -12,6 +12,8 @@ class Question {
     this.correctIndex = -1,
     this.explanation = '',
     this.passage,
+    this.imageUrl,
+    this.optionImages = const [],
   });
 
   final String id;
@@ -22,6 +24,12 @@ class Question {
 
   final String text;
   final List<String> options;
+
+  /// Gambar pada pertanyaan (alamat relatif server, mis. /uploads/…), bila ada.
+  final String? imageUrl;
+
+  /// Gambar pada tiap pilihan (sejajar dengan [options]); null = tanpa gambar.
+  final List<String?> optionImages;
 
   /// Indeks jawaban benar (0 = A, 1 = B, dst). -1 = belum diketahui.
   final int correctIndex;
@@ -36,6 +44,16 @@ class Question {
 
   String get correctLabel => hasKey ? labelOf(correctIndex) : '-';
 
+  /// Gambar pilihan ke-[i] (atau null).
+  String? optionImage(int i) =>
+      i >= 0 && i < optionImages.length ? optionImages[i] : null;
+
+  /// Teks pilihan untuk kalimat ringkas; pilihan yang hanya berisi gambar ditulis "(gambar)".
+  String optionLabel(int i) =>
+      (i >= 0 && i < options.length && options[i].trim().isNotEmpty)
+      ? options[i]
+      : '(gambar)';
+
   Question withKey({required int correctIndex, required String explanation}) {
     return Question(
       id: id,
@@ -43,6 +61,8 @@ class Question {
       text: text,
       options: options,
       passage: passage,
+      imageUrl: imageUrl,
+      optionImages: optionImages,
       correctIndex: correctIndex,
       explanation: explanation,
     );
@@ -56,6 +76,12 @@ class Question {
       text: (json['text'] ?? '').toString(),
       options: ((json['options'] as List?) ?? const [])
           .map((e) => e.toString())
+          .toList(),
+      imageUrl: (json['imageUrl'] is String && (json['imageUrl'] as String).isNotEmpty)
+          ? json['imageUrl'] as String
+          : null,
+      optionImages: ((json['optionImages'] as List?) ?? const [])
+          .map((e) => (e is String && e.isNotEmpty) ? e : null)
           .toList(),
       correctIndex: json['correctIndex'] is int
           ? json['correctIndex'] as int

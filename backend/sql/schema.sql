@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS questions (
   passage       TEXT        NULL,
   text          TEXT        NOT NULL,
   options       TEXT        NOT NULL,
+  image_url     VARCHAR(255) NULL,
+  option_images TEXT        NULL,
   correct_index TINYINT     NOT NULL,
   explanation   TEXT        NULL,
   difficulty    TINYINT     NOT NULL DEFAULT 2,
@@ -51,7 +53,7 @@ CREATE TABLE IF NOT EXISTS exams (
   end_at            BIGINT       NULL,
   access_token      VARCHAR(12)  NULL,
   max_attempts      INT          NOT NULL DEFAULT 1,
-  max_violations    INT          NOT NULL DEFAULT 2,
+  max_violations    INT          NOT NULL DEFAULT 3,
   shuffle_questions TINYINT(1)   NOT NULL DEFAULT 1,
   shuffle_options   TINYINT(1)   NOT NULL DEFAULT 1,
   result_mode       VARCHAR(10)  NOT NULL DEFAULT 'score',
@@ -82,6 +84,7 @@ CREATE TABLE IF NOT EXISTS exam_attempts (
   extra_seconds      INT          NOT NULL DEFAULT 0,
   ip                 VARCHAR(64)  NULL,
   user_agent         VARCHAR(255) NULL,
+  total_questions    INT          NULL,
   plan               MEDIUMTEXT   NOT NULL,
   answers            MEDIUMTEXT   NULL,
   KEY idx_exam_user (exam_id, user_id),
@@ -120,4 +123,26 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   ip         VARCHAR(64)  NULL,
   created_at BIGINT       NOT NULL,
   KEY idx_time (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS announcements (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  title      VARCHAR(150) NOT NULL,
+  body       TEXT         NOT NULL,
+  is_active  TINYINT(1)   NOT NULL DEFAULT 1,
+  created_by INT          NULL,
+  created_at BIGINT       NOT NULL,
+  expires_at BIGINT       NULL,
+  KEY idx_active (is_active, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS export_files (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  file_id    VARCHAR(40)  NOT NULL UNIQUE,
+  title      VARCHAR(200) NOT NULL,
+  kind       VARCHAR(10)  NOT NULL,
+  filename   VARCHAR(200) NOT NULL,
+  size_bytes INT          NOT NULL DEFAULT 0,
+  created_by INT          NULL,
+  created_at BIGINT       NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

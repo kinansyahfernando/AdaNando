@@ -2,7 +2,6 @@
 const env = require('./src/config/env');
 const app = require('./src/app');
 const { testConnection } = require('./src/config/database');
-
 // Pemeriksaan skema bersifat tambahan: bila filenya belum tersalin, server tetap menyala.
 let checkSchema = async () => true;
 try {

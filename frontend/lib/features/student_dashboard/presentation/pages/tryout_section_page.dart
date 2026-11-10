@@ -43,6 +43,7 @@ class TryoutSectionPage extends StatefulWidget {
 class _TryoutSectionPageState extends State<TryoutSectionPage> {
   Timer? _syncTimer;
   SectionData? _data;
+  Map<int, int>? _initialAnswers;
   String? _error;
 
   @override
@@ -50,7 +51,7 @@ class _TryoutSectionPageState extends State<TryoutSectionPage> {
     super.initState();
     _load();
     // "Detak jantung": selaraskan waktu & beri tahu pengawas siswa masih terhubung.
-    _syncTimer = Timer.periodic(const Duration(seconds: 15), (_) => _sync());
+    _syncTimer = Timer.periodic(const Duration(seconds: 8), (_) => _sync());
   }
 
   @override
@@ -63,8 +64,13 @@ class _TryoutSectionPageState extends State<TryoutSectionPage> {
     setState(() => _error = null);
     try {
       final data = await widget.session.loadSection(widget.index);
+      // Salinan di perangkat (jawaban terbaru, termasuk yang belum sempat terkirim) diutamakan
+      final local = await widget.session.loadLocal(widget.index);
       if (!mounted) return;
-      setState(() => _data = data);
+      setState(() {
+        _data = data;
+        _initialAnswers = local.isNotEmpty ? local : data.answers;
+      });
     } catch (e) {
       if (!mounted) return;
       // Bila ujian sudah selesai di server (waktu habis / dikumpulkan pengawas)
@@ -139,7 +145,8 @@ class _TryoutSectionPageState extends State<TryoutSectionPage> {
           '${session.state.examTitle} · ${subtest.code} (${index + 1}/${session.sections.length})',
       subtest: subtest,
       questions: data.questions,
-      initialAnswers: data.answers,
+      initialAnswers: _initialAnswers ?? data.answers,
+      onLocalSave: (answers) => session.saveLocal(index, answers),
       watermark: who.isEmpty ? null : who,
       remainingSeconds: () => session.remainingSeconds(index),
       strict: true,

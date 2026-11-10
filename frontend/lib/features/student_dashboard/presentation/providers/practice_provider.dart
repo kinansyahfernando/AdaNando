@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../data/models/question.dart';
@@ -40,9 +41,6 @@ class PracticeProvider extends ChangeNotifier {
 
   bool isLoading = true;
   String? errorMessage;
-
-  /// True bila gagal karena server tidak terjangkau (bukan error dari server itu sendiri).
-  bool errorIsConnection = false;
   List<Question> questions = const [];
   int currentIndex = 0;
 
@@ -55,7 +53,6 @@ class PracticeProvider extends ChangeNotifier {
   Future<void> load() async {
     isLoading = true;
     errorMessage = null;
-    errorIsConnection = false;
     _notify();
 
     try {
@@ -65,12 +62,28 @@ class PracticeProvider extends ChangeNotifier {
       _checked.clear();
       _revealed.clear();
     } catch (e) {
-      errorMessage = friendlyError(e);
-      errorIsConnection = isConnectionError(e);
+      errorMessage = _readable(e);
     }
 
     isLoading = false;
     _notify();
+  }
+
+  /// Pesan yang membantu: bedakan "tidak ada koneksi" dan "server bermasalah".
+  String _readable(Object e) {
+    if (e is DioException) {
+      final data = e.response?.data;
+      final status = e.response?.statusCode;
+      if (status != null && status >= 500) {
+        return 'Server bermasalah (kode $status). Minta admin memeriksa server / database.';
+      }
+      if (data is Map && data['message'] != null) {
+        return data['message'].toString();
+      }
+      return 'Tidak bisa terhubung ke server. Periksa koneksi internet / Wi-Fi sekolah.';
+    }
+    final text = e.toString().replaceFirst('Exception: ', '');
+    return text.isEmpty ? 'Gagal memuat soal. Coba lagi.' : text;
   }
 
   bool get hasQuestions => questions.isNotEmpty;

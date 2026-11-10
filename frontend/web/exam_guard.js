@@ -80,6 +80,13 @@
     e.returnValue = '';
   });
 
+  // Getar singkat (Android Chrome). iPhone / Safari tidak mendukung: dilewati.
+  window.adaVibrate = function (ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms || 200); } catch (e) { /* abaikan */ }
+  };
+  // Pindah halaman TANPA menambah riwayat: tombol Kembali tidak membawa kembali ke halaman perantara.
+  window.adaGoTo = function (url) { location.replace(url); };
+
   window.adaExamGuardStart = function (fn) { cb = fn; active = true; };
   window.adaExamGuardStop = function () {
     active = false; cb = null; cover(false);
@@ -91,11 +98,18 @@
     try {
       var p = req.call(el);
       wantFullscreen = true;
+      if (p && p.then) {
+        p.then(function () {
+          // Chrome/Edge: tahan tombol sistem (mis. Esc) agar tidak langsung keluar dari layar penuh
+          try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(); } catch (x) { /* abaikan */ }
+        });
+      }
       if (p && p.catch) p.catch(function () { wantFullscreen = false; });
     } catch (e) { wantFullscreen = false; }
   };
   window.adaExamExitFullscreen = function () {
     wantFullscreen = false;
+    try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (x) { /* abaikan */ }
     try {
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
       else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();

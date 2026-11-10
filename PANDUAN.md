@@ -18,10 +18,11 @@ yang bisa dipakai di iPhone, laptop Windows, dan Chromebook tanpa instal apa pun
 **Anti-curang (inti perubahan)**
 - **Nilai dihitung server.** Dulu aplikasi mengirim "benar 30, salah 0" dan server percaya. Sekarang aplikasi hanya mengirim jawaban mentah.
 - **Kunci jawaban tidak ada di aplikasi.** Dulu seluruh bank soal + kunci ikut terpasang di APK/web. Sekarang soal dikirim server **per bagian** dan **tanpa kunci**.
-- **Acak per siswa:** urutan soal dan urutan pilihan A–E berbeda tiap siswa (menyontek ke sebelah jadi tidak berguna).
+- **Acak per perangkat:** di Try Out Mandiri, soal DIPILIH ACAK dari bank soal (berbeda tiap peserta, tidak pernah berulang dalam satu bagian), urutan soal diacak, dan urutan pilihan A–E diacak. Urutan subtes tetap sama. Bank soal bawaan kini 201 butir; makin besar bank, makin beragam soal tiap peserta (tambah lewat panel / impor CSV).
 - **Waktu dari jam server**, bagian yang waktunya habis otomatis dinilai walau HP siswa mati.
 - **Jawaban tersimpan otomatis** ke server (HP mati/ browser tertutup → lanjut dari titik terakhir).
-- **Deteksi pelanggaran**: pindah tab/aplikasi, jendela kehilangan fokus, keluar layar penuh, copy-paste, klik kanan, PrintScreen, F12. Dihitung & dicatat di server; melewati batas → ujian otomatis dikumpulkan.
+- **Nol toleransi (bawaan):** pindah tab/aplikasi, jendela kehilangan fokus, atau keluar layar penuh **langsung mengakhiri & mengumpulkan ujian**; tidak ada peringatan dan jumlah kesempatan tidak ditampilkan ke siswa. Copy-paste, klik kanan, PrintScreen, F12 dicatat. Guru bisa menaikkan batas per ujian di panel (angka 1 = langsung diakhiri, 0 = hanya dicatat).
+- **Kunci aplikasi:** Android memakai *screen pinning* (Home/Recent tidak bisa dipakai keluar); web/Chrome memakai layar penuh + penguncian tombol Esc. iPhone/Safari tidak bisa dikunci oleh browser, sehingga pelanggaran tetap diakhiri langsung.
 - **Layar ditutup (blur) saat jendela kehilangan fokus** (menyulitkan alat screenshot/Snipping Tool), **tanda air nama + NIS** di atas soal (foto layar bisa dilacak), layar HP tidak mati selama ujian, Android memblokir screenshot (FLAG_SECURE).
 - **Satu akun = satu perangkat aktif.** Login di perangkat lain mengeluarkan yang lama (cegah joki/berbagi akun).
 - **Token ujian + jadwal buka/tutup + target kelas.** Siswa kelas lain tidak melihat ujiannya. Ujian ditutup tepat waktu.
@@ -97,7 +98,7 @@ Siswa tanpa perangkat → sekolah menyediakan laptop lab; cukup buka alamat web 
 ## 5. Alur hari-H ujian
 
 1. **H-7:** Siswa → *Impor CSV* → unduh/cetak kartu login (NIS + password sementara). Siswa login sekali & ganti password.
-2. **H-3:** Bank Soal → tambah/impor soal, set pemakaian **ujian**. Ujian → *Buat Ujian* → pilih kelas, jadwal, durasi, jumlah soal, batas pelanggaran (disarankan 3). Cek peringatan bank soal. Klik *Terbitkan*.
+2. **H-3:** Bank Soal → tambah/impor soal, set pemakaian **ujian**. Ujian → *Buat Ujian* → pilih kelas, jadwal, durasi, jumlah soal, batas pelanggaran 1 (disarankan: langsung diakhiri). Cek peringatan bank soal. Klik *Terbitkan*.
 3. **H-1:** Uji coba dengan 2–3 siswa pada perangkat yang berbeda (laptop, iPhone, Android).
 4. **Hari-H:** Buka *Pantau Ujian*. Bagikan **token** (6 karakter, tertera di daftar ujian) di ruangan. Siswa terputus → otomatis lanjut saat tersambung; bila perlu **+Waktu**.
 5. **Selesai:** *Tutup* ujian (yang belum selesai dikumpulkan paksa, pembahasan terbuka). *Hasil* → **Unduh CSV (Excel)**; periksa *analisis butir soal* untuk soal yang kuncinya mungkin keliru.
@@ -120,3 +121,40 @@ Saya menguji **backend & panel web** secara otomatis (69 pengujian + uji tampila
 tetapi **belum saya kompilasi** karena SDK Flutter tidak tersedia di lingkungan saya. Jalankan di komputer Anda:
 `flutter pub get && flutter analyze && flutter test` — bila ada pesan error/peringatan, kirimkan ke saya untuk diperbaiki.
 Uji juga langsung di iPhone dan Android sebelum hari-H.
+
+---
+
+## 8. Input soal dengan gambar & impor Excel + ZIP
+
+- **Satu soal:** Panel → Bank Soal → **+ Soal**. Bisa mengunggah gambar untuk pertanyaan dan untuk tiap pilihan (A–E); pilihan boleh berisi gambar saja. PNG/JPG/GIF/WEBP, maks. 3 MB per gambar. Gambar tersimpan di `backend/public/uploads/` dan disajikan di `/uploads/...`.
+- **Banyak soal:** Bank Soal → **Impor Excel + ZIP**. Unduh templat Excel, tulis NAMA FILE gambar di kolom `gambar_soal` / `gambar_a`…`gambar_e`, masukkan semua gambar ke satu `.zip`, lalu unggah keduanya. Baris yang gagal ditampilkan beserta alasannya; baris lain tetap masuk.
+- **Docker:** folder gambar sudah dipasang sebagai volume agar tidak hilang saat container dibangun ulang. Sertakan `public/uploads` dalam cadangan (backup).
+- **Aplikasi (Flutter):** `lib/core/services/question_upload_service.dart` berisi service Dio FormData untuk mengirim soal + gambar bila Anda ingin membuat layar input soal di aplikasi.
+
+---
+
+## 9. Peran, arsip Excel khusus admin, dan fitur penyelenggaraan
+
+| Peran | Boleh |
+|---|---|
+| **Admin** | Semuanya, termasuk **Arsip Excel** (bank soal + kunci + hasil), kelola pengguna staf, log aktivitas. |
+| **Guru** | Bank soal & ujian **miliknya sendiri** (soal/ujian guru lain hanya bisa dilihat), siswa, hasil, potensi, pengumuman. |
+| **Pengawas** | Hanya **Pantau Ujian**: melihat peserta, tambah waktu, kumpulkan paksa. Tidak bisa melihat soal, kunci, atau hasil. |
+| **Siswa** | Aplikasi ujian. |
+
+- **Arsip Excel (khusus admin):** menu *Arsip Excel (Admin)* → buat berkas Excel bank soal + kunci jawaban (semua / per mapel) atau naskah + kunci + hasil per ujian. Berkas disimpan di `backend/storage/exports` (di luar folder web), hanya bisa diunduh admin lewat API, dan setiap pembuatan/unduhan tercatat di Log Aktivitas. Excel tidak dienkripsi; hapus dari arsip bila tidak diperlukan. Sertakan `backend/storage` dalam backup.
+- **Beranda** menampilkan daftar langkah awal dengan kemajuan; **Pratinjau** soal dan naskah ujian (dengan kunci) tersedia untuk guru; **soal ganda** dicegah; **peringatan + bunyi** muncul di layar pantau saat peserta melanggar; **rekap per kelas** dan **Berita Acara** siap cetak ada di halaman Hasil.
+- **Rumus matematika:** tulis di soal/pilihan/pembahasan dengan tanda dolar, mis. `$\frac{a}{b}$`, `$x^2$`, `$\sqrt{16}$`, atau `$$ ... $$` untuk rumus besar. Pratinjau muncul langsung di form soal; siswa melihat rumus tertata di aplikasi.
+- **Pengumuman** dari guru/admin tampil di beranda aplikasi siswa. **Impor siswa** bisa dari Excel (.xlsx) maupun CSV.
+
+---
+
+## 10. Wi-Fi putus, logout, logo, dan fitur interaktif
+
+- **Wi-Fi putus sementara tidak dihukum dan tidak tercatat sebagai pelanggaran.** Setiap jawaban disimpan di perangkat siswa saat itu juga dan di server begitu tersambung (dicoba ulang tiap 8 detik). Mengumpulkan jawaban saat offline diulang otomatis; tidak ada lagi tombol "Keluar" yang bisa mengakhiri ujian secara tidak sengaja. Jam ujian tetap berjalan di server. Bila siswa benar-benar meninggalkan layar ujian saat offline, laporannya dikirim setelah tersambung dan baru dihitung saat itu.
+- **Logout:** siswa punya tombol keluar di beranda (pojok kartu atas), menu samping (layar lebar), dan halaman Akun, dengan konfirmasi. Panel punya tombol **Keluar** di pojok kanan atas. Keluar mencabut **semua** sesi akun itu (aplikasi dan panel sekaligus), lalu kembali ke halaman login. Saat ujian berlangsung tidak ada tombol logout.
+- **Login tunggal:** admin, guru, dan pengawas login di aplikasi lalu langsung diarahkan ke Panel (tanpa halaman perantara); siswa langsung ke beranda.
+- **Logo:** maskot AdaNando dipakai sebagai ikon aplikasi (Android, iOS, web, Windows), ikon tab browser, layar pembuka, halaman login, dan panel. Berkas sumber: `frontend/assets/images/logo.png` (logo penuh) dan `logo_mark.png` (maskot). Gambar asli hanya 340 px, jadi ikon besar terlihat sedikit lembut; ganti dengan PNG minimal 1024 px bila ada, lalu minta dibuatkan ulang.
+- **Interaktif:** transisi halaman, kartu muncul berurutan, pilihan jawaban yang bereaksi, kapsul waktu berubah warna (oranye 5 menit terakhir, merah 1 menit terakhir) dan **HP bergetar ringan saat 10 detik terakhir** (Android; iPhone/Safari tidak mendukung getar), skor menghitung naik, confetti untuk hasil ≥ 70%, ukuran huruf soal bisa diatur siswa (kecil sampai sangat besar).
+- **Progres belajar di beranda:** rentetan hari belajar, target harian 20 soal, dan 8 lencana (dihitung dari riwayat latihan/ujian).
+- **Mode gelap belum ada.** Warna aplikasi tertulis tetap di banyak tempat; mode gelap yang rapi perlu perombakan sistem warna dan sebaiknya dikerjakan setelah aplikasi lolos uji di perangkat. Sebagai gantinya tersedia pengaturan ukuran huruf dan warna terang yang lembut.

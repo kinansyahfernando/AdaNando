@@ -9,6 +9,8 @@ import '../../data/results_repository.dart';
 import '../providers/practice_provider.dart';
 import '../widgets/option_tile.dart';
 import 'practice_result_page.dart';
+import '../widgets/question_image.dart';
+import '../widgets/math_text.dart';
 
 /// Halaman latihan satu subtes.
 /// Alur: pilih jawaban → Periksa Jawaban (muncul kunci + pembahasan) → Soal Berikutnya.
@@ -158,9 +160,7 @@ class _PracticeViewState extends State<_PracticeView> {
     }
     if (p.errorMessage != null) {
       return _MessageState(
-        icon: p.errorIsConnection
-            ? Icons.wifi_off_rounded
-            : Icons.error_outline_rounded,
+        icon: Icons.wifi_off_rounded,
         title: p.errorMessage!,
         actionLabel: 'Coba Lagi',
         onAction: p.load,
@@ -384,7 +384,7 @@ class _QuestionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          MathText(
             question.text,
             style: const TextStyle(
               fontSize: 16.5,
@@ -393,6 +393,10 @@ class _QuestionCard extends StatelessWidget {
               color: AppColors.ink,
             ),
           ),
+          if (question.imageUrl != null) ...[
+            const SizedBox(height: 12),
+            QuestionImage(url: question.imageUrl!),
+          ],
           const SizedBox(height: 16),
           for (var i = 0; i < question.options.length; i++)
             Padding(
@@ -402,6 +406,7 @@ class _QuestionCard extends StatelessWidget {
               child: OptionTile(
                 label: Question.labelOf(i),
                 text: question.options[i],
+                imageUrl: question.optionImage(i),
                 state: _stateFor(i),
                 onTap: p.isChecked ? null : () => p.select(i),
               ),
@@ -452,7 +457,7 @@ class _FeedbackCard extends StatelessWidget {
           const SizedBox(height: 10),
           if (!correct) ...[
             Text(
-              'Jawabanmu: ${Question.labelOf(selectedIndex)}. ${question.options[selectedIndex]}',
+              'Jawabanmu: ${Question.labelOf(selectedIndex)}. ${question.optionLabel(selectedIndex)}',
               style: const TextStyle(
                 fontSize: 14,
                 height: 1.4,
@@ -462,7 +467,7 @@ class _FeedbackCard extends StatelessWidget {
             const SizedBox(height: 4),
           ],
           Text(
-            'Jawaban benar: ${question.correctLabel}. ${question.options[question.correctIndex]}',
+            'Jawaban benar: ${question.correctLabel}. ${question.optionLabel(question.correctIndex)}',
             style: const TextStyle(
               fontSize: 14,
               height: 1.4,
@@ -484,7 +489,7 @@ class _FeedbackCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          MathText(
             question.explanation,
             style: const TextStyle(
               fontSize: 14.5,

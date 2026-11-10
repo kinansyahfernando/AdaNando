@@ -19,12 +19,18 @@ const authenticate = wrap(async (req, res, next) => {
   }
 
   const [rows] = await pool.query(
-    'SELECT id, name, email, role, nis, class_id, is_active, must_change_password, session_id FROM users WHERE id = ?',
+    'SELECT id, name, email, role, nis, class_id, is_active, must_change_password, session_id, logout_at FROM users WHERE id = ?',
     [payload.id]
   );
   const user = rows[0];
   if (!user) throw new HttpError('Akun tidak ditemukan.', 401, { code: 'NO_USER' });
   if (!user.is_active) throw new HttpError('Akun dinonaktifkan. Hubungi admin sekolah.', 403, { code: 'DISABLED' });
+
+  // Token yang terbit sebelum pengguna keluar / ganti password sudah dicabut
+  const issuedAt = Number(payload.ts) || (Number(payload.iat) || 0) * 1000;
+  if (user.logout_at != null && issuedAt < Number(user.logout_at)) {
+    throw new HttpError('Kamu sudah keluar. Silakan login lagi.', 401, { code: 'LOGGED_OUT' });
+  }
 
   if (env.singleSession && user.role === 'siswa' && user.session_id !== payload.sid) {
     throw new HttpError('Akunmu sedang dipakai di perangkat lain. Silakan login ulang.', 401, { code: 'SESSION_REPLACED' });

@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'bank_lookup.dart';
 import 'models/session_result.dart';
 import 'models/subtest.dart';
@@ -20,6 +24,16 @@ class TryoutSession {
   int _offsetMs = 0;
 
   final Map<int, SectionData> _sections = {};
+
+  /// Jawaban yang gagal tersimpan (sinyal putus): dicoba lagi saat sinkron berikutnya.
+  final Map<int, Map<int, int>> _pendingSave = {};
+
+  /// Pelanggaran yang terjadi saat sinyal putus. Wi-Fi putus itu sendiri TIDAK dihukum, tetapi
+  /// bila siswa benar-benar meninggalkan layar ujian saat offline, laporannya dikirim begitu tersambung.
+  final List<String> _pendingViolations = [];
+  static const Set<String> _countedTypes = {
+    'tab_hidden', 'window_blur', 'app_background', 'fullscreen_exit', 'screenshot', 'print_screen', 'devtools',
+  };
 
   /// Hasil per bagian untuk halaman hasil (diisi oleh [loadResults]).
   final Map<int, SessionResult> results = {};
@@ -53,6 +67,40 @@ class TryoutSession {
     final t0 = _nowMs();
     final s = await _repo.fetch(attemptId);
     _apply(s, t0);
+  }
+
+  // ── Salinan jawaban di perangkat: aman walau Wi-Fi putus atau tab / aplikasi tertutup ──
+  String _localKey(int index) => 'ada_ans_${state.attemptId}_$index';
+
+  Future<void> saveLocal(int index, Map<int, int> answers) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_localKey(index), jsonEncode({for (final e in answers.entries) '${e.key}': e.value}));
+    } catch (_) {
+      // penyimpanan tidak tersedia: abaikan
+    }
+  }
+
+  /// Jawaban terakhir yang tersimpan di perangkat (kosong bila belum ada).
+  Future<Map<int, int>> loadLocal(int index) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_localKey(index));
+      if (raw == null) return {};
+      final map = (jsonDecode(raw) as Map).cast<String, dynamic>();
+      return {for (final e in map.entries) if (int.tryParse(e.key) != null && e.value is int) int.parse(e.key): e.value as int};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> clearLocal(int index) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_localKey(index));
+    } catch (_) {
+      // abaikan
+    }
   }
 
   /// Sisa waktu bagian [index] (detik), berdasarkan jam server.
@@ -90,8 +138,10 @@ class TryoutSession {
         sectionIndex: index,
         answers: answers,
       );
+      _pendingSave.remove(index);
     } catch (_) {
-      // Sinyal putus: coba lagi pada perubahan jawaban berikutnya.
+      // Sinyal putus: simpan di memori, dikirim ulang saat sinkron berikutnya.
+      _pendingSave[index] = Map<int, int>.of(answers);
     }
   }
 
@@ -102,6 +152,22 @@ class TryoutSession {
     try {
       final s = await _repo.fetch(state.attemptId);
       _apply(s, t0);
+      // Sinyal kembali: kirim jawaban yang tertunda
+      final pending = Map<int, Map<int, int>>.of(_pendingSave);
+      for (final e in pending.entries) {
+        if (e.key == state.currentSection && state.isRunning) {
+          await autosave(e.key, e.value);
+        } else {
+          _pendingSave.remove(e.key);
+        }
+      }
+      // Kirim pelanggaran yang tertunda (tanpa menyentuh jawaban: sectionIndex -1)
+      while (_pendingViolations.isNotEmpty && state.isRunning) {
+        final type = _pendingViolations.first;
+        final r = await reportViolation(type: type, index: -1, answers: const {});
+        if (r == null) break; // masih offline
+        _pendingViolations.remove(type);
+      }
     } catch (_) {
       // Sinyal putus: lanjut memakai perhitungan waktu terakhir.
     }
@@ -118,6 +184,7 @@ class TryoutSession {
         answers: answers,
       );
       _apply(s, t0);
+      clearLocal(index);
       return true;
     } on ApiException {
       await sync(); // ditolak server (mis. waktu habis): ikuti status server
@@ -162,6 +229,10 @@ class TryoutSession {
       _apply(s, t0);
       return s;
     } catch (_) {
+      if (_countedTypes.contains(type) && _pendingViolations.length < 5 &&
+          (_pendingViolations.isEmpty || _pendingViolations.last != type)) {
+        _pendingViolations.add(type);
+      }
       return null;
     }
   }

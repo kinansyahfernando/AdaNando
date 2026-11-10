@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import 'question_image.dart';
+import 'math_text.dart';
 
 enum OptionState { idle, selected, correct, wrong, dimmed }
 
@@ -12,12 +14,16 @@ class OptionTile extends StatelessWidget {
     required this.text,
     required this.state,
     this.onTap,
+    this.imageUrl,
   });
 
   final String label;
   final String text;
   final OptionState state;
   final VoidCallback? onTap;
+
+  /// Gambar pada pilihan ini (opsional). Teks boleh kosong bila hanya gambar.
+  final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -68,14 +74,21 @@ class OptionTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: state == OptionState.selected,
-      child: Material(
-        color: background,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: borderColor, width: borderWidth),
-        ),
-        child: InkWell(
+      child: AnimatedScale(
+        scale: state == OptionState.selected ? 1.012 : 1.0,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: borderColor, width: borderWidth),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -103,13 +116,27 @@ class OptionTile extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      text,
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.4,
-                        color: textColor,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (text.trim().isNotEmpty)
+                          MathText(
+                            text,
+                            style: TextStyle(
+                              fontSize: 15,
+                              height: 1.4,
+                              color: textColor,
+                            ),
+                          ),
+                        if (imageUrl != null) ...[
+                          if (text.trim().isNotEmpty) const SizedBox(height: 8),
+                          QuestionImage(
+                            url: imageUrl!,
+                            maxHeight: 180,
+                            zoomable: false,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
@@ -121,6 +148,8 @@ class OptionTile extends StatelessWidget {
             ),
           ),
         ),
+      ),
+      ),
       ),
     );
   }

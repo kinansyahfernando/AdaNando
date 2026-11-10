@@ -41,6 +41,8 @@ services:
       WEB_DIR: /web
     volumes:
       - ./frontend/build/web:/web:ro
+      - uploads:/app/public/uploads   # gambar soal tetap ada walau container dibangun ulang
+      - storage:/app/storage          # arsip Excel (bank soal + kunci) khusus admin
 
   caddy:
     image: caddy:2
@@ -57,6 +59,8 @@ services:
       - caddyconfig:/config
 
 volumes:
+  uploads:
+  storage:
   dbdata:
   caddydata:
   caddyconfig:

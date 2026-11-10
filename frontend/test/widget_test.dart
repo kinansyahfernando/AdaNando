@@ -4,6 +4,8 @@ import 'package:frontend/features/student_dashboard/data/models/question.dart';
 import 'package:frontend/features/student_dashboard/data/models/session_result.dart';
 import 'package:frontend/features/student_dashboard/data/models/tryout.dart';
 import 'package:frontend/features/student_dashboard/data/bank_lookup.dart';
+import 'package:frontend/features/student_dashboard/data/models/result_entry.dart';
+import 'package:frontend/features/student_dashboard/data/study_stats.dart';
 
 /// Uji model murni (tanpa platform). Jalankan: flutter test
 void main() {
@@ -32,6 +34,25 @@ void main() {
       expect(q.hasKey, isTrue);
       expect(q.correctLabel, 'B');
       expect(q.explanation, 'karena b');
+    });
+  });
+
+  group('Gambar pada soal', () {
+    test('imageUrl dan optionImages terbaca; pilihan khusus-gambar diberi label', () {
+      final q = Question.fromJson({
+        'id': 1,
+        'text': 'Mana kubus?',
+        'imageUrl': '/uploads/questions/2026/11/a.png',
+        'options': ['Opsi A', '', 'Opsi C'],
+        'optionImages': [null, '/uploads/questions/2026/11/b.png', null],
+      }, subtestId: 'pu');
+
+      expect(q.imageUrl, '/uploads/questions/2026/11/a.png');
+      expect(q.optionImage(0), isNull);
+      expect(q.optionImage(1), '/uploads/questions/2026/11/b.png');
+      expect(q.optionLabel(1), '(gambar)');
+      expect(q.optionLabel(0), 'Opsi A');
+      expect(q.withKey(correctIndex: 1, explanation: '').imageUrl, q.imageUrl);
     });
   });
 
@@ -98,6 +119,72 @@ void main() {
       expect(score.points, 11);
       expect(score.blank, 0);
       expect(score.sections.single.worked, isTrue);
+    });
+  });
+
+
+  group('Statistik belajar (rentetan, target, lencana)', () {
+    final now = DateTime(2026, 11, 10, 15, 0);
+
+    ResultEntry entry(DateTime d, {int total = 10, int correct = 8, String source = 'latihan'}) => ResultEntry(
+      id: d.millisecondsSinceEpoch,
+      subtestId: 'pu',
+      source: source,
+      total: total,
+      correct: correct,
+      wrong: total - correct,
+      points: correct * 4 - (total - correct),
+      createdAt: d.millisecondsSinceEpoch,
+    );
+
+    test('tanpa riwayat: semua nol dan lencana terkunci', () {
+      final s = StudyStats.compute(const [], now: now);
+      expect(s.streak, 0);
+      expect(s.studiedToday, isFalse);
+      expect(s.todayProgress, 0);
+      expect(s.unlockedCount, 0);
+    });
+
+    test('rentetan menghitung hari berturut-turut sampai hari ini', () {
+      final s = StudyStats.compute([
+        entry(now),
+        entry(now.subtract(const Duration(days: 1))),
+        entry(now.subtract(const Duration(days: 2))),
+        entry(now.subtract(const Duration(days: 5))),
+      ], now: now);
+      expect(s.streak, 3);
+      expect(s.bestStreak, 3);
+      expect(s.studiedToday, isTrue);
+      expect(s.badges.firstWhere((b) => b.id == 'streak3').unlocked, isTrue);
+    });
+
+    test('belum belajar hari ini tapi kemarin ya: rentetan tidak putus', () {
+      final s = StudyStats.compute([
+        entry(now.subtract(const Duration(days: 1))),
+        entry(now.subtract(const Duration(days: 2))),
+      ], now: now);
+      expect(s.streak, 2);
+      expect(s.studiedToday, isFalse);
+    });
+
+    test('lewat sehari penuh memutus rentetan', () {
+      final s = StudyStats.compute([entry(now.subtract(const Duration(days: 3)))], now: now);
+      expect(s.streak, 0);
+    });
+
+    test('target harian dan lencana soal / akurasi / try out', () {
+      final s = StudyStats.compute([
+        entry(now, total: 30, correct: 27),
+        entry(now.subtract(const Duration(days: 9)), total: 80, correct: 70, source: 'tryout'),
+      ], now: now);
+      expect(s.todayQuestions, 30);
+      expect(s.todayDone, isTrue);
+      expect(s.todayProgress, 1);
+      expect(s.totalQuestions, 110);
+      for (final id in ['first', 'target', 'q100', 'acc80', 'tryout']) {
+        expect(s.badges.firstWhere((b) => b.id == id).unlocked, isTrue, reason: id);
+      }
+      expect(s.badges.firstWhere((b) => b.id == 'streak7').unlocked, isFalse);
     });
   });
 

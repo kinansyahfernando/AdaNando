@@ -6,9 +6,11 @@ const { HttpError, wrap, toInt, clampInt, str } = require('../../utils/http');
 const { generatePassword } = require('../../utils/passwords');
 const { audit } = require('../../utils/audit');
 const { requireRole } = require('../../middlewares/auth');
+const multer = require('multer');
+const ExcelJS = require('exceljs');
 
 const router = express.Router();
-const ROLES = ['admin', 'guru', 'siswa'];
+const ROLES = ['admin', 'guru', 'pengawas', 'siswa'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const rowOut = (u) => ({
@@ -162,9 +164,8 @@ router.delete('/:id', wrap(async (req, res) => {
   res.json({ message: 'Terhapus.' });
 }));
 
-// ---- impor massal (baris sudah di-parse dari CSV oleh panel admin)
-router.post('/import', wrap(async (req, res) => {
-  const rows = Array.isArray(req.body && req.body.rows) ? req.body.rows : [];
+// ---- impor massal siswa (CSV di-parse di panel; Excel di-parse di server)
+async function importStudents(req, rows) {
   if (!rows.length) throw new HttpError('Tidak ada baris untuk diimpor.');
   if (rows.length > 1000) throw new HttpError('Maksimal 1000 baris per impor.');
 
@@ -199,7 +200,46 @@ router.post('/import', wrap(async (req, res) => {
     }
   }
   await audit(req, 'user_import', `${created.length} akun`, `${errors.length} gagal`);
-  res.json({ created, errors });
+  return { created, errors };
+}
+
+router.post('/import', wrap(async (req, res) => {
+  res.json(await importStudents(req, Array.isArray(req.body && req.body.rows) ? req.body.rows : []));
+}));
+
+const xlUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } }).single('excel');
+router.post('/import-excel', xlUpload, wrap(async (req, res) => {
+  if (!req.file) throw new HttpError('Berkas Excel (.xlsx) wajib diunggah (field "excel").');
+  if (req.file.buffer.slice(0, 2).toString('latin1') !== 'PK') throw new HttpError('Berkas harus berformat .xlsx.');
+  const wb = new ExcelJS.Workbook();
+  try { await wb.xlsx.load(req.file.buffer); } catch (_) { throw new HttpError('Berkas Excel tidak bisa dibaca.'); }
+  const ws = wb.worksheets[0];
+  if (!ws) throw new HttpError('Excel tidak memiliki lembar kerja.');
+  const heads = {};
+  ws.getRow(1).eachCell((c, col) => { heads[String(c.text || '').trim().toLowerCase()] = col; });
+  const col = (names) => names.map((n) => heads[n]).find(Boolean);
+  const cNama = col(['nama', 'name']); const cNis = col(['nis']); const cKelas = col(['kelas', 'class']); const cEmail = col(['email']);
+  if (!cNama || (!cNis && !cEmail)) throw new HttpError('Baris pertama harus berisi header: nama, nis, kelas (opsional: email).');
+  const rows = [];
+  for (let r = 2; r <= ws.rowCount; r++) {
+    const row = ws.getRow(r);
+    if (!row.hasValues) continue;
+    const get = (c) => (c ? String(row.getCell(c).text || '').trim() : '');
+    rows.push({ nama: get(cNama), nis: get(cNis), kelas: get(cKelas), email: get(cEmail) });
+  }
+  res.json(await importStudents(req, rows));
+}));
+
+router.get('/template-siswa.xlsx', wrap(async (req, res) => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Siswa');
+  ws.columns = [{ header: 'nama', width: 28 }, { header: 'nis', width: 14 }, { header: 'kelas', width: 14 }, { header: 'email', width: 28 }];
+  ws.getRow(1).font = { bold: true };
+  ws.addRow(['Budi Santoso', '1001', 'XII IPA 1', '']);
+  ws.addRow(['Siti Aminah', '1002', 'XII IPA 1', '']);
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', 'attachment; filename="template-siswa.xlsx"');
+  res.send(Buffer.from(await wb.xlsx.writeBuffer()));
 }));
 
 module.exports = router;

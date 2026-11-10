@@ -4,6 +4,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../data/models/question.dart';
 import '../../data/models/session_result.dart';
 import 'section_card.dart';
+import 'question_image.dart';
+import 'math_text.dart';
 
 /// Tinjauan semua soal: jawaban siswa, kunci, dan pembahasan.
 class AnswerReviewList extends StatelessWidget {
@@ -148,7 +150,7 @@ class _ReviewItem extends StatelessWidget {
                 ],
               ),
             ),
-          Text(
+          MathText(
             question.text,
             style: const TextStyle(
               fontSize: 15.5,
@@ -157,6 +159,10 @@ class _ReviewItem extends StatelessWidget {
               color: AppColors.ink,
             ),
           ),
+          if (question.imageUrl != null) ...[
+            const SizedBox(height: 12),
+            QuestionImage(url: question.imageUrl!),
+          ],
           const SizedBox(height: 12),
           if (!answered)
             const Text(
@@ -167,7 +173,7 @@ class _ReviewItem extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                'Jawabanmu: ${Question.labelOf(selectedIndex!)}. ${question.options[selectedIndex!]}',
+                'Jawabanmu: ${Question.labelOf(selectedIndex!)}. ${question.optionLabel(selectedIndex!)}',
                 style: const TextStyle(
                   fontSize: 14,
                   height: 1.4,
@@ -176,7 +182,7 @@ class _ReviewItem extends StatelessWidget {
               ),
             ),
           Text(
-            'Jawaban benar: ${question.correctLabel}. ${question.options[question.correctIndex]}',
+            'Jawaban benar: ${question.correctLabel}. ${question.optionLabel(question.correctIndex)}',
             style: const TextStyle(
               fontSize: 14,
               height: 1.4,
@@ -198,7 +204,7 @@ class _ReviewItem extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          MathText(
             question.explanation,
             style: const TextStyle(
               fontSize: 14.5,

@@ -10,7 +10,25 @@ const { parseExam, normalizeSections, makeToken, totalQuestions, totalSeconds } 
 const attempts = require('../attempts/attempts.service');
 
 const router = express.Router();
-router.use(requireRole('admin', 'guru'));
+// Admin & guru: semua. Pengawas ruangan: hanya memantau (daftar ujian, pantau, tambah waktu, kumpulkan paksa).
+const PROCTOR_OK = [
+  ['GET', /^\/$/], ['GET', /^\/\d+\/monitor$/], ['GET', /^\/\d+\/attempts\/\d+\/violations$/],
+  ['POST', /^\/\d+\/attempts\/\d+\/(force-finish|extend)$/],
+];
+router.use((req, res, next) => {
+  const role = req.user && req.user.role;
+  if (role === 'admin' || role === 'guru') return next();
+  if (role === 'pengawas' && PROCTOR_OK.some(([m, re]) => m === req.method && re.test(req.path))) return next();
+  return next(new HttpError('Kamu tidak punya akses ke fitur ini.', 403, { code: 'FORBIDDEN' }));
+});
+
+/** Guru hanya boleh mengubah ujian buatannya sendiri; admin boleh semuanya. */
+const canEdit = (req, row) => req.user.role === 'admin' || (row.created_by != null && row.created_by === req.user.id);
+const assertCanEdit = async (req, examId) => {
+  const [rows] = await pool.query('SELECT created_by FROM exams WHERE id = ?', [toInt(examId, 0)]);
+  if (!rows.length) throw new HttpError('Ujian tidak ditemukan.', 404);
+  if (!canEdit(req, rows[0])) throw new HttpError('Ujian ini dibuat guru lain. Hanya pembuatnya atau admin yang boleh mengubah.', 403);
+};
 
 const RESULT_MODES = ['full', 'score', 'after_end', 'hidden'];
 const STATUSES = ['draft', 'published', 'closed'];
@@ -67,7 +85,7 @@ async function readBody(body, { existing = null } = {}) {
     title, sections, warnings, startAt, endAt, resultMode, classIds,
     description: str(b.description, 2000) || null,
     maxAttempts: clampInt(b.maxAttempts, 0, 20, 1),
-    maxViolations: clampInt(b.maxViolations, 0, 50, 2),
+    maxViolations: clampInt(b.maxViolations, 0, 50, 1),
     shuffleQuestions: b.shuffleQuestions === false ? 0 : 1,
     shuffleOptions: b.shuffleOptions === false ? 0 : 1,
     useToken: b.useToken !== false,
@@ -94,7 +112,7 @@ router.get('/', wrap(async (req, res) => {
       return {
         id: e.id, title: e.title, kind: e.kind, status: e.status, startAt: e.startAt, endAt: e.endAt,
         accessToken: e.accessToken, totalQuestions: totalQuestions(e), totalSeconds: totalSeconds(e),
-        attempts: Number(r.attempts), running: Number(r.running),
+        attempts: Number(r.attempts), running: Number(r.running), canEdit: canEdit(req, r),
       };
     }),
   });
@@ -119,6 +137,7 @@ router.post('/', wrap(async (req, res) => {
 }));
 
 router.put('/:id', wrap(async (req, res) => {
+  await assertCanEdit(req, req.params.id);
   const exam = await loadExam(req.params.id);
   if (exam.kind === 'tryout') throw new HttpError('Try Out Mandiri adalah bawaan sistem dan tidak bisa diubah.', 409);
   const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM exam_attempts WHERE exam_id = ?', [exam.id]);
@@ -144,6 +163,7 @@ router.put('/:id', wrap(async (req, res) => {
 }));
 
 router.post('/:id/status', wrap(async (req, res) => {
+  await assertCanEdit(req, req.params.id);
   const exam = await loadExam(req.params.id);
   const status = (req.body || {}).status;
   if (!STATUSES.includes(status)) throw new HttpError('Status tidak valid.');
@@ -165,6 +185,7 @@ router.post('/:id/status', wrap(async (req, res) => {
 }));
 
 router.post('/:id/token', wrap(async (req, res) => {
+  await assertCanEdit(req, req.params.id);
   const exam = await loadExam(req.params.id);
   const token = (req.body || {}).clear ? null : makeToken();
   await pool.query('UPDATE exams SET access_token = ? WHERE id = ?', [token, exam.id]);
@@ -173,6 +194,7 @@ router.post('/:id/token', wrap(async (req, res) => {
 }));
 
 router.delete('/:id', wrap(async (req, res) => {
+  await assertCanEdit(req, req.params.id);
   const exam = await loadExam(req.params.id);
   if (exam.kind === 'tryout') throw new HttpError('Try Out Mandiri tidak bisa dihapus.', 409);
   const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM exam_attempts WHERE exam_id = ?', [exam.id]);
@@ -193,11 +215,21 @@ router.get('/:id/monitor', wrap(async (req, res) => {
        FROM exam_attempts a JOIN users u ON u.id = a.user_id LEFT JOIN classes c ON c.id = u.class_id
       WHERE a.exam_id = ? AND COALESCE(a.end_reason,'') <> 'reset' ORDER BY a.id DESC`, [exam.id]
   );
+  // pelanggaran terakhir tiap peserta (untuk peringatan langsung di layar pantau)
+  const lastViol = new Map();
+  if (rows.length) {
+    const [lv] = await pool.query(
+      `SELECT v.attempt_id, v.type, v.created_at FROM violation_logs v
+         JOIN (SELECT attempt_id, MAX(id) AS mid FROM violation_logs WHERE attempt_id IN (?) GROUP BY attempt_id) m ON m.mid = v.id`,
+      [rows.map((r) => r.id)]
+    );
+    lv.forEach((r) => lastViol.set(r.attempt_id, { type: r.type, at: Number(r.created_at) }));
+  }
   const seen = new Set();
   const items = [];
   for (const a of rows) {
     const answers = parseJson(a.answers, {});
-    const sec = exam.sections[a.current_section];
+    const planSecs = parseJson(a.plan, { sections: [] }).sections;
     const answered = Object.keys(answers[a.current_section] || {}).length;
     const lastSeen = a.last_seen_at == null ? null : Number(a.last_seen_at);
     seen.add(a.user_id);
@@ -205,8 +237,8 @@ router.get('/:id/monitor', wrap(async (req, res) => {
       attemptId: a.id, userId: a.user_id, name: a.name, nis: a.nis, className: a.class_name,
       status: a.status, endReason: a.end_reason,
       section: a.current_section + 1, sectionCount: exam.sections.length,
-      answered, sectionQuestions: sec ? sec.questions : 0,
-      violations: a.violations, lastSeenAt: lastSeen,
+      answered, sectionQuestions: (planSecs[a.current_section] || { items: [] }).items.length,
+      violations: a.violations, lastViolation: lastViol.get(a.id) || null, lastSeenAt: lastSeen,
       offline: a.status === 'running' && (lastSeen == null || now - lastSeen > 60000),
       ip: a.ip, startedAt: Number(a.started_at), finishedAt: a.finished_at == null ? null : Number(a.finished_at),
     });
@@ -282,13 +314,13 @@ router.get('/:id/attempts/:attemptId/violations', wrap(async (req, res) => {
 
 async function buildResults(exam) {
   const [rows] = await pool.query(
-    `SELECT a.id, a.user_id, a.status, a.end_reason, a.violations, a.started_at, a.finished_at,
+    `SELECT a.id, a.user_id, a.status, a.end_reason, a.violations, a.started_at, a.finished_at, a.total_questions,
             u.name, u.nis, c.name AS class_name,
             COALESCE(SUM(s.correct),0) AS correct, COALESCE(SUM(s.wrong),0) AS wrong, COALESCE(SUM(s.points),0) AS points
        FROM exam_attempts a JOIN users u ON u.id = a.user_id LEFT JOIN classes c ON c.id = u.class_id
        LEFT JOIN attempt_sections s ON s.attempt_id = a.id
       WHERE a.exam_id = ? AND COALESCE(a.end_reason,'') <> 'reset'
-      GROUP BY a.id, a.user_id, a.status, a.end_reason, a.violations, a.started_at, a.finished_at, u.name, u.nis, c.name`,
+      GROUP BY a.id, a.user_id, a.status, a.end_reason, a.violations, a.started_at, a.finished_at, a.total_questions, u.name, u.nis, c.name`,
     [exam.id]
   );
   const total = totalQuestions(exam);
@@ -301,10 +333,11 @@ async function buildResults(exam) {
   const list = [...best.values()].map((r) => {
     const correct = Number(r.correct);
     const wrong = Number(r.wrong);
+    const tq = Number(r.total_questions) || total; // jumlah soal yang diterima siswa tsb
     return {
       attemptId: r.id, name: r.name, nis: r.nis, className: r.class_name, status: r.status, endReason: r.end_reason,
-      correct, wrong, blank: total - correct - wrong, points: Number(r.points),
-      score: total ? Math.round((correct / total) * 1000) / 10 : 0,
+      correct, wrong, blank: tq - correct - wrong, points: Number(r.points),
+      score: tq ? Math.round((correct / tq) * 1000) / 10 : 0,
       violations: r.violations,
       durationSec: r.finished_at ? Math.round((Number(r.finished_at) - Number(r.started_at)) / 1000) : null,
     };
@@ -347,6 +380,59 @@ router.get('/:id/results.csv', wrap(async (req, res) => {
   res.send(toCsv(rows));
 }));
 
+// Rekap per kelas
+router.get('/:id/class-summary', wrap(async (req, res) => {
+  const exam = await loadExam(req.params.id);
+  const items = await buildResults(exam);
+  const classIds = await classIdsOf(exam.id);
+  const where = ["role = 'siswa'", 'is_active = 1'];
+  const args = [];
+  if (classIds.length) { where.push('class_id IN (?)'); args.push(classIds); }
+  const [targets] = await pool.query(
+    `SELECT c.name AS class_name, COUNT(*) AS n FROM users u LEFT JOIN classes c ON c.id = u.class_id WHERE ${where.map((w) => 'u.' + w).join(' AND ')} GROUP BY c.name`, args
+  );
+  const map = new Map();
+  targets.forEach((t) => map.set(t.class_name || '(tanpa kelas)', { className: t.class_name || '(tanpa kelas)', students: Number(t.n), participants: 0, finished: 0, scores: [], violations: 0 }));
+  items.forEach((i) => {
+    const k = i.className || '(tanpa kelas)';
+    const e = map.get(k) || { className: k, students: 0, participants: 0, finished: 0, scores: [], violations: 0 };
+    e.participants++; e.violations += i.violations || 0;
+    if (i.status === 'finished') { e.finished++; e.scores.push(i.score); }
+    map.set(k, e);
+  });
+  const avg = (a) => (a.length ? Math.round((a.reduce((n, x) => n + x, 0) / a.length) * 10) / 10 : 0);
+  res.json({
+    items: [...map.values()].map((e) => ({
+      className: e.className, students: e.students, participants: e.participants, finished: e.finished, absent: Math.max(0, e.students - e.participants),
+      average: avg(e.scores), highest: e.scores.length ? Math.max(...e.scores) : 0, lowest: e.scores.length ? Math.min(...e.scores) : 0, violations: e.violations,
+    })).sort((a, b) => a.className.localeCompare(b.className)),
+  });
+}));
+
+// Pratinjau naskah ujian + kunci (untuk guru memeriksa sebelum menerbitkan)
+router.get('/:id/preview', wrap(async (req, res) => {
+  const exam = await loadExam(req.params.id);
+  const sections = [];
+  for (const sec of exam.sections) {
+    let rows; let mode;
+    if (sec.questionIds && sec.questionIds.length) {
+      mode = 'fixed';
+      [rows] = await pool.query('SELECT * FROM questions WHERE id IN (?) AND is_active = 1', [sec.questionIds]);
+    } else {
+      mode = 'random';
+      [rows] = await pool.query("SELECT * FROM questions WHERE subtest_id = ? AND is_active = 1 AND usage_type IN ('ujian','semua') ORDER BY id LIMIT 500", [sec.subtestId]);
+    }
+    sections.push({
+      name: sec.name, mode, requested: sec.questions, poolSize: rows.length, minutes: Math.round(sec.seconds / 60),
+      questions: rows.slice(0, mode === 'fixed' ? 200 : 30).map((q) => ({
+        id: q.id, text: q.text, passage: q.passage, imageUrl: q.image_url || null, options: parseJson(q.options, []),
+        optionImages: parseJson(q.option_images, []), correctIndex: q.correct_index, explanation: q.explanation,
+      })),
+    });
+  }
+  res.json({ exam: { id: exam.id, title: exam.title }, sections });
+}));
+
 // Analisis butir soal: berapa persen siswa menjawab benar tiap soal (bahan evaluasi guru)
 router.get('/:id/analysis', wrap(async (req, res) => {
   const exam = await loadExam(req.params.id);
@@ -379,4 +465,5 @@ router.get('/:id/analysis', wrap(async (req, res) => {
   res.json({ attempts: atts.length, items });
 }));
 
+router.buildResults = buildResults;
 module.exports = router;

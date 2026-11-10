@@ -47,3 +47,27 @@ label{display:block;font-weight:600;margin:10px 0 4px}label.inline{display:inlin
 .bar-pct{height:8px;border-radius:99px;background:#e2e8f0;overflow:hidden;min-width:80px}.bar-pct i{display:block;height:100%;background:var(--primary)}
 @media(max-width:800px){.layout{flex-direction:column}.side{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;gap:4px;padding:8px}.side .brand{padding:6px 10px}.side .who{display:none}.main{padding:14px}}
 @media print{.side,.noprint{display:none!important}.main{padding:0}}
+
+.thumb{max-height:110px;max-width:100%;border-radius:8px;border:1px solid var(--line);display:block;margin:4px 0;background:#fff}
+.imgpick{margin:4px 0}.imgpick input[type=file]{font-size:12px;padding:4px}
+.opt{align-items:flex-start}.opt .optbody{flex:1}
+
+.mathblock{display:block;margin:6px 0;overflow-x:auto}
+.mathprev{margin:6px 0;padding:8px 10px;background:#f8fafc;border:1px dashed var(--line);border-radius:8px;min-height:18px;font-size:14px;white-space:pre-wrap}
+.qprev .opt-row{display:flex;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin:4px 0;align-items:flex-start}
+.qprev .opt-row.right{background:#dcfce7;border-color:#86efac}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.chk .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;background:#e2e8f0;color:#64748b}
+.chk.done .dot{background:#16a34a;color:#fff}
+.progress{height:10px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:#16a34a}
+tr.alert td{background:#fef2f2}
+.paper{background:#fff;padding:24px;max-width:900px}
+.sign{display:flex;gap:40px;margin-top:48px}.sign div{flex:1;text-align:center}.sign .line{margin-top:70px;border-top:1px solid #000;padding-top:4px}
+@media print{.noprint{display:none!important}body{background:#fff}.paper{padding:0}}
+
+.topbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin:-6px 0 14px}
+.topbar .who-chip{background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:13px}
+button.logout{background:#fff;color:var(--bad);border-color:#fecaca;font-weight:700}button.logout:hover{background:#fef2f2}
+.side .brand{display:flex;align-items:center;gap:10px}.side .brand img{width:38px;height:38px;border-radius:10px;background:#fff}
+.login .logo{display:block;width:150px;max-width:60%;margin:0 auto 10px;border-radius:24px}
+.login h1,.login .muted{text-align:center}

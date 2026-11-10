@@ -17,6 +17,7 @@ dependencies:
   shared_preferences: ^2.3.0
   wakelock_plus: ^1.2.8
   url_launcher: ^6.3.0
+  flutter_math_fork: ^0.7.2
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +28,4 @@ flutter:
   uses-material-design: true
   assets:
     - .env
+    - assets/images/

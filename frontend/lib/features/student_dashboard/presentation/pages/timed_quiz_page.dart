@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../../core/security/exam_guard.dart';
@@ -11,6 +13,8 @@ import '../../data/models/question.dart';
 import '../../data/models/subtest.dart';
 import '../widgets/option_tile.dart';
 import '../widgets/section_card.dart';
+import '../widgets/question_image.dart';
+import '../widgets/math_text.dart';
 
 /// Jawaban server atas laporan pelanggaran.
 class ViolationOutcome {
@@ -51,6 +55,7 @@ class TimedQuizPage extends StatefulWidget {
     this.leaveWarning,
     this.initialAnswers = const {},
     this.onAnswersChanged,
+    this.onLocalSave,
     this.onViolationEvent,
     this.watermark,
   });
@@ -87,6 +92,9 @@ class TimedQuizPage extends StatefulWidget {
   /// Dipanggil (dengan jeda singkat) setiap jawaban berubah, untuk autosave ke server.
   final void Function(Map<int, int> answers)? onAnswersChanged;
 
+  /// Dipanggil SEGERA setiap jawaban berubah: simpan di perangkat supaya aman walau Wi-Fi putus / aplikasi tertutup.
+  final void Function(Map<int, int> answers)? onLocalSave;
+
   /// Melaporkan pelanggaran ke server (pindah tab/aplikasi, keluar layar penuh, dll).
   /// SERVER yang memutuskan apakah ujian diakhiri. Kembalikan null bila jaringan gagal.
   final Future<ViolationOutcome?> Function(
@@ -114,12 +122,17 @@ class _TimedQuizPageState extends State<TimedQuizPage>
   Timer? _saveTimer;
   bool _warningOpen = false;
   bool _pendingBackground = false;
+  bool _hapticFired = false;
+  bool _cancelSubmit = false;
+  int _submitAttempts = 0;
+  double _fontScale = 1.0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _answers.addAll(widget.initialAnswers);
+    _loadFontScale();
     if (widget.strict) {
       WakelockPlus.enable().catchError((_) {}); // layar tidak mati saat ujian
       if (widget.onViolationEvent != null) {
@@ -195,7 +208,6 @@ class _TimedQuizPageState extends State<TimedQuizPage>
   Future<void> _showViolationWarning(int count, int max) async {
     if (_warningOpen || !mounted) return;
     _warningOpen = true;
-    final left = max - count;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -205,11 +217,10 @@ class _TimedQuizPageState extends State<TimedQuizPage>
           color: AppColors.danger,
           size: 40,
         ),
-        title: Text('Peringatan $count dari $max'),
-        content: Text(
-          'Kamu meninggalkan layar ujian. Tetaplah di halaman ini. '
-          '${left > 0 ? 'Sisa kesempatan: $left. Bila habis, ujian otomatis dikumpulkan dan diakhiri.' : ''}'
-          '\n\nPelanggaran dicatat dan bisa dilihat guru / pengawas.',
+        title: const Text('Kembali ke layar ujian'),
+        content: const Text(
+          'Kamu meninggalkan layar ujian. Tetaplah di halaman ini sampai selesai. '
+          'Kejadian ini dicatat dan bisa dilihat guru / pengawas.',
         ),
         actions: [
           FilledButton(
@@ -254,6 +265,14 @@ class _TimedQuizPageState extends State<TimedQuizPage>
     if (!mounted || _ended) return;
     final r = widget.remainingSeconds();
     setState(() => _remaining = r);
+    // 10 detik terakhir: HP bergetar ringan (sekali)
+    if (r > 10) {
+      _hapticFired = false;
+    } else if (r > 0 && !_hapticFired) {
+      _hapticFired = true;
+      HapticFeedback.mediumImpact();
+      ExamGuard.vibrate(250);
+    }
     if (r <= 0) _autoSubmit();
   }
 
@@ -263,47 +282,31 @@ class _TimedQuizPageState extends State<TimedQuizPage>
     _submit();
   }
 
+  /// Mengumpulkan jawaban. Bila koneksi bermasalah, TIDAK ada hukuman: jawaban tetap aman di perangkat
+  /// dan server, lalu pengiriman diulang otomatis sampai berhasil (atau server sudah menutup ujian).
   Future<void> _submit() async {
     if (_submitting || _ended) return;
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _submitAttempts = 0;
+      _cancelSubmit = false;
+    });
 
-    final route = await widget.onFinish(Map<int, int>.of(_answers));
-    if (!mounted) return;
+    while (mounted && !_ended && !_cancelSubmit) {
+      final route = await widget.onFinish(Map<int, int>.of(_answers));
+      if (!mounted) return;
 
-    if (route != null) {
-      _ticker?.cancel();
-      _replaceWith(route);
-      return;
+      if (route != null) {
+        _ticker?.cancel();
+        _replaceWith(route);
+        return;
+      }
+      setState(() => _submitAttempts++);
+      await Future<void>.delayed(const Duration(seconds: 3));
     }
 
-    setState(() => _submitting = false);
-    final retry = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Gagal mengirim jawaban'),
-        content: const Text(
-          'Periksa koneksi internetmu, lalu coba kirim lagi.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keluar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Coba Lagi'),
-          ),
-        ],
-      ),
-    );
-
-    if (!mounted) return;
-    if (retry == true) {
-      _submit();
-    } else if (widget.strict && widget.onViolation != null) {
-      _endEarly('quit');
-    } else {
+    if (mounted && _cancelSubmit) {
+      setState(() => _submitting = false);
       widget.onLeave?.call();
       Navigator.of(context).pop();
     }
@@ -380,6 +383,7 @@ class _TimedQuizPageState extends State<TimedQuizPage>
         _answers[_index] = optionIndex;
       }
     });
+    widget.onLocalSave?.call(Map<int, int>.of(_answers));
     _scheduleSave();
   }
 
@@ -391,6 +395,26 @@ class _TimedQuizPageState extends State<TimedQuizPage>
       const Duration(milliseconds: 700),
       () => cb(Map<int, int>.of(_answers)),
     );
+  }
+
+  Future<void> _loadFontScale() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getDouble('ada_font_scale');
+      if (v != null && mounted) setState(() => _fontScale = v.clamp(0.85, 1.4));
+    } catch (_) {
+      // abaikan: pakai ukuran normal
+    }
+  }
+
+  Future<void> _setFontScale(double v) async {
+    setState(() => _fontScale = v);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble('ada_font_scale', v);
+    } catch (_) {
+      // abaikan
+    }
   }
 
   void _goTo(int index) {
@@ -492,13 +516,27 @@ class _TimedQuizPageState extends State<TimedQuizPage>
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= Breakpoints.medium;
     final total = widget.questions.length;
+    // Hijau/biru normal -> oranye (5 menit terakhir) -> merah (1 menit terakhir)
     final lowTime = _remaining <= 60;
+    final timerColor = _remaining <= 60
+        ? AppColors.danger
+        : (_remaining <= 300 ? AppColors.penalaran : widget.subtest.color);
+    final pulse = _remaining > 0 && _remaining <= 10 && _remaining.isEven;
     final color = widget.subtest.color;
 
-    final questionArea = Column(
+    final questionAreaRaw = Column(
       children: [
         Expanded(
-          child: SingleChildScrollView(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 240),
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: SlideTransition(
+                position: Tween<Offset>(begin: const Offset(0.04, 0), end: Offset.zero).animate(anim),
+                child: child,
+              ),
+            ),
+            child: SingleChildScrollView(
             key: ValueKey<int>(_index),
             padding: EdgeInsets.fromLTRB(
               horizontalPagePadding(context),
@@ -520,6 +558,7 @@ class _TimedQuizPageState extends State<TimedQuizPage>
               ),
             ),
           ),
+          ),
         ),
         _BottomBar(
           isFirst: _index == 0,
@@ -532,6 +571,14 @@ class _TimedQuizPageState extends State<TimedQuizPage>
           onSubmit: _confirmSubmit,
         ),
       ],
+    );
+
+    // Ukuran huruf pilihan siswa (kecil..sangat besar) agar nyaman dibaca
+    final questionArea = MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.linear(MediaQuery.textScalerOf(context).scale(1) * _fontScale),
+      ),
+      child: questionAreaRaw,
     );
 
     return PopScope(
@@ -553,16 +600,33 @@ class _TimedQuizPageState extends State<TimedQuizPage>
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           actions: [
+            PopupMenuButton<double>(
+              tooltip: 'Ukuran huruf',
+              icon: const Icon(Icons.text_fields_rounded),
+              initialValue: _fontScale,
+              onSelected: _setFontScale,
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 0.9, child: Text('Huruf kecil')),
+                PopupMenuItem(value: 1.0, child: Text('Huruf normal')),
+                PopupMenuItem(value: 1.15, child: Text('Huruf besar')),
+                PopupMenuItem(value: 1.3, child: Text('Huruf sangat besar')),
+              ],
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: Center(
-                child: Container(
+                child: AnimatedScale(
+                  scale: pulse ? 1.14 : 1.0,
+                  duration: const Duration(milliseconds: 380),
+                  curve: Curves.easeOutBack,
+                  child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: (lowTime ? AppColors.danger : color).withAlpha(28),
+                    color: timerColor.withAlpha(28),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
@@ -571,7 +635,7 @@ class _TimedQuizPageState extends State<TimedQuizPage>
                       Icon(
                         Icons.timer_outlined,
                         size: 16,
-                        color: lowTime ? AppColors.danger : color,
+                        color: timerColor,
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -579,12 +643,13 @@ class _TimedQuizPageState extends State<TimedQuizPage>
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: lowTime ? AppColors.danger : color,
+                          color: timerColor,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
                   ),
+                ),
                 ),
               ),
             ),
@@ -663,17 +728,41 @@ class _TimedQuizPageState extends State<TimedQuizPage>
               Positioned.fill(
                 child: Container(
                   color: Colors.black38,
-                  child: const Center(
+                  child: Center(
                     child: Card(
+                      margin: const EdgeInsets.all(24),
                       child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CircularProgressIndicator(),
-                            SizedBox(height: 14),
-                            Text('Mengumpulkan jawaban…'),
-                          ],
+                        padding: const EdgeInsets.all(24),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 340),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const CircularProgressIndicator(),
+                              const SizedBox(height: 14),
+                              Text(
+                                _submitAttempts == 0
+                                    ? 'Mengumpulkan jawaban…'
+                                    : 'Koneksi terputus sementara',
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              if (_submitAttempts > 0) ...[
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Jawabanmu aman. Akan dikirim otomatis begitu tersambung lagi. Tidak perlu melakukan apa-apa.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: AppColors.muted, height: 1.4),
+                                ),
+                                if (!widget.strict) ...[
+                                  const SizedBox(height: 10),
+                                  TextButton(
+                                    onPressed: () => setState(() => _cancelSubmit = true),
+                                    child: const Text('Batal & keluar'),
+                                  ),
+                                ],
+                              ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -765,7 +854,7 @@ class _QuestionBody extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text(
+                MathText(
                   passage,
                   style: const TextStyle(
                     fontSize: 15,
@@ -782,7 +871,7 @@ class _QuestionBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
+              MathText(
                 question.text,
                 style: const TextStyle(
                   fontSize: 16.5,
@@ -791,6 +880,10 @@ class _QuestionBody extends StatelessWidget {
                   color: AppColors.ink,
                 ),
               ),
+              if (question.imageUrl != null) ...[
+                const SizedBox(height: 12),
+                QuestionImage(url: question.imageUrl!),
+              ],
               const SizedBox(height: 16),
               for (var i = 0; i < question.options.length; i++)
                 Padding(
@@ -800,6 +893,7 @@ class _QuestionBody extends StatelessWidget {
                   child: OptionTile(
                     label: Question.labelOf(i),
                     text: question.options[i],
+                    imageUrl: question.optionImage(i),
                     state: selectedIndex == i
                         ? OptionState.selected
                         : OptionState.idle,

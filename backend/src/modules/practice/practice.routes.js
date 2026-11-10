@@ -3,10 +3,11 @@
 // hanya saat siswa menekan "Periksa", dan hanya untuk soal berstatus latihan/semua.
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { queryHealing } = require('../../config/schema');
+const { pool } = require('../../config/database');
 const { HttpError, wrap, toInt, clampInt, str, parseJson } = require('../../utils/http');
 const { shuffle } = require('../exams/exams.shared');
 const { addResult } = require('../results/results.service');
+const { optionImages } = require('../../utils/qimages');
 const { authenticate, requirePasswordChanged } = require('../../middlewares/auth');
 
 const router = express.Router();
@@ -26,11 +27,12 @@ router.get('/questions', wrap(async (req, res) => {
   const args = [];
   if (subtestId !== 'mix') { where.push('subtest_id = ?'); args.push(subtestId); }
 
-  const [rows] = await queryHealing(`SELECT id, subtest_id, passage, text, options FROM questions WHERE ${where.join(' AND ')}`, args);
+  const [rows] = await pool.query(`SELECT id, subtest_id, passage, text, options, image_url, option_images FROM questions WHERE ${where.join(' AND ')}`, args);
   const picked = shuffle(rows).slice(0, count);
   res.json({
     items: picked.map((q) => ({
-      id: q.id, subtestId: q.subtest_id, passage: q.passage, text: q.text, options: parseJson(q.options, []),
+      id: q.id, subtestId: q.subtest_id, passage: q.passage, text: q.text, imageUrl: q.image_url || null,
+      options: parseJson(q.options, []), optionImages: optionImages(q),
     })),
     available: rows.length,
   });
@@ -39,7 +41,7 @@ router.get('/questions', wrap(async (req, res) => {
 router.post('/check', checkLimiter, wrap(async (req, res) => {
   const id = toInt((req.body || {}).questionId, 0);
   const chosen = toInt((req.body || {}).chosenIndex, -1);
-  const [rows] = await queryHealing(
+  const [rows] = await pool.query(
     "SELECT correct_index, explanation, options FROM questions WHERE id = ? AND is_active = 1 AND usage_type IN ('latihan','semua')", [id]
   );
   if (!rows.length) throw new HttpError('Soal tidak tersedia untuk latihan.', 404);
@@ -64,7 +66,7 @@ router.post('/finish', wrap(async (req, res) => {
   }
   if (!picks.length) throw new HttpError('Tidak ada jawaban yang valid.');
 
-  const [qs] = await queryHealing(
+  const [qs] = await pool.query(
     "SELECT id, subtest_id, correct_index FROM questions WHERE id IN (?) AND usage_type IN ('latihan','semua')", [picks.map((p) => p.id)]
   );
   const byId = new Map(qs.map((q) => [q.id, q]));

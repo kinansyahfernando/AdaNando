@@ -214,7 +214,6 @@ class ExamSummary {
     required this.lastAttemptId,
     required this.lastStatus,
     required this.canStart,
-    this.maxViolations = 0,
   });
 
   final int id;
@@ -234,10 +233,6 @@ class ExamSummary {
   final int? lastAttemptId;
   final String? lastStatus;
   final bool canStart;
-
-  /// Jumlah kesempatan keluar layar / pindah tab sebelum ujian otomatis diakhiri.
-  /// 0 = pelanggaran hanya dicatat.
-  final int maxViolations;
 
   bool get isTryout => kind == 'tryout';
   bool get isRunning => runningAttemptId != null;
@@ -259,7 +254,6 @@ class ExamSummary {
       lastAttemptId: _asInt(json['lastAttemptId']),
       lastStatus: json['lastStatus']?.toString(),
       canStart: json['canStart'] == true,
-      maxViolations: _asInt(json['maxViolations']) ?? 0,
     );
   }
 }

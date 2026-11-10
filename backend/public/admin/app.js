@@ -40,10 +40,11 @@ let timers = [];
 const stopTimers = () => { timers.forEach(clearInterval); timers = []; };
 
 async function api(method, path, body) {
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData; // unggah berkas: biarkan browser mengatur Content-Type
   const res = await fetch('/api/v1' + path, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: { ...(isForm ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: body === undefined ? undefined : (isForm ? body : JSON.stringify(body)),
   });
   let data = null;
   try { data = await res.json(); } catch (_) { /* kosong */ }
@@ -115,14 +116,14 @@ function loginView() {
     err.textContent = '';
     try {
       const r = await api('POST', '/auth/login', { identifier: id.value, password: pw.value });
-      if (!['admin', 'guru'].includes(r.user.role)) { err.textContent = 'Panel ini hanya untuk guru & admin. Siswa memakai aplikasi AdaNando.'; return; }
+      if (!['admin', 'guru', 'pengawas'].includes(r.user.role)) { err.textContent = 'Panel ini hanya untuk guru, pengawas & admin. Siswa memakai aplikasi AdaNando.'; return; }
       token = r.token; me = r.user; sessionStorage.setItem('ada_token', token);
       boot();
     } catch (e) { err.textContent = e.message; }
   };
   pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   $app.append(h('div', { class: 'login' },
-    h('h1', {}, 'AdaNando'), h('p', { class: 'muted' }, 'Panel Guru & Admin'),
+    h('img', { class: 'logo', src: 'logo.png', alt: 'AdaNando' }), h('p', { class: 'muted' }, 'Panel Guru, Pengawas & Admin'),
     h('div', { class: 'card' }, h('label', {}, 'Email'), id, h('label', {}, 'Password'), pw, err,
       h('button', { class: 'primary mt', style: 'width:100%', onclick: go }, 'Masuk'))));
   id.focus();
@@ -147,15 +148,17 @@ function logout(silent) {
 
 // ---------------------------------------------------------------- kerangka
 const NAV = [
-  ['dashboard', 'Beranda', ['admin', 'guru']],
-  ['monitor', 'Pantau Ujian', ['admin', 'guru']],
+  ['dashboard', 'Beranda', ['admin', 'guru', 'pengawas']],
+  ['monitor', 'Pantau Ujian', ['admin', 'guru', 'pengawas']],
   ['exams', 'Ujian', ['admin', 'guru']],
   ['questions', 'Bank Soal', ['admin', 'guru']],
   ['students', 'Siswa', ['admin', 'guru']],
   ['potensi', 'Potensi Siswa', ['admin', 'guru']],
+  ['announce', 'Pengumuman', ['admin', 'guru']],
   ['classes', 'Kelas', ['admin']],
   ['subjects', 'Mapel', ['admin', 'guru']],
-  ['users', 'Guru & Admin', ['admin']],
+  ['users', 'Pengguna Staf', ['admin']],
+  ['archive', 'Arsip Excel (Admin)', ['admin']],
   ['audit', 'Log Aktivitas', ['admin']],
 ];
 const VIEWS = {};
@@ -164,8 +167,11 @@ let main;
 function shell(route) {
   clear($app);
   main = h('div', { class: 'main' });
+  main.append(h('div', { class: 'topbar noprint' },
+    h('span', { class: 'who-chip' }, `${me.name} · ${me.role}`),
+    h('button', { class: 'logout', onclick: () => confirmBox('Keluar dari panel? Kamu akan kembali ke halaman login.', async () => { logout(); }, 'Ya, keluar') }, 'Keluar ⎋')));
   $app.append(h('div', { class: 'layout' },
-    h('nav', { class: 'side' }, h('div', { class: 'brand' }, 'AdaNando'),
+    h('nav', { class: 'side' }, h('div', { class: 'brand' }, h('img', { src: 'favicon.png', alt: '' }), 'AdaNando'),
       ...NAV.filter((n) => n[2].includes(me.role)).map(([k, label]) => h('a', { class: k === route.name ? 'on' : '', href: '#/' + k }, label)),
       h('div', { class: 'who' }, h('div', {}, me.name), h('div', {}, me.role), h('a', { href: '#', style: 'padding:6px 0;color:#93c5fd', onclick: (e) => { e.preventDefault(); logout(); } }, 'Keluar'))),
     main));
@@ -188,7 +194,7 @@ window.addEventListener('hashchange', render);
 async function boot() {
   if (!token) return loginView();
   try { me = (await api('GET', '/auth/me')).user; } catch (_) { return loginView(); }
-  if (!['admin', 'guru'].includes(me.role)) { toast('Akun ini bukan guru/admin', true); return logout(true); }
+  if (!['admin', 'guru', 'pengawas'].includes(me.role)) { toast('Akun ini bukan guru/pengawas/admin', true); return logout(true); }
   if (me.mustChangePassword) return changePasswordView();
   render();
 }
@@ -200,13 +206,16 @@ const table = (heads, rows) => h('div', { class: 'tablewrap' }, h('table', {}, h
 VIEWS.dashboard = async () => {
   const d = await api('GET', '/admin/dashboard');
   const stat = (n, l) => h('div', { class: 'stat' }, h('b', {}, n), h('span', {}, l));
-  main.append(pageHead('Beranda', `Halo, ${me.name}`),
+  const done = d.checklist.filter((c) => c.done).length;
+  const next = d.checklist.find((c) => !c.done);
+  main.append(pageHead('Beranda', `Halo, ${me.name} (${me.role})`),
     h('div', { class: 'grid' }, stat(d.runningNow, 'Sedang ujian sekarang'), stat(d.violationsToday, 'Pelanggaran 24 jam'), stat(d.publishedExams, 'Ujian aktif'), stat(d.students, 'Siswa'), stat(d.classes, 'Kelas'), stat(d.questions, 'Butir soal')),
-    h('div', { class: 'card mt' }, h('h2', {}, 'Alur cepat penyelenggaraan ujian'),
-      h('ol', {}, h('li', {}, 'Siswa → impor daftar siswa (CSV), cetak kartu login.'), h('li', {}, 'Bank Soal → tambah / impor soal. Tandai soal khusus ujian sebagai "ujian".'),
-        h('li', {}, 'Ujian → buat ujian, pilih kelas, jadwal, durasi, lalu terbitkan. Bagikan token ke pengawas.'),
-        h('li', {}, 'Pantau Ujian → lihat siapa yang mengerjakan, offline, atau melanggar — secara langsung.'),
-        h('li', {}, 'Ujian → Hasil → ekspor CSV ke Excel, lihat analisis butir soal.'))));
+    me.role === 'pengawas' ? h('div', { class: 'card mt' }, h('h2', {}, 'Tugas pengawas'), h('p', {}, 'Buka menu ', h('b', {}, 'Pantau Ujian'), ' untuk melihat peserta yang sedang mengerjakan, menambah waktu, atau mengumpulkan paksa. Peringatan pelanggaran muncul otomatis di layar pantau.'))
+    : h('div', { class: 'card mt' }, h('h2', {}, `Langkah penyelenggaraan ujian (${done} dari ${d.checklist.length} selesai)`),
+      h('div', { class: 'progress' }, h('i', { style: `width:${Math.round((done / d.checklist.length) * 100)}%` })),
+      next ? h('p', { class: 'muted' }, 'Langkah berikutnya: ', h('b', {}, next.label)) : h('p', {}, '🎉 Semua langkah sudah dilakukan.'),
+      ...d.checklist.map((c, i) => h('div', { class: 'chk' + (c.done ? ' done' : '') }, h('div', { class: 'dot' }, c.done ? '✓' : String(i + 1)),
+        h('div', { style: 'flex:1' }, h('b', {}, c.label), h('div', { class: 'muted' }, c.hint)), h('a', { href: c.link }, 'Buka →')))));
 };
 
 // ---------------------------------------------------------------- Kelas & Mapel
@@ -275,7 +284,17 @@ VIEWS.students = async () => {
         const r = await api('POST', '/admin/users/import', { rows }); x(); showCreds(`Impor selesai: ${r.created.length} akun dibuat`, r.created, r.errors);
       } }] });
   };
-  main.append(pageHead('Siswa', 'Kelola akun siswa', me.role === 'admin' ? [h('button', { onclick: importer }, 'Impor CSV'), h('button', { class: 'primary', onclick: () => userForm(null, 'siswa') }, '+ Siswa')] : null),
+  const importerExcel = () => {
+    const file = h('input', { type: 'file', accept: '.xlsx' });
+    modal('Impor Siswa dari Excel', h('div', {}, h('p', {}, 'Kolom: ', h('b', {}, 'nama, nis, kelas'), ' (opsional: email). Kelas yang belum ada dibuat otomatis. Setiap siswa mendapat password sementara yang tampil sekali.'),
+      h('button', { onclick: guard(() => download('/admin/users/template-siswa.xlsx', 'template-siswa.xlsx')) }, 'Unduh templat Excel'), h('label', {}, 'Berkas Excel (.xlsx)'), file),
+      { buttons: [{ label: 'Batal', onclick: (x) => x() }, { label: 'Impor', primary: true, onclick: async (x) => {
+        if (!file.files[0]) { toast('Pilih berkas dulu', true); return false; }
+        const fd = new FormData(); fd.append('excel', file.files[0]);
+        const r = await api('POST', '/admin/users/import-excel', fd); x(); showCreds(`Impor selesai: ${r.created.length} akun dibuat`, r.created, r.errors);
+      } }] });
+  };
+  main.append(pageHead('Siswa', 'Kelola akun siswa', me.role === 'admin' ? [h('button', { onclick: importerExcel }, 'Impor Excel'), h('button', { onclick: importer }, 'Impor CSV'), h('button', { class: 'primary', onclick: () => userForm(null, 'siswa') }, '+ Siswa')] : null),
     h('div', { class: 'bar' }, search, cls), box);
   load();
 
@@ -294,10 +313,10 @@ VIEWS.students = async () => {
 };
 
 VIEWS.users = async () => {
-  const [a, g] = await Promise.all([api('GET', '/admin/users?role=admin&limit=200'), api('GET', '/admin/users?role=guru&limit=200')]);
+  const [a, g, pg] = await Promise.all([api('GET', '/admin/users?role=admin&limit=200'), api('GET', '/admin/users?role=guru&limit=200'), api('GET', '/admin/users?role=pengawas&limit=200')]);
   const form = (u) => {
     const name = h('input', { value: u ? u.name : '' }); const email = h('input', { value: u ? u.email : '' });
-    const role = h('select', {}, ['guru', 'admin'].map((r) => h('option', { value: r, selected: u && u.role === r }, r)));
+    const role = h('select', {}, ['guru', 'pengawas', 'admin'].map((r) => h('option', { value: r, selected: u && u.role === r }, r)));
     const act = h('input', { type: 'checkbox', checked: u ? u.isActive : true });
     modal(u ? 'Ubah Akun' : 'Guru / Admin Baru', h('div', {}, h('label', {}, 'Nama'), name, h('label', {}, 'Email'), email, h('label', {}, 'Role'), role, u ? h('label', { class: 'inline' }, act, 'Akun aktif') : null),
       { buttons: [{ label: 'Batal', onclick: (x) => x() }, { label: 'Simpan', primary: true, onclick: async (x) => {
@@ -306,14 +325,55 @@ VIEWS.users = async () => {
         else { const r = await api('POST', '/admin/users', body); x(); showCreds('Akun Dibuat', [{ nama: body.name, nis: '', kelas: '', email: r.email, password: r.password }]); }
       } }] });
   };
-  main.append(pageHead('Guru & Admin', null, h('button', { class: 'primary', onclick: () => form() }, '+ Akun')),
-    table(['Nama', 'Email', 'Role', 'Status', ''], [...a.items, ...g.items].map((u) => h('tr', {}, h('td', {}, u.name), h('td', {}, u.email), h('td', {}, h('span', { class: 'tag info' }, u.role)),
+  main.append(pageHead('Pengguna Staf', 'Admin, guru, dan pengawas ruangan', h('button', { class: 'primary', onclick: () => form() }, '+ Akun')),
+    table(['Nama', 'Email', 'Role', 'Status', ''], [...a.items, ...g.items, ...pg.items].map((u) => h('tr', {}, h('td', {}, u.name), h('td', {}, u.email), h('td', {}, h('span', { class: 'tag info' }, u.role)),
       h('td', {}, u.isActive ? h('span', { class: 'tag ok' }, 'Aktif') : h('span', { class: 'tag' }, 'Nonaktif')),
       h('td', { class: 'right nowrap' }, h('button', { class: 'sm', onclick: () => form(u) }, 'Ubah'), ' ',
         h('button', { class: 'sm', onclick: () => confirmBox(`Reset password ${u.name}?`, async () => { const x = await api('POST', `/admin/users/${u.id}/reset-password`); showCreds('Password Baru', [{ nama: u.name, nis: '', kelas: '', email: u.email, password: x.password }]); }, 'Reset') }, 'Reset PW'))))));
 };
 
 // ---------------------------------------------------------------- Bank soal
+// ---------------------------------------------------------------- Rumus (KaTeX) & pratinjau soal
+function renderMath(el, text) {
+  clear(el);
+  const parts = String(text || '').split(/(\$\$[^$]+\$\$|\$[^$\n]+\$)/g);
+  parts.forEach((p) => {
+    if (!p) return;
+    const block = p.length > 4 && p.startsWith('$$') && p.endsWith('$$');
+    const inline = !block && p.length > 2 && p.startsWith('$') && p.endsWith('$');
+    if ((block || inline) && window.katex) {
+      const span = h('span', { class: block ? 'mathblock' : '' });
+      try { window.katex.render(p.slice(block ? 2 : 1, block ? -2 : -1), span, { throwOnError: false, displayMode: block }); el.append(span); } catch (_) { el.append(p); }
+    } else el.append(p);
+  });
+  return el;
+}
+const mathPreview = (textarea) => {
+  const box = h('div', { class: 'mathprev' });
+  const upd = () => renderMath(box, textarea.value || '(pratinjau rumus muncul di sini)');
+  textarea.addEventListener('input', upd); upd();
+  return h('div', {}, box, h('div', { class: 'muted' }, 'Rumus: tulis di antara tanda $ ... $, mis. $\\frac{a}{b}$, $x^2$, $\\sqrt{16}$. Rumus besar: $$ ... $$.'));
+};
+function beep() {
+  try { const c = new (window.AudioContext || window.webkitAudioContext)(); const o = c.createOscillator(); const g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = 0.08; o.start(); setTimeout(() => { o.stop(); c.close(); }, 220); } catch (_) { /* tanpa suara */ }
+}
+const mathEl = (text, tag = 'div') => renderMath(h(tag), text);
+function questionView(q, { key = true } = {}) {
+  const opts = (q.options || []).map((o, i) => h('div', { class: 'opt-row' + (key && i === q.correctIndex ? ' right' : '') },
+    h('b', {}, 'ABCDEF'[i] + '.'), h('div', {}, o ? mathEl(o) : null, q.optionImages && q.optionImages[i] ? h('img', { class: 'thumb', src: q.optionImages[i], alt: '' }) : null), key && i === q.correctIndex ? h('span', { class: 'tag ok' }, 'KUNCI') : null));
+  return h('div', { class: 'qprev' }, q.passage ? h('div', { class: 'card muted' }, mathEl(q.passage)) : null, mathEl(q.text), q.imageUrl ? h('img', { class: 'thumb', style: 'max-height:240px', src: q.imageUrl, alt: '' }) : null, ...opts,
+    key && q.explanation ? h('div', { class: 'mathprev' }, h('b', {}, 'Pembahasan: '), mathEl(q.explanation, 'span')) : null);
+}
+const previewQuestion = (q) => modal(`Pratinjau soal #${q.id} (tampilan siswa; kunci ditandai hijau)`, questionView(q), { wide: true, buttons: [{ label: 'Tutup', primary: true, onclick: (c) => c() }] });
+const previewExam = guard(async (e) => {
+  const d = await api('GET', `/admin/exams/${e.id}/preview`);
+  modal(`Pratinjau naskah: ${d.exam.title}`, h('div', {}, ...d.sections.map((sec, i) => h('div', { class: 'card' },
+    h('h3', {}, `Bagian ${i + 1}: ${sec.name} · ${sec.minutes} menit`),
+    h('p', { class: 'muted' }, sec.mode === 'fixed' ? `Soal tetap (${sec.questions.length} butir), diacak urutannya per siswa.` : `Diambil ACAK ${sec.requested} dari kumpulan ${sec.poolSize} soal per siswa. Contoh di bawah hanya sebagian kumpulan soal.`),
+    ...sec.questions.map((q, n) => h('div', { style: 'border-top:1px solid var(--line);padding:8px 0' }, h('b', {}, `${n + 1}. `), questionView(q)))))),
+    { wide: true, buttons: [{ label: 'Tutup', primary: true, onclick: (c) => c() }] });
+});
+
 const LABEL = 'ABCDEF';
 VIEWS.questions = async () => {
   const subs = (await api('GET', '/admin/subjects')).items;
@@ -325,12 +385,31 @@ VIEWS.questions = async () => {
     const r = await api('GET', '/admin/questions?' + qs);
     clear(box);
     box.append(table(['#', 'Mapel', 'Soal', 'Kunci', 'Status', ''], r.items.map((q) => h('tr', {},
-      h('td', {}, q.id), h('td', {}, q.subtestId.toUpperCase()), h('td', { style: 'max-width:480px' }, (q.passage ? '📖 ' : '') + q.text.slice(0, 120) + (q.text.length > 120 ? '…' : '')),
+      h('td', {}, q.id), h('td', {}, q.subtestId.toUpperCase()), h('td', { style: 'max-width:480px' }, (q.passage ? '📖 ' : '') + (q.imageUrl || (q.optionImages || []).some(Boolean) ? '🖼️ ' : '') + q.text.slice(0, 120) + (q.text.length > 120 ? '…' : '')),
       h('td', {}, LABEL[q.correctIndex]), h('td', {}, h('span', { class: 'tag ' + (q.usage === 'ujian' ? 'warn' : q.usage === 'latihan' ? 'info' : '') }, q.usage)),
-      h('td', { class: 'right nowrap' }, h('button', { class: 'sm', onclick: () => form(q) }, 'Ubah'), ' ', h('button', { class: 'sm danger', onclick: () => confirmBox('Hapus soal ini?', async () => { await api('DELETE', '/admin/questions/' + q.id); load(); }) }, 'Hapus'))))),
+      h('td', { class: 'right nowrap' }, h('button', { class: 'sm', onclick: () => previewQuestion(q) }, 'Lihat'), ' ',
+        (me.role === 'admin' || q.createdBy === me.id) ? [h('button', { class: 'sm', onclick: () => form(q) }, 'Ubah'), ' ', h('button', { class: 'sm danger', onclick: () => confirmBox('Hapus soal ini?', async () => { await api('DELETE', '/admin/questions/' + q.id); load(); }) }, 'Hapus')] : h('span', { class: 'muted', title: 'Soal milik guru lain / bawaan: hanya pembuat atau admin yang boleh mengubah' }, '🔒'))))),
       h('div', { class: 'muted mt' }, `${r.total} soal · halaman ${r.page}`),
       h('div', { class: 'bar mt' }, h('button', { disabled: state.page <= 1, onclick: () => { state.page--; load(); } }, '‹'), h('button', { disabled: r.page * r.limit >= r.total, onclick: () => { state.page++; load(); } }, '›')));
   });
+
+  // Pemilih gambar: pratinjau + pilih berkas + hapus. onChange({file}) atau onChange({remove: true}).
+  function imagePicker(initialUrl, onChange) {
+    let url = initialUrl || null;
+    const wrap = h('div', { class: 'imgpick' });
+    const draw = () => {
+      clear(wrap);
+      if (url) wrap.append(h('img', { class: 'thumb', src: url, alt: 'pratinjau gambar' }));
+      wrap.append(h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp', onchange: (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        if (file.size > 3 * 1024 * 1024) { toast('Gambar maksimal 3 MB', true); e.target.value = ''; return; }
+        url = URL.createObjectURL(file); onChange({ file }); draw();
+      } }));
+      if (url) wrap.append(h('button', { class: 'sm danger', type: 'button', onclick: () => { url = null; onChange({ remove: true }); draw(); } }, 'Hapus gambar'));
+    };
+    draw();
+    return wrap;
+  }
 
   function form(q) {
     const f = {
@@ -339,19 +418,62 @@ VIEWS.questions = async () => {
       exp: h('textarea', { placeholder: 'Pembahasan (tampil ke siswa setelah ujian selesai)' }, q && q.explanation ? q.explanation : ''),
       usage: h('select', {}, [['semua', 'Semua (latihan & ujian)'], ['ujian', 'Khusus ujian (tidak muncul di latihan)'], ['latihan', 'Khusus latihan']].map(([v, l]) => h('option', { value: v, selected: (q ? q.usage : 'ujian') === v }, l))),
     };
-    let count = q ? q.options.length : 5; let correct = q ? q.correctIndex : 0;
-    const optBox = h('div');
+    let correct = q ? q.correctIndex : 0;
     const opts = q ? [...q.options] : ['', '', '', '', ''];
-    const drawOpts = () => { clear(optBox); opts.forEach((o, i) => optBox.append(h('div', { class: 'opt' }, h('input', { type: 'radio', name: 'correct', checked: i === correct, onchange: () => { correct = i; } }), h('b', {}, LABEL[i]), h('input', { type: 'text', value: o, oninput: (e) => { opts[i] = e.target.value; } })))); };
-    drawOpts();
+    while (opts.length < 5) opts.push('');
+    const optUrl = opts.map((_, i) => (q && q.optionImages ? q.optionImages[i] || null : null));
+    const optFile = opts.map(() => null); const optRemove = new Set();
+    let qFile = null; let qRemove = false;
+
+    const optBox = h('div');
+    opts.forEach((o, i) => optBox.append(h('div', { class: 'opt' },
+      h('input', { type: 'radio', name: 'correct', checked: i === correct, onchange: () => { correct = i; } }), h('b', {}, LABEL[i]),
+      h('div', { class: 'optbody' }, h('input', { type: 'text', value: o, placeholder: 'Teks pilihan (boleh kosong bila memakai gambar)', oninput: (e) => { opts[i] = e.target.value; } }),
+        imagePicker(optUrl[i], (c) => { if (c.file) { optFile[i] = c.file; optRemove.delete(i); } else { optFile[i] = null; optRemove.add(i); } })))));
+
     modal(q ? `Ubah Soal #${q.id}` : 'Soal Baru', h('div', {}, h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Mapel'), f.sub), h('div', {}, h('label', {}, 'Pemakaian'), f.usage)),
-      h('label', {}, 'Wacana'), f.passage, h('label', {}, 'Pertanyaan'), f.text, h('label', {}, 'Pilihan jawaban (pilih bulatan untuk kunci)'), optBox, h('label', {}, 'Pembahasan'), f.exp,
+      h('label', {}, 'Wacana'), f.passage, h('label', {}, 'Pertanyaan'), f.text, mathPreview(f.text),
+      h('label', {}, 'Gambar pertanyaan (opsional, PNG/JPG/GIF/WEBP, maks. 3 MB)'),
+      imagePicker(q ? q.imageUrl : null, (c) => { if (c.file) { qFile = c.file; qRemove = false; } else { qFile = null; qRemove = true; } }),
+      h('label', {}, 'Pilihan jawaban (pilih bulatan untuk kunci)'), optBox, h('label', {}, 'Pembahasan'), f.exp,
       h('p', { class: 'muted' }, 'Tips: soal yang dipakai untuk ujian sebaiknya berstatus "Khusus ujian" agar kuncinya tidak terbuka lewat mode latihan siswa.')),
       { wide: true, buttons: [{ label: 'Batal', onclick: (x) => x() }, { label: 'Simpan', primary: true, onclick: async (x) => {
-        const body = { subtestId: f.sub.value, passage: f.passage.value, text: f.text.value, options: opts.slice(0, count), correctIndex: correct, explanation: f.exp.value, usage: f.usage.value };
-        await api(q ? 'PUT' : 'POST', '/admin/questions' + (q ? '/' + q.id : ''), body); x(); load();
+        // buang pilihan kosong di ujung (tanpa teks dan tanpa gambar)
+        let count = opts.length;
+        while (count > 2 && !opts[count - 1].trim() && !optFile[count - 1] && !(optUrl[count - 1] && !optRemove.has(count - 1))) count--;
+        const data = { subtestId: f.sub.value, passage: f.passage.value, text: f.text.value, options: opts.slice(0, count), correctIndex: correct, explanation: f.exp.value, usage: f.usage.value,
+          removeQuestionImage: qRemove, removeOptionImages: [...optRemove] };
+        const fd = new FormData();
+        fd.append('data', JSON.stringify(data));
+        if (qFile) fd.append('questionImage', qFile);
+        optFile.forEach((file, i) => { if (file && i < count) fd.append('optionImage' + i, file); });
+        const url = q ? `/admin/questions/${q.id}/multipart` : '/admin/questions/multipart';
+        try { await api(q ? 'PUT' : 'POST', url, fd); } catch (e) {
+          if (!(e.data && e.data.code === 'DUPLICATE')) throw e;
+          if (!window.confirm(`${e.message}\nTetap simpan sebagai soal baru?`)) return false;
+          fd.set('data', JSON.stringify({ ...data, allowDuplicate: true }));
+          await api(q ? 'PUT' : 'POST', url, fd);
+        }
+        x(); load();
       } }] });
   }
+
+  // Impor Excel (.xlsx) + ZIP gambar
+  const importExcel = () => {
+    const xl = h('input', { type: 'file', accept: '.xlsx' }); const zp = h('input', { type: 'file', accept: '.zip' });
+    modal('Impor Soal dari Excel + ZIP Gambar', h('div', {},
+      h('p', {}, 'Isi Excel memakai templat (kolom: mapel, soal, gambar_soal, a, gambar_a … e, gambar_e, kunci, pembahasan, wacana, pemakaian). Tulis NAMA FILE gambar di kolom gambar_…; semua gambar dimasukkan ke satu berkas .zip.'),
+      h('button', { onclick: guard(() => download('/admin/questions/template.xlsx', 'template-soal.xlsx')) }, 'Unduh templat Excel'),
+      h('label', {}, 'Berkas Excel (.xlsx)'), xl, h('label', {}, 'ZIP gambar (opsional bila tanpa gambar)'), zp),
+      { wide: true, buttons: [{ label: 'Batal', onclick: (x) => x() }, { label: 'Impor', primary: true, onclick: async (x) => {
+        if (!xl.files[0]) { toast('Pilih berkas Excel dulu', true); return false; }
+        const fd = new FormData(); fd.append('excel', xl.files[0]); if (zp.files[0]) fd.append('images', zp.files[0]);
+        const res = await api('POST', '/admin/questions/import-excel', fd); x();
+        toast(`${res.created} soal masuk, ${res.images} gambar tersimpan` + (res.errors.length ? `, ${res.errors.length} baris gagal` : ''), res.errors.length > 0);
+        if (res.errors.length) modal('Baris yang gagal', h('ul', {}, res.errors.map((e) => h('li', { class: 'err' }, `Baris ${e.row}: ${e.message}`))), { buttons: [{ label: 'Tutup', primary: true, onclick: (c) => c() }] });
+        load();
+      } }] });
+  };
 
   const importer = () => {
     const file = h('input', { type: 'file', accept: '.csv,text/csv' });
@@ -368,7 +490,7 @@ VIEWS.questions = async () => {
       } }] });
   };
 
-  main.append(pageHead('Bank Soal', 'Kunci jawaban hanya tersimpan di server', h('button', { onclick: importer }, 'Impor CSV'), h('button', { class: 'primary', onclick: () => form() }, '+ Soal')),
+  main.append(pageHead('Bank Soal', 'Kunci jawaban hanya tersimpan di server', h('button', { onclick: importer }, 'Impor CSV'), h('button', { onclick: importExcel }, 'Impor Excel + ZIP'), h('button', { class: 'primary', onclick: () => form() }, '+ Soal')),
     h('div', { class: 'bar' }, h('input', { placeholder: 'Cari teks soal', onkeydown: (e) => { if (e.key === 'Enter') { state.q = e.target.value; state.page = 1; load(); } } }),
       h('select', { onchange: (e) => { state.subtestId = e.target.value; state.page = 1; load(); } }, h('option', { value: '' }, 'Semua mapel'), subs.map((s) => h('option', { value: s.id }, `${s.code} (${s.questions})`))),
       h('select', { onchange: (e) => { state.usage = e.target.value; state.page = 1; load(); } }, h('option', { value: '' }, 'Semua pemakaian'), ['ujian', 'latihan', 'semua'].map((u) => h('option', { value: u }, u)))), box);
@@ -390,6 +512,7 @@ VIEWS.exams = async (arg) => {
   if (arg === 'new') return examForm(null);
   if (arg && arg.startsWith('edit-')) return examForm(Number(arg.slice(5)));
   if (arg && arg.startsWith('results-')) return resultsView(Number(arg.slice(8)));
+  if (arg && arg.startsWith('report-')) return reportView(Number(arg.slice(7)));
   const { items } = await api('GET', '/admin/exams');
   main.append(pageHead('Ujian', 'Buat, jadwalkan, dan terbitkan ujian', h('button', { class: 'primary', onclick: () => { location.hash = '#/exams/new'; } }, '+ Buat Ujian')),
     table(['Judul', 'Status', 'Jadwal', 'Soal / Durasi', 'Token', 'Peserta', ''], items.map((e) => h('tr', {},
@@ -400,8 +523,9 @@ VIEWS.exams = async (arg) => {
       h('td', {}, `${e.attempts}` + (e.running ? ` (${e.running} aktif)` : '')),
       h('td', { class: 'right nowrap' },
         h('button', { class: 'sm', onclick: () => { location.hash = '#/monitor/' + e.id; } }, 'Pantau'), ' ',
+        h('button', { class: 'sm', onclick: () => previewExam(e) }, 'Pratinjau'), ' ',
         h('button', { class: 'sm', onclick: () => { location.hash = '#/exams/results-' + e.id; } }, 'Hasil'), ' ',
-        e.kind === 'tryout' ? null : [
+        e.kind === 'tryout' || e.canEdit === false ? null : [
           h('button', { class: 'sm', onclick: () => { location.hash = '#/exams/edit-' + e.id; } }, 'Ubah'), ' ',
           e.status === 'published' ? h('button', { class: 'sm danger', onclick: () => confirmBox('Tutup ujian? Siswa yang masih mengerjakan akan dikumpulkan paksa.', async () => { await api('POST', `/admin/exams/${e.id}/status`, { status: 'closed' }); render(); }, 'Tutup ujian') }, 'Tutup')
             : e.status === 'draft' ? h('button', { class: 'sm primary', onclick: guard(async () => { await api('POST', `/admin/exams/${e.id}/status`, { status: 'published' }); toast('Ujian diterbitkan'); render(); }) }, 'Terbitkan') : null,
@@ -415,7 +539,7 @@ async function examForm(id) {
   const f = {
     title: h('input', { value: ex ? ex.title : '' }), desc: h('textarea', {}, ex && ex.description ? ex.description : ''),
     start: h('input', { type: 'datetime-local', value: ex ? toLocalInput(ex.startAt) : '' }), end: h('input', { type: 'datetime-local', value: ex ? toLocalInput(ex.endAt) : '' }),
-    attempts: h('input', { type: 'number', min: 0, max: 20, value: ex ? ex.maxAttempts : 1 }), viol: h('input', { type: 'number', min: 0, max: 50, value: ex ? ex.maxViolations : 3 }),
+    attempts: h('input', { type: 'number', min: 0, max: 20, value: ex ? ex.maxAttempts : 1 }), viol: h('input', { type: 'number', min: 0, max: 50, value: ex ? ex.maxViolations : 1 }),
     sq: h('input', { type: 'checkbox', checked: ex ? ex.shuffleQuestions : true }), so: h('input', { type: 'checkbox', checked: ex ? ex.shuffleOptions : true }),
     tok: h('input', { type: 'checkbox', checked: ex ? !!ex.accessToken : true }),
     mode: h('select', {}, [['score', 'Nilai langsung tampil; pembahasan setelah ujian ditutup (disarankan)'], ['full', 'Nilai + pembahasan langsung tampil'], ['after_end', 'Nilai & pembahasan setelah ujian ditutup'], ['hidden', 'Tidak ditampilkan ke siswa']].map(([v, l]) => h('option', { value: v, selected: (ex ? ex.resultMode : 'score') === v }, l))),
@@ -471,7 +595,7 @@ async function examForm(id) {
       h('p', { class: 'muted' }, 'Bagian dikerjakan berurutan; waktu tiap bagian terpisah dan tidak bisa kembali ke bagian sebelumnya.')),
     h('div', { class: 'card' }, h('h2', {}, 'Pengamanan'),
       h('label', { class: 'inline' }, f.sq, 'Acak urutan soal tiap siswa'), h('label', { class: 'inline' }, f.so, 'Acak urutan pilihan jawaban tiap siswa'), h('label', { class: 'inline' }, f.tok, 'Wajib token ujian (dibagikan pengawas)'),
-      h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Batas pelanggaran (pindah tab/aplikasi, keluar layar penuh). 0 = hanya dicatat'), f.viol), h('div', {}, h('label', {}, 'Maks. percobaan per siswa (0 = tak terbatas)'), f.attempts)),
+      h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Batas pelanggaran (pindah tab/aplikasi, keluar layar penuh). 1 = langsung diakhiri (disarankan), 0 = hanya dicatat'), f.viol), h('div', {}, h('label', {}, 'Maks. percobaan per siswa (0 = tak terbatas)'), f.attempts)),
       h('label', {}, 'Tampilan hasil ke siswa'), f.mode),
     h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: save }, 'Simpan'), h('button', { onclick: () => { location.hash = '#/exams'; } }, 'Batal'),
       ex && ex.accessToken ? h('span', { class: 'right' }, 'Token: ', h('span', { class: 'token' }, ex.accessToken), ' ', h('button', { class: 'sm', onclick: guard(async () => { await api('POST', `/admin/exams/${id}/token`, {}); render(); }) }, 'Buat ulang')) : null));
@@ -520,14 +644,21 @@ VIEWS.monitor = async (arg) => {
   }
   const id = Number(arg);
   const box = h('div'); main.append(box);
+  const seenViol = new Map();
   const tick = async () => {
     let m; try { m = await api('GET', `/admin/exams/${id}/monitor`); } catch (_) { return; }
+    // Peringatan langsung bila ada peserta yang baru melanggar (pantauan pertama tidak membunyikan alarm)
+    m.items.forEach((a) => {
+      const prev = seenViol.get(a.attemptId);
+      if (prev !== undefined && a.violations > prev) { toast(`⚠ ${a.name}: ${a.lastViolation ? a.lastViolation.type : 'pelanggaran'}${a.status !== 'running' ? ' — ujian diakhiri' : ''}`, true); beep(); }
+      seenViol.set(a.attemptId, a.violations);
+    });
     clear(box);
     const s = m.summary; const pill = (n, l, cls) => h('div', { class: 'stat' }, h('b', { class: cls }, n), h('span', {}, l));
     const act = (a, label, fn, cls = '') => h('button', { class: 'sm ' + cls, onclick: fn }, label);
-    box.append(pageHead(m.exam.title, 'Diperbarui otomatis tiap 5 detik', h('button', { onclick: () => { location.hash = '#/exams/results-' + id; } }, 'Lihat hasil')),
+    box.append(pageHead(m.exam.title, 'Diperbarui otomatis tiap 5 detik', me.role === 'pengawas' ? null : h('button', { onclick: () => { location.hash = '#/exams/results-' + id; } }, 'Lihat hasil')),
       h('div', { class: 'grid' }, pill(s.running, 'Mengerjakan'), pill(s.finished, 'Selesai'), pill(s.notStarted, 'Belum mulai'), pill(s.offline, 'Tidak terhubung > 1 mnt'), pill(s.withViolations, 'Pernah melanggar')),
-      h('div', { class: 'mt' }, table(['Siswa', 'Kelas', 'Status', 'Bagian', 'Terjawab', 'Pelanggaran', 'Terakhir aktif', 'IP', ''], m.items.map((a) => h('tr', {},
+      h('div', { class: 'mt' }, table(['Siswa', 'Kelas', 'Status', 'Bagian', 'Terjawab', 'Pelanggaran', 'Terakhir aktif', 'IP', ''], m.items.map((a) => h('tr', { class: a.status !== 'running' && a.endReason === 'violation' ? 'alert' : '' },
         h('td', {}, h('b', {}, a.name), a.nis ? ' ' + a.nis : ''), h('td', {}, a.className || '—'),
         h('td', {}, a.status === 'running' ? (a.offline ? h('span', { class: 'tag warn' }, 'Terputus') : h('span', { class: 'tag ok' }, 'Mengerjakan')) : h('span', { class: 'tag' }, REASON[a.endReason] || 'Selesai')),
         h('td', {}, `${a.section}/${a.sectionCount}`), h('td', {}, a.status === 'running' ? `${a.answered}/${a.sectionQuestions}` : '—'),
@@ -536,7 +667,7 @@ VIEWS.monitor = async (arg) => {
         h('td', { class: 'right nowrap' }, a.status === 'running' ? [
           act('t', '+Waktu', () => { const n = h('input', { type: 'number', value: 5, min: 1, max: 120 }); modal('Tambah waktu', h('div', {}, h('label', {}, 'Menit'), n), { buttons: [{ label: 'Batal', onclick: (c) => c() }, { label: 'Tambah', primary: true, onclick: async (c) => { await api('POST', `/admin/exams/${id}/attempts/${a.attemptId}/extend`, { minutes: Number(n.value) }); c(); toast('Waktu ditambah'); tick(); } }] }); }), ' ',
           act('k', 'Kumpulkan', () => confirmBox(`Kumpulkan paksa ujian ${a.name}?`, async () => { await api('POST', `/admin/exams/${id}/attempts/${a.attemptId}/force-finish`); tick(); }))] : null,
-          ' ', act('r', 'Ulang', () => confirmBox(`Izinkan ${a.name} mengulang ujian? Percobaan lama diarsipkan dan tidak dihitung.`, async () => { await api('POST', `/admin/exams/${id}/attempts/${a.attemptId}/reset`); tick(); }, 'Izinkan ulang'), 'danger')))))),
+          ' ', me.role === 'pengawas' ? null : act('r', 'Ulang', () => confirmBox(`Izinkan ${a.name} mengulang ujian? Percobaan lama diarsipkan dan tidak dihitung.`, async () => { await api('POST', `/admin/exams/${id}/attempts/${a.attemptId}/reset`); tick(); }, 'Izinkan ulang'), 'danger')))))),
       m.notStarted.length ? h('div', { class: 'card mt' }, h('h2', {}, `Belum memulai (${m.notStarted.length})`), h('div', {}, m.notStarted.map((n) => h('span', { class: 'pill' }, `${n.name}${n.className ? ' · ' + n.className : ''}`)))) : null);
   };
   await tick(); timers.push(setInterval(tick, 5000));
@@ -544,42 +675,95 @@ VIEWS.monitor = async (arg) => {
 
 // ---------------------------------------------------------------- Hasil
 async function resultsView(id) {
-  const [r, an] = await Promise.all([api('GET', `/admin/exams/${id}/results`), api('GET', `/admin/exams/${id}/analysis`)]);
+  const [r, an, cs] = await Promise.all([api('GET', `/admin/exams/${id}/results`), api('GET', `/admin/exams/${id}/analysis`), api('GET', `/admin/exams/${id}/class-summary`)]);
   const st = r.stats; const stat = (n, l) => h('div', { class: 'stat' }, h('b', {}, n), h('span', {}, l));
-  main.append(pageHead('Hasil: ' + r.exam.title, `${r.exam.totalQuestions} soal`, h('button', { class: 'primary', onclick: guard(() => download(`/admin/exams/${id}/results.csv`, `hasil-ujian-${id}.csv`)) }, 'Unduh CSV (Excel)'), h('button', { onclick: () => window.print() }, 'Cetak')),
+  main.append(pageHead('Hasil: ' + r.exam.title, `${r.exam.totalQuestions} soal`, h('button', { class: 'primary', onclick: guard(() => download(`/admin/exams/${id}/results.csv`, `hasil-ujian-${id}.csv`)) }, 'Unduh CSV (Excel)'), h('button', { onclick: () => { location.hash = '#/exams/report-' + id; } }, 'Berita Acara'), h('button', { onclick: () => window.print() }, 'Cetak')),
     h('div', { class: 'grid' }, stat(st.participants, 'Peserta'), stat(st.finished, 'Selesai'), stat(st.average, 'Rata-rata nilai'), stat(st.highest, 'Tertinggi'), stat(st.lowest, 'Terendah')),
+    h('h3', {}, 'Rekap per kelas'),
+    table(['Kelas', 'Siswa', 'Mengerjakan', 'Selesai', 'Tidak hadir', 'Rata-rata', 'Tertinggi', 'Terendah', 'Pelanggaran'], cs.items.map((c) => h('tr', {}, h('td', {}, h('b', {}, c.className)), h('td', {}, c.students), h('td', {}, c.participants), h('td', {}, c.finished), h('td', {}, c.absent), h('td', {}, h('b', {}, c.average)), h('td', {}, c.highest), h('td', {}, c.lowest), h('td', {}, c.violations)))),
     h('h3', {}, 'Peringkat'),
     table(['#', 'Nama', 'NIS', 'Kelas', 'Benar', 'Salah', 'Kosong', 'Poin', 'Nilai', 'Pelanggaran', 'Status'], r.items.map((i) => h('tr', {}, h('td', {}, i.rank), h('td', {}, h('b', {}, i.name)), h('td', {}, i.nis || ''), h('td', {}, i.className || ''), h('td', {}, i.correct), h('td', {}, i.wrong), h('td', {}, i.blank), h('td', {}, i.points), h('td', {}, h('b', {}, i.score)),
       h('td', {}, i.violations || 0), h('td', {}, i.status === 'running' ? 'Mengerjakan' : REASON[i.endReason] || '—')))),
     h('h3', {}, `Analisis butir soal (${an.attempts} peserta selesai)`), h('p', { class: 'muted' }, 'Persentase siswa yang menjawab benar. Soal "sulit" (<30%) layak diperiksa ulang: bisa jadi kuncinya keliru atau materinya belum diajarkan.'),
-    table(['Soal', 'Ditampilkan', 'Dijawab', 'Benar', 'Tingkat'], an.items.map((q) => h('tr', {},
-      h('td', {}, q.text), h('td', {}, q.shown), h('td', {}, q.answered),
-      h('td', {}, h('div', { class: 'bar-pct' }, h('i', { style: `width:${q.correctPct}%` })), `${q.correctPct}%`),
-      h('td', {}, h('span', { class: 'tag ' + (q.level === 'mudah' ? 'ok' : q.level === 'sulit' ? 'bad' : 'warn') }, q.level))))));
+    table(['Soal', 'Mapel', 'Dijawab benar', 'Tingkat'], an.items.map((q) => h('tr', {}, h('td', { style: 'max-width:520px' }, `#${q.questionId} ${q.text}`), h('td', {}, q.subtestId.toUpperCase()),
+      h('td', {}, h('div', { class: 'bar-pct' }, h('i', { style: `width:${q.correctPct}%` })), `${q.correctPct}%`), h('td', {}, h('span', { class: 'tag ' + (q.level === 'sulit' ? 'bad' : q.level === 'mudah' ? 'ok' : 'warn') }, q.level))))));
 }
 
-// ---------------------------------------------------------------- Log aktivitas (admin)
-VIEWS.audit = async () => {
-  const { items } = await api('GET', '/admin/audit?limit=200');
-  main.append(pageHead('Log Aktivitas', 'Riwayat tindakan penting (200 terakhir)'),
-    table(['Waktu', 'Pelaku', 'Aksi', 'Target', 'Detail', 'IP'], items.map((r) => h('tr', {},
-      h('td', { class: 'nowrap' }, fmtDate(r.at)), h('td', {}, r.actor || '—'), h('td', {}, h('span', { class: 'tag' }, r.action)),
-      h('td', {}, r.target || ''), h('td', {}, r.detail || ''), h('td', {}, r.ip || '')))));
+// ---------------------------------------------------------------- Berita acara (cetak)
+async function reportView(id) {
+  const [r, mon, cs, exam] = await Promise.all([api('GET', `/admin/exams/${id}/results`), api('GET', `/admin/exams/${id}/monitor`), api('GET', `/admin/exams/${id}/class-summary`), api('GET', `/admin/exams/${id}`)]);
+  const now = new Date();
+  const hadir = r.items.length; const absent = mon.notStarted;
+  const viol = r.items.filter((i) => i.violations > 0);
+  main.append(h('div', { class: 'head noprint' }, h('div', { class: 'grow' }, h('h1', {}, 'Berita Acara Ujian')), h('button', { onclick: () => { location.hash = '#/exams/results-' + id; } }, '← Kembali'), h('button', { class: 'primary', onclick: () => window.print() }, 'Cetak')),
+    h('div', { class: 'paper card' },
+      h('h2', { style: 'text-align:center' }, 'BERITA ACARA PELAKSANAAN UJIAN'),
+      h('table', {}, h('tbody', {},
+        ...[['Nama ujian', exam.title], ['Jadwal', exam.startAt ? `${fmtDate(exam.startAt)} s.d. ${fmtDate(exam.endAt)}` : 'Tidak dibatasi'], ['Jumlah soal', `${r.exam.totalQuestions} butir`], ['Dicetak', fmtDate(now.getTime())]]
+          .map(([k, v]) => h('tr', {}, h('td', { style: 'width:180px' }, k), h('td', {}, ': ' + v))))),
+      h('h3', {}, 'Rekapitulasi kehadiran'),
+      table(['Kelas', 'Terdaftar', 'Hadir', 'Tidak hadir', 'Selesai', 'Pelanggaran'], [...cs.items.map((c) => h('tr', {}, h('td', {}, c.className), h('td', {}, c.students), h('td', {}, c.participants), h('td', {}, c.absent), h('td', {}, c.finished), h('td', {}, c.violations))),
+        h('tr', {}, h('td', {}, h('b', {}, 'Jumlah')), h('td', {}, h('b', {}, cs.items.reduce((n, c) => n + c.students, 0))), h('td', {}, h('b', {}, hadir)), h('td', {}, h('b', {}, absent.length)), h('td', {}, h('b', {}, r.stats.finished)), h('td', {}, h('b', {}, viol.reduce((n, i) => n + i.violations, 0))))]),
+      h('h3', {}, 'Daftar peserta'),
+      table(['No', 'Nama', 'NIS', 'Kelas', 'Status', 'Pelanggaran', 'Paraf'], [...r.items.map((i, n) => h('tr', {}, h('td', {}, n + 1), h('td', {}, i.name), h('td', {}, i.nis || ''), h('td', {}, i.className || ''),
+        h('td', {}, i.status === 'running' ? 'Mengerjakan' : REASON[i.endReason] || 'Selesai'), h('td', {}, i.violations || 0), h('td', { style: 'width:90px' }, ''))),
+        ...absent.map((a, n) => h('tr', {}, h('td', {}, r.items.length + n + 1), h('td', {}, a.name), h('td', {}, a.nis || ''), h('td', {}, a.className || ''), h('td', {}, 'TIDAK HADIR'), h('td', {}, '—'), h('td', {}, '')))]),
+      viol.length ? h('div', {}, h('h3', {}, 'Catatan pelanggaran'), h('ul', {}, viol.map((i) => h('li', {}, `${i.name} (${i.className || '-'}): ${i.violations} pelanggaran, status ${REASON[i.endReason] || 'selesai'}`)))) : h('p', { class: 'muted' }, 'Tidak ada pelanggaran tercatat.'),
+      h('h3', {}, 'Catatan kejadian'), h('div', { style: 'border:1px solid #000;min-height:70px;padding:6px' }, ''),
+      h('div', { class: 'sign' }, h('div', {}, 'Pengawas Ruangan', h('div', { class: 'line' }, '(                              )')), h('div', {}, 'Guru Mata Pelajaran', h('div', { class: 'line' }, '(                              )')))));
+}
+
+// ---------------------------------------------------------------- Pengumuman
+VIEWS.announce = async () => {
+  const { items } = await api('GET', '/admin/announcements');
+  const title = h('input', { placeholder: 'Judul, mis. Jadwal ujian berubah' }); const body = h('textarea', { placeholder: 'Isi pengumuman untuk siswa' });
+  const days = h('select', {}, [['', 'Tampil sampai dihapus'], ['1', '1 hari'], ['3', '3 hari'], ['7', '7 hari'], ['30', '30 hari']].map(([v, l]) => h('option', { value: v }, l)));
+  main.append(pageHead('Pengumuman', 'Tampil di beranda aplikasi siswa'),
+    h('div', { class: 'card' }, h('label', {}, 'Judul'), title, h('label', {}, 'Isi'), body, h('label', {}, 'Lama tampil'), days,
+      h('button', { class: 'primary mt', onclick: guard(async () => { await api('POST', '/admin/announcements', { title: title.value, body: body.value, expiresAt: days.value ? Date.now() + Number(days.value) * 86400000 : null }); toast('Pengumuman dikirim'); render(); }) }, 'Kirim pengumuman')),
+    table(['Judul', 'Isi', 'Oleh', 'Dibuat', 'Berakhir', ''], items.map((a) => h('tr', {}, h('td', {}, h('b', {}, a.title)), h('td', { style: 'max-width:380px' }, a.body), h('td', {}, a.author || '—'), h('td', {}, fmtDate(a.createdAt)), h('td', {}, a.expiresAt ? fmtDate(a.expiresAt) : '—'),
+      h('td', { class: 'right' }, a.canDelete ? h('button', { class: 'sm danger', onclick: () => confirmBox('Hapus pengumuman ini?', async () => { await api('DELETE', '/admin/announcements/' + a.id); render(); }) }, 'Hapus') : null)))));
 };
 
-// ---------------------------------------------------------------- Mulai
-// Login otomatis dari aplikasi AdaNando: token dibawa lewat #sso=<token>.
-// Fragment langsung dihapus dari address bar supaya token tidak tertinggal di riwayat.
-(function start() {
-  const m = location.hash.match(/^#sso=([^&]+)/);
-  if (m) {
-    try {
-      token = decodeURIComponent(m[1]);
-      sessionStorage.setItem('ada_token', token);
-    } catch (_) { /* abaikan */ }
-    history.replaceState(null, '', location.pathname + location.search);
-  }
-  boot();
+// ---------------------------------------------------------------- Arsip Excel (khusus admin)
+VIEWS.archive = async () => {
+  const [{ items }, subs, exams] = await Promise.all([api('GET', '/admin/exports'), api('GET', '/admin/subjects'), api('GET', '/admin/exams')]);
+  const sub = h('select', {}, h('option', { value: '' }, 'Semua mapel'), subs.items.map((x) => h('option', { value: x.id }, `${x.code} — ${x.name}`)));
+  const usage = h('select', {}, [['', 'Semua pemakaian'], ['ujian', 'Khusus ujian'], ['latihan', 'Khusus latihan'], ['semua', 'Semua (latihan & ujian)']].map(([v, l]) => h('option', { value: v }, l)));
+  const ex = h('select', {}, exams.items.map((e) => h('option', { value: e.id }, e.title)));
+  const make = (body) => guard(async () => { const r = await api('POST', '/admin/exports', body); toast(`Arsip dibuat: ${r.filename}`); render(); });
+  main.append(pageHead('Arsip Excel (khusus admin)', 'Berkas Excel berisi bank soal + kunci jawaban + hasil. Hanya admin yang bisa membuat, melihat, dan mengunduhnya.'),
+    h('div', { class: 'card' }, h('h2', {}, '🔒 Aturan keamanan'),
+      h('ul', {}, h('li', {}, 'Berkas disimpan di folder server yang TIDAK bisa dibuka lewat alamat web biasa; nama berkas diacak.'), h('li', {}, 'Guru, pengawas, dan siswa ditolak oleh server (bukan sekadar menu yang disembunyikan).'),
+        h('li', {}, 'Setiap pembuatan dan unduhan tercatat di Log Aktivitas lengkap dengan IP.'), h('li', {}, 'Excel tidak dienkripsi. Setelah diunduh, simpan di tempat aman dan hapus dari arsip bila tidak diperlukan.'))),
+    h('div', { class: 'card' }, h('h2', {}, 'Buat arsip bank soal + kunci'), h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Mapel'), sub), h('div', {}, h('label', {}, 'Pemakaian'), usage)),
+      h('button', { class: 'primary mt', onclick: make2 }, 'Buat arsip bank soal')),
+    h('div', { class: 'card' }, h('h2', {}, 'Buat arsip per ujian (naskah + kunci + hasil siswa)'), h('label', {}, 'Ujian'), ex,
+      h('button', { class: 'primary mt', onclick: make3 }, 'Buat arsip ujian')),
+    h('h3', {}, 'Arsip tersimpan'),
+    table(['Judul', 'Berkas', 'Ukuran', 'Dibuat oleh', 'Dibuat', ''], items.map((f) => h('tr', {}, h('td', {}, h('b', {}, f.title)), h('td', {}, f.filename), h('td', {}, `${Math.max(1, Math.round(f.size / 1024))} KB`), h('td', {}, f.author || '—'), h('td', {}, fmtDate(f.createdAt)),
+      h('td', { class: 'right nowrap' }, h('button', { class: 'sm primary', onclick: guard(() => download(`/admin/exports/${f.id}/download`, f.filename)) }, 'Unduh'), ' ',
+        h('button', { class: 'sm danger', onclick: () => confirmBox(`Hapus arsip "${f.title}"? Berkas di server ikut dihapus.`, async () => { await api('DELETE', '/admin/exports/' + f.id); render(); }) }, 'Hapus'))))));
+  function make2() { return make({ kind: 'bank', subtestId: sub.value, usage: usage.value })(); }
+  function make3() { return ex.value ? make({ kind: 'exam', examId: Number(ex.value) })() : toast('Belum ada ujian', true); }
+};
+
+// ---------------------------------------------------------------- Audit
+VIEWS.audit = async () => {
+  const { items } = await api('GET', '/admin/audit?limit=300');
+  main.append(pageHead('Log Aktivitas', 'Jejak login, perubahan data, dan tindakan pengawas'),
+    table(['Waktu', 'Pelaku', 'Aksi', 'Target', 'Detail', 'IP'], items.map((l) => h('tr', {}, h('td', { class: 'nowrap' }, fmtDate(l.at)), h('td', {}, l.actor || '—'), h('td', {}, h('span', { class: 'tag' }, l.action)), h('td', {}, l.target || ''), h('td', {}, l.detail || ''), h('td', {}, l.ip || '')))));
+};
+
+// Masuk otomatis dari aplikasi AdaNando: alamat berbentuk /admin/#sso=<token>.
+// Token dipindah ke sessionStorage lalu langsung dihapus dari URL / riwayat browser.
+(function takeSso() {
+  const m = /^#sso=([A-Za-z0-9._-]+)$/.exec(location.hash);
+  if (!m) return;
+  token = m[1];
+  sessionStorage.setItem('ada_token', token);
+  history.replaceState(null, '', location.pathname + location.search + '#/dashboard');
 })();
 
+boot();
 })();

@@ -3,11 +3,7 @@
 const crypto = require('crypto');
 const { pool } = require('../../config/database');
 const { shuffle } = require('../exams/exams.shared');
-const { SECTIONS: UTBK_SECTIONS, TOTAL_SECONDS: UTBK_SECONDS } = require('../tryout/tryout.config');
-
-// Pilihan "UTBK" di Buat Room: susunan soal + waktu dikunci server sama seperti UTBK
-// (7 subtes berurutan, 160 soal, 195 menit). Host tidak bisa mengubah jumlah soal / waktunya.
-const UTBK_ID = 'utbk';
+const { optionImages } = require('../../utils/qimages');
 
 class RoomError extends Error {
   constructor(message, status = 400) {
@@ -137,46 +133,26 @@ const stateFor = async (room, userId) => {
 
 // ---------------------------------------------------------------- aksi
 
-const ACTIVE_PRACTICE = "is_active = 1 AND usage_type IN ('latihan','semua')";
-
 const createRoom = async (user, body) => {
   const { subtestId, count, durationSeconds } = body || {};
 
   if (typeof subtestId !== 'string' || !subtestId.trim() || subtestId.length > 20) {
     throw new RoomError('Subtes tidak valid.');
   }
-  const sid = subtestId.trim();
-
-  let ids = [];
-  let duration;
-
-  if (sid === UTBK_ID) {
-    // Mode UTBK: abaikan count / durationSeconds dari aplikasi. Soal diambil per subtes
-    // sesuai susunan UTBK dan tetap berurutan (PU, PPU, PBM, PK, LBI, LBE, PM).
-    duration = UTBK_SECONDS;
-    for (const sec of UTBK_SECTIONS) {
-      const [rows] = await pool.query(
-        `SELECT id FROM questions WHERE ${ACTIVE_PRACTICE} AND subtest_id = ?`, [sec.id]
-      );
-      ids.push(...shuffle(rows.map((r) => String(r.id))).slice(0, sec.questions));
-    }
-    if (!ids.length) throw new RoomError('Belum ada soal latihan untuk UTBK.', 409);
-  } else {
-    const n = Number(count);
-    if (!Number.isInteger(n) || n < 1 || n > 50) throw new RoomError('Jumlah soal harus antara 1 sampai 50.');
-    duration = Number(durationSeconds);
-    if (!Number.isInteger(duration) || duration < 60 || duration > 7200) {
-      throw new RoomError('Durasi harus antara 1 sampai 120 menit.');
-    }
-
-    // Soal dipilih SERVER dari bank soal (hanya yang berstatus latihan/semua)
-    const where = ["is_active = 1", "usage_type IN ('latihan','semua')"];
-    const args = [];
-    if (sid !== 'mix') { where.push('subtest_id = ?'); args.push(sid); }
-    const [pool_] = await pool.query(`SELECT id FROM questions WHERE ${where.join(' AND ')}`, args);
-    if (!pool_.length) throw new RoomError('Belum ada soal latihan untuk subtes ini.', 409);
-    ids = shuffle(pool_.map((r) => String(r.id))).slice(0, n);
+  const n = Number(count);
+  if (!Number.isInteger(n) || n < 1 || n > 50) throw new RoomError('Jumlah soal harus antara 1 sampai 50.');
+  const duration = Number(durationSeconds);
+  if (!Number.isInteger(duration) || duration < 60 || duration > 7200) {
+    throw new RoomError('Durasi harus antara 1 sampai 120 menit.');
   }
+
+  // Soal dipilih SERVER dari bank soal (hanya yang berstatus latihan/semua)
+  const where = ["is_active = 1", "usage_type IN ('latihan','semua')"];
+  const args = [];
+  if (subtestId.trim() !== 'mix') { where.push('subtest_id = ?'); args.push(subtestId.trim()); }
+  const [pool_] = await pool.query(`SELECT id FROM questions WHERE ${where.join(' AND ')}`, args);
+  if (!pool_.length) throw new RoomError('Belum ada soal latihan untuk subtes ini.', 409);
+  const ids = shuffle(pool_.map((r) => String(r.id))).slice(0, n);
 
   const now = Date.now();
   let code = null;
@@ -188,7 +164,7 @@ const createRoom = async (user, body) => {
       const [result] = await pool.query(
         `INSERT INTO rooms (code, host_id, subtest_id, question_ids, duration_seconds, status, created_at)
          VALUES (?, ?, ?, ?, ?, 'waiting', ?)`,
-        [candidate, user.id, sid, JSON.stringify(ids), duration, now]
+        [candidate, user.id, subtestId.trim(), JSON.stringify(ids), duration, now]
       );
       code = candidate;
       roomId = result.insertId;
@@ -308,11 +284,12 @@ const roomQuestions = async (user, code) => {
   if (!players.some((p) => p.user_id === user.id)) throw new RoomError('Kamu bukan peserta room ini.', 403);
   if (room.status !== 'running' && room.status !== 'finished') throw new RoomError('Room belum dimulai.', 409);
   const ids = parseIds(room.question_ids).map(Number);
-  const [qs] = await pool.query('SELECT id, subtest_id, passage, text, options FROM questions WHERE id IN (?)', [ids]);
+  const [qs] = await pool.query('SELECT id, subtest_id, passage, text, options, image_url, option_images FROM questions WHERE id IN (?)', [ids]);
   const byId = new Map(qs.map((q) => [q.id, q]));
   return {
     items: ids.map((id) => byId.get(id)).filter(Boolean).map((q) => ({
-      id: q.id, subtestId: q.subtest_id, passage: q.passage, text: q.text, options: JSON.parse(q.options),
+      id: q.id, subtestId: q.subtest_id, passage: q.passage, text: q.text, imageUrl: q.image_url || null,
+      options: JSON.parse(q.options), optionImages: optionImages(q),
     })),
   };
 };
@@ -332,7 +309,8 @@ const roomReview = async (user, code) => {
   try { mine = JSON.parse(me.answers || '{}'); } catch (_) { mine = {}; }
   return {
     items: ids.map((id) => byId.get(id)).filter(Boolean).map((q) => ({
-      id: q.id, subtestId: q.subtest_id, passage: q.passage, text: q.text, options: JSON.parse(q.options),
+      id: q.id, subtestId: q.subtest_id, passage: q.passage, text: q.text, imageUrl: q.image_url || null,
+      options: JSON.parse(q.options), optionImages: optionImages(q),
       correctIndex: q.correct_index, explanation: q.explanation || '',
       chosen: mine[String(q.id)] == null ? null : mine[String(q.id)],
     })),

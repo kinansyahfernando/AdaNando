@@ -23,6 +23,15 @@ class MainActivity : FlutterActivity() {
                         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                         result.success(null)
                     }
+                    // Kunci aplikasi (screen pinning): Home / Recent tidak bisa dipakai keluar
+                    "pin" -> {
+                        try { startLockTask() } catch (e: Exception) { /* tidak didukung: abaikan */ }
+                        result.success(null)
+                    }
+                    "unpin" -> {
+                        try { stopLockTask() } catch (e: Exception) { /* sedang tidak terkunci: abaikan */ }
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }

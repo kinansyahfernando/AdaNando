@@ -8,6 +8,12 @@ import '../../data/models/subtest.dart';
 import '../../data/subtest_catalog.dart';
 import '../widgets/subtest_card.dart';
 import 'practice_page.dart';
+import 'tryout_start_page.dart';
+import '../widgets/announcements_card.dart';
+import '../widgets/fade_slide_in.dart';
+import '../widgets/study_progress_card.dart';
+import '../widgets/logout_dialog.dart';
+import '../../data/study_stats.dart';
 
 /// Beranda siswa: pilih subtes yang ingin dilatih.
 class StudentHomePage extends StatelessWidget {
@@ -28,8 +34,14 @@ class StudentHomePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _HeroHeader(name: name),
-              const SizedBox(height: 28),
+              FadeSlideIn(child: _HeroHeader(name: name)),
+              const SizedBox(height: 16),
+              const FadeSlideIn(delay: Duration(milliseconds: 90), child: StudyProgressCard()),
+              const SizedBox(height: 16),
+              const FadeSlideIn(delay: Duration(milliseconds: 160), child: _ExamBanner()),
+              const SizedBox(height: 16),
+              const AnnouncementsCard(),
+              const SizedBox(height: 12),
               const Text(
                 'Pilih subtes yang ingin kamu latih',
                 style: TextStyle(
@@ -80,41 +92,77 @@ class _HeroHeader extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Text(
-            'Halo, $firstName! 👋',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: wide ? 28 : 22,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Latihan soal per subtes, lengkap dengan pembahasan di setiap soal.',
-            style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.4),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _HeroChip(
-                icon: Icons.category_outlined,
-                label: '${SubtestCatalog.categories.length} kategori',
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 40),
+                      child: Text(
+                        'Halo, $firstName! 👋',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: wide ? 28 : 22,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Latihan soal per subtes, lengkap dengan pembahasan di setiap soal.',
+                      style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.4),
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _HeroChip(
+                          icon: Icons.category_outlined,
+                          label: '${SubtestCatalog.categories.length} kategori',
+                        ),
+                        _HeroChip(
+                          icon: Icons.quiz_outlined,
+                          label: '${SubtestCatalog.totalSubtests} subtes',
+                        ),
+                        const _HeroChip(
+                          icon: Icons.lightbulb_outline,
+                          label: 'Ada pembahasan',
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              _HeroChip(
-                icon: Icons.quiz_outlined,
-                label: '${SubtestCatalog.totalSubtests} subtes',
-              ),
-              const _HeroChip(
-                icon: Icons.lightbulb_outline,
-                label: 'Ada pembahasan',
-              ),
+              if (wide) ...[
+                const SizedBox(width: 16),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: Image.asset(
+                    'assets/images/logo_mark.png',
+                    width: 120,
+                    height: 120,
+                    errorBuilder: (c, e, s) => const SizedBox.shrink(),
+                  ),
+                ),
+              ],
             ],
+          ),
+          // Tombol keluar yang selalu terlihat
+          Positioned(
+            top: -10,
+            right: -10,
+            child: IconButton(
+              tooltip: 'Keluar',
+              icon: const Icon(Icons.logout_rounded, color: Colors.white),
+              onPressed: () => confirmAndLogout(context),
+            ),
           ),
         ],
       ),
@@ -292,6 +340,66 @@ class _BelajarBarengBanner extends StatelessWidget {
                 ),
               ),
               const Icon(Icons.chevron_right, color: AppColors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pintasan ke daftar Ujian & Try Out (ujian dari guru dan Try Out Mandiri).
+class _ExamBanner extends StatelessWidget {
+  const _ExamBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => Navigator.of(context).push(TryoutStartPage.route()).then((_) => studyDataVersion.value++),
+        child: Ink(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF7C3AED), Color(0xFFDB2777)],
+            ),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white.withAlpha(40),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.assignment_turned_in_outlined, color: Colors.white),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ujian & Try Out',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Kerjakan ujian dari gurumu atau Try Out Mandiri UTBK.',
+                      style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.3),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: Colors.white),
             ],
           ),
         ),

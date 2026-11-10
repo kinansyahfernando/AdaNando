@@ -1,9 +1,6 @@
 // src/config/env.js
 // Semua pengaturan dibaca dari .env di satu tempat, lengkap dengan nilai bawaan yang aman.
 require('dotenv').config();
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
 
 const bool = (v, def) => (v == null || v === '' ? def : ['1', 'true', 'yes', 'ya'].includes(String(v).toLowerCase()));
 const list = (v) => String(v || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -11,35 +8,13 @@ const list = (v) => String(v || '').split(',').map((s) => s.trim()).filter(Boole
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProd = nodeEnv === 'production';
 
-/**
- * Mode development: JWT_SECRET kosong dibuatkan otomatis lalu disimpan ke backend/.env,
- * supaya server tidak langsung mati hanya karena lupa mengisi (login tetap berlaku antar restart).
- * Mode production TIDAK melakukan ini: wajib diisi manual.
- */
-function ensureDevJwtSecret() {
-  if (process.env.JWT_SECRET || isProd) return process.env.JWT_SECRET || '';
-  const secret = crypto.randomBytes(48).toString('hex');
-  process.env.JWT_SECRET = secret;
-  const envFile = path.join(__dirname, '..', '..', '.env');
-  try {
-    let text = fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : '';
-    if (/^JWT_SECRET=.*$/m.test(text)) text = text.replace(/^JWT_SECRET=.*$/m, `JWT_SECRET=${secret}`);
-    else text += `${text && !text.endsWith('\n') ? '\n' : ''}JWT_SECRET=${secret}\n`;
-    fs.writeFileSync(envFile, text);
-    console.log('🔑 JWT_SECRET kosong, dibuatkan otomatis dan disimpan ke backend/.env (mode development).');
-  } catch (err) {
-    console.warn(`🔑 JWT_SECRET dibuat sementara (gagal menyimpan ke .env: ${err.message}). Login hilang saat restart.`);
-  }
-  return secret;
-}
-
 const env = {
   nodeEnv,
   isProd,
   port: Number(process.env.PORT) || 3000,
   host: process.env.HOST || '0.0.0.0',
 
-  jwtSecret: ensureDevJwtSecret(),
+  jwtSecret: process.env.JWT_SECRET || '',
   jwtExpires: process.env.JWT_EXPIRES || '12h',
 
   // Pendaftaran mandiri siswa. Untuk sekolah sebaiknya false (akun dibuat admin / impor CSV).

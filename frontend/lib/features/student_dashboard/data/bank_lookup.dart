@@ -4,29 +4,11 @@ import '../../../core/theme/app_theme.dart';
 import 'models/subtest.dart';
 import 'subtest_catalog.dart';
 
-/// ID pilihan "UTBK" di Buat Room: soal + waktu dikunci sama seperti UTBK
-/// (7 subtes berurutan, 160 soal, 195 menit). Harus sama dengan di backend.
-const String utbkSubtestId = 'utbk';
+const String mixSubtestId = 'mix';
 
-/// Jumlah soal & waktu UTBK (sesuai backend/src/modules/tryout/tryout.config.js).
-const int utbkTotalQuestions = 160;
-const int utbkTotalSeconds = 195 * 60;
-
-/// Pilihan "UTBK": semua subtes dalam satu sesi, soal dan waktu mengikuti UTBK.
-const Subtest utbkSubtest = Subtest(
-  id: utbkSubtestId,
-  code: 'UTBK',
-  name: 'UTBK Lengkap',
-  description:
-      '7 subtes berurutan, 160 soal, 195 menit. Soal dan waktu sama seperti UTBK.',
-  icon: Icons.school_rounded,
-  color: AppColors.bareng,
-);
-
-/// Hanya untuk menampilkan room lama yang dibuat dengan pilihan "Campuran"
-/// (tidak lagi tersedia di pilihan Buat Room).
-const Subtest _legacyMixSubtest = Subtest(
-  id: 'mix',
+/// Pilihan "Campuran": soal acak dari semua subtes.
+const Subtest mixSubtest = Subtest(
+  id: mixSubtestId,
   code: 'MIX',
   name: 'Campuran Semua Subtes',
   description: 'Soal acak dari seluruh subtes UTBK.',
@@ -43,16 +25,15 @@ class BankLookup {
     for (final c in SubtestCatalog.categories) ...c.subtests,
   ];
 
-  /// Urutan pilihan di layar: UTBK dulu, lalu semua subtes.
-  static List<Subtest> get choices => [utbkSubtest, ...allSubtests];
+  /// Urutan pilihan di layar: Campuran dulu, lalu semua subtes.
+  static List<Subtest> get choices => [mixSubtest, ...allSubtests];
 
   static Subtest subtestById(String id) {
-    if (id == utbkSubtestId) return utbkSubtest;
-    if (id == 'mix') return _legacyMixSubtest;
+    if (id == mixSubtestId) return mixSubtest;
     for (final s in allSubtests) {
       if (s.id == id) return s;
     }
-    return utbkSubtest;
+    return mixSubtest;
   }
 
   /// Subtes untuk tampilan ujian. Mapel buatan sekolah (bukan UTBK) tidak ada di

@@ -1,15 +1,14 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/network/dio_client.dart';
+import '../../../../../core/security/panel_redirect.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 
-/// Guru & admin mengelola semuanya lewat Panel Web: siswa, bank soal, ujian,
-/// pantau ujian langsung, potensi siswa, dan hasil.
-/// Setelah login, halaman ini langsung membuka panel (sudah masuk, tanpa login ulang).
+/// Admin / guru / pengawas langsung dibawa ke Panel Web begitu login (juga saat sesi dipulihkan).
+/// Layar ini hanya berupa indikator memuat sekejap; tombol manual baru muncul bila
+/// perpindahan tidak berhasil dalam beberapa detik.
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
 
@@ -18,119 +17,77 @@ class AdminDashboardPage extends StatefulWidget {
 }
 
 class _AdminDashboardPageState extends State<AdminDashboardPage> {
+  bool _showFallback = false;
+
   /// Alamat panel = alamat server API dengan akhiran /admin.
-  /// (Saat development: server backend di port 3000, BUKAN port Flutter.)
   String get _panelUrl =>
       DioClient.baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '/admin/');
 
   @override
   void initState() {
     super.initState();
-    final auth = context.read<AuthProvider>();
-    if (auth.autoOpenPanel) {
-      auth.autoOpenPanel = false; // hanya sekali setelah login
-      WidgetsBinding.instance.addPostFrameCallback((_) => _open(sso: true));
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+    Future<void>.delayed(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _showFallback = true);
+    });
   }
 
-  Future<void> _open({bool sso = true}) async {
-    final messenger = ScaffoldMessenger.of(context);
+  Future<void> _open() async {
     final token = DioClient.token;
-    // Token dibawa lewat bagian #fragment (tidak dikirim ke server, dihapus panel segera)
-    final url = (sso && token != null && token.isNotEmpty)
-        ? '$_panelUrl#sso=$token'
-        : _panelUrl;
-
-    var ok = false;
-    try {
-      ok = await launchUrl(
-        Uri.parse(url),
-        // Web: buka di tab yang sama agar tidak diblokir pop-up blocker
-        webOnlyWindowName: kIsWeb ? '_self' : null,
-        mode: LaunchMode.externalApplication,
-      );
-    } catch (_) {
-      ok = false;
-    }
-    if (!ok && mounted) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Tidak bisa membuka. Buka manual: $_panelUrl')),
-      );
-    }
+    // Token dibawa lewat #fragment (tidak dikirim ke server; panel langsung menghapusnya dari URL)
+    final url = (token != null && token.isNotEmpty) ? '$_panelUrl#sso=$token' : _panelUrl;
+    final ok = await PanelRedirect.go(url);
+    if (!ok && mounted) setState(() => _showFallback = true);
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final roleLabel = auth.userRole == 'admin' ? 'Admin' : 'Guru';
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('AdaNando'),
-        actions: [
-          IconButton(
-            tooltip: 'Keluar',
-            icon: const Icon(Icons.logout),
-            onPressed: () => context.read<AuthProvider>().logout(),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.admin_panel_settings_outlined,
-                  size: 72,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Halo, ${auth.userName ?? ''} ($roleLabel)',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Image.asset(
+                    'assets/images/logo_mark.png',
+                    width: 110,
+                    height: 110,
+                    errorBuilder: (c, e, s) => const Icon(Icons.school_rounded, size: 80, color: AppColors.primary),
                   ),
                 ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Membuka Panel Admin… Bila tidak terbuka otomatis, tekan tombol di bawah.',
+                const SizedBox(height: 22),
+                Text(
+                  'Halo, ${auth.userName ?? ''}',
                   textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Membuka Panel Admin…',
                   style: TextStyle(color: AppColors.muted),
                 ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: () => _open(),
-                  icon: const Icon(Icons.open_in_new),
-                  label: const Text('Buka Panel Admin'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 52),
+                const SizedBox(height: 18),
+                const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3)),
+                if (_showFallback) ...[
+                  const SizedBox(height: 28),
+                  FilledButton.icon(
+                    onPressed: _open,
+                    icon: const Icon(Icons.open_in_new),
+                    label: const Text('Buka Panel Admin'),
                   ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
+                  const SizedBox(height: 10),
+                  SelectableText(_panelUrl, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                  TextButton(
+                    onPressed: () => context.read<AuthProvider>().logout(),
+                    child: const Text('Keluar'),
                   ),
-                  child: SelectableText(
-                    _panelUrl,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
+                ],
               ],
             ),
           ),

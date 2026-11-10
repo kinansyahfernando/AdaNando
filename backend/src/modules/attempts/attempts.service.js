@@ -10,6 +10,7 @@ const { HttpError, parseJson, str, toInt } = require('../../utils/http');
 const { ipOf } = require('../../utils/audit');
 const { shuffle, parseExam, totalSeconds, hasEnded } = require('../exams/exams.shared');
 const { addResult } = require('../results/results.service');
+const { optionImages } = require('../../utils/qimages');
 
 const GRACE_MS = 8000; // toleransi keterlambatan jaringan saat mengirim jawaban
 const SEEN_WRITE_EVERY_MS = 10000;
@@ -161,9 +162,10 @@ const reviewVisible = (exam, attempt) => {
 async function sectionScores(conn, attempt, exam) {
   const [rows] = await conn.query('SELECT * FROM attempt_sections WHERE attempt_id = ?', [attempt.id]);
   const byIdx = new Map(rows.map((r) => [r.section_idx, r]));
+  const plan = planOf(attempt);
   return exam.sections.map((s, i) => {
     const r = byIdx.get(i);
-    const total = s.questions;
+    const total = ((plan.sections[i] || { items: [] }).items.length) || s.questions;
     const correct = r ? r.correct : 0;
     const wrong = r ? r.wrong : 0;
     return {
@@ -175,6 +177,7 @@ async function sectionScores(conn, attempt, exam) {
 
 async function buildState(conn, attempt, exam) {
   const running = attempt.status === 'running';
+  const plan = planOf(attempt);
   const state = {
     attempt: {
       id: attempt.id,
@@ -189,7 +192,10 @@ async function buildState(conn, attempt, exam) {
     },
     exam: {
       id: exam.id, title: exam.title, kind: exam.kind, resultMode: exam.resultMode,
-      sections: exam.sections.map((s) => ({ id: s.subtestId, name: s.name, questions: s.questions, seconds: s.seconds })),
+      // Jumlah soal yang BENAR-BENAR diterima siswa ini (bisa lebih sedikit dari target bila bank soal terbatas)
+      sections: exam.sections.map((s, i) => ({
+        id: s.subtestId, name: s.name, questions: ((plan.sections[i] || { items: [] }).items.length) || s.questions, seconds: s.seconds,
+      })),
       totalSeconds: totalSeconds(exam),
     },
     result: null,
@@ -223,11 +229,11 @@ async function buildPlan(conn, exam) {
       const [rows] = await conn.query(
         "SELECT id FROM questions WHERE subtest_id = ? AND is_active = 1 AND usage_type IN ('ujian','semua')", [sec.subtestId]
       );
-      let pool_ = shuffle(rows.map((r) => r.id));
+      // Soal dipilih ACAK dari bank, berbeda tiap siswa, dan tidak pernah berulang dalam satu bagian.
+      // Bila bank lebih sedikit dari jumlah yang diminta, dipakai semua soal yang ada.
+      const pool_ = shuffle(rows.map((r) => r.id));
       if (!pool_.length) throw new HttpError(`Bank soal untuk "${sec.name}" masih kosong. Hubungi guru / admin.`, 409);
-      ids = [];
-      while (ids.length < sec.questions) ids.push(...(ids.length ? shuffle(pool_) : pool_));
-      ids = ids.slice(0, sec.questions);
+      ids = pool_.slice(0, sec.questions);
     }
     if (exam.shuffleQuestions) ids = shuffle(ids);
 
@@ -301,10 +307,11 @@ async function startExam(req, user, examId, token) {
     }
 
     const plan = await buildPlan(conn, exam);
+    const totalQuestions = plan.sections.reduce((n, sec) => n + sec.items.length, 0);
     const [r] = await conn.query(
-      `INSERT INTO exam_attempts (exam_id, user_id, status, current_section, section_started_at, started_at, last_seen_at, ip, user_agent, plan, answers)
-       VALUES (?, ?, 'running', 0, ?, ?, ?, ?, ?, ?, '{}')`,
-      [exam.id, user.id, now, now, now, str(ipOf(req), 64), str(req.headers['user-agent'], 255), JSON.stringify(plan)]
+      `INSERT INTO exam_attempts (exam_id, user_id, status, current_section, section_started_at, started_at, last_seen_at, ip, user_agent, total_questions, plan, answers)
+       VALUES (?, ?, 'running', 0, ?, ?, ?, ?, ?, ?, ?, '{}')`,
+      [exam.id, user.id, now, now, now, str(ipOf(req), 64), str(req.headers['user-agent'], 255), totalQuestions, JSON.stringify(plan)]
     );
     const [rows] = await conn.query('SELECT * FROM exam_attempts WHERE id = ?', [r.insertId]);
     return buildState(conn, rows[0], exam);
@@ -335,14 +342,18 @@ const getSection = (user, id) =>
     const idx = attempt.current_section;
     const items = (planOf(attempt).sections[idx] || { items: [] }).items;
     const [qs] = await conn.query(
-      'SELECT id, passage, text, options FROM questions WHERE id IN (?)', [[...new Set(items.map((it) => it.q))]]
+      'SELECT id, passage, text, options, image_url, option_images FROM questions WHERE id IN (?)', [[...new Set(items.map((it) => it.q))]]
     );
     const byId = new Map(qs.map((q) => [q.id, q]));
 
     const questions = items.map((it) => {
       const q = byId.get(it.q);
       const opts = parseJson(q.options, []);
-      return { passage: q.passage, text: q.text, options: it.o.map((orig) => opts[orig]) };
+      const imgs = optionImages(q);
+      return {
+        passage: q.passage, text: q.text, imageUrl: q.image_url || null,
+        options: it.o.map((orig) => opts[orig]), optionImages: it.o.map((orig) => imgs[orig]),
+      };
     });
 
     // Jawaban tersimpan dikembalikan sebagai indeks tampilan (untuk melanjutkan setelah HP mati)
@@ -489,8 +500,10 @@ const review = (user, id) =>
         items: (plan.sections[i] || { items: [] }).items.map((it, pos) => {
           const q = byId.get(it.q);
           const opts = parseJson(q.options, []);
+          const imgs = optionImages(q);
           return {
-            passage: q.passage, text: q.text, options: it.o.map((orig) => opts[orig]),
+            passage: q.passage, text: q.text, imageUrl: q.image_url || null,
+            options: it.o.map((orig) => opts[orig]), optionImages: it.o.map((orig) => imgs[orig]),
             chosen: given[pos] == null ? null : it.o.indexOf(given[pos]),
             correct: it.o.indexOf(q.correct_index),
             explanation: q.explanation || '',

@@ -11,9 +11,9 @@ import '../../data/models/tryout.dart';
 import '../../data/room_repository.dart' show ApiException;
 import '../../data/tryout_repository.dart';
 import '../../data/tryout_session.dart';
-import '../widgets/section_card.dart';
 import 'tryout_result_page.dart';
 import 'tryout_section_page.dart';
+import '../widgets/fade_slide_in.dart';
 
 /// Daftar ujian siswa: ujian dari guru (terjadwal, pakai token) dan
 /// Try Out Mandiri UTBK yang bisa dikerjakan kapan saja.
@@ -77,14 +77,22 @@ class _TryoutStartPageState extends State<TryoutStartPage> {
     return showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.vpn_key_outlined, color: AppColors.primary),
         title: const Text('Token Ujian'),
         content: TextField(
           controller: controller,
           autofocus: true,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            hintText: 'Masukkan token dari pengawas',
-            border: OutlineInputBorder(),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 4,
+          ),
+          decoration: InputDecoration(
+            hintText: 'TOKEN',
+            helperText: 'Minta token ke pengawas / guru',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
           onSubmitted: (v) => Navigator.of(dialogContext).pop(v.trim()),
         ),
@@ -107,35 +115,40 @@ class _TryoutStartPageState extends State<TryoutStartPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(exam.title),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _Rule(
-                icon: Icons.lock_clock_outlined,
-                text:
-                    'Bagian dikerjakan berurutan dan tidak bisa kembali. Waktu dihitung server.',
-              ),
-              const SizedBox(height: 10),
-              _Rule(
-                icon: Icons.phonelink_erase_outlined,
-                text: exam.maxViolations > 0
-                    ? 'Jangan pindah tab / aplikasi atau keluar layar penuh. '
-                          'Kamu hanya punya ${exam.maxViolations} kali kesempatan; '
-                          'pelanggaran ke-${exam.maxViolations} langsung mengakhiri dan mengumpulkan ujian.'
-                    : 'Jangan pindah tab / aplikasi atau keluar layar penuh. Pelanggaran dicatat dan bisa dilihat guru / pengawas.',
-              ),
-              const SizedBox(height: 10),
-              const _Rule(
-                icon: Icons.verified_user_outlined,
-                text:
-                    'Jawabanmu tersimpan otomatis ke server. Nama dan NIS tampil sebagai tanda air.',
-              ),
-            ],
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(
+          exam.title,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: const SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Rule(
+                  icon: Icons.timer_outlined,
+                  text:
+                      'Bagian dikerjakan berurutan dan tidak bisa kembali. Waktu dihitung oleh server.',
+                ),
+                SizedBox(height: 12),
+                _Rule(
+                  icon: Icons.fullscreen_rounded,
+                  text:
+                      'Tetap di layar ujian sampai selesai. Berpindah tab atau aplikasi, atau keluar dari layar penuh, akan langsung mengakhiri dan mengumpulkan ujianmu.',
+                ),
+                SizedBox(height: 12),
+                _Rule(
+                  icon: Icons.cloud_done_outlined,
+                  text:
+                      'Jawabanmu tersimpan otomatis. Nama dan NIS tampil sebagai tanda air.',
+                ),
+              ],
+            ),
           ),
         ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -183,7 +196,8 @@ class _TryoutStartPageState extends State<TryoutStartPage> {
       return;
     }
 
-    await SecureScreen.enable();
+    await SecureScreen.enable(); // blokir screenshot (Android)
+    SecureScreen.pinApp(); // kunci aplikasi (Android): Home / Recent tidak bisa dipakai
     if (!mounted) return;
     setState(() => _busyId = null);
     await Navigator.of(context).push(TryoutSectionPage.routeFor(session));
@@ -233,52 +247,57 @@ class _TryoutStartPageState extends State<TryoutStartPage> {
       );
     } else if (_exams == null) {
       body = const Center(child: CircularProgressIndicator());
-    } else if (_exams!.isEmpty) {
-      body = const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Belum ada ujian untuk kelasmu. Hubungi gurumu bila seharusnya ada.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted),
-          ),
-        ),
-      );
     } else {
+      final exams = _exams!;
+      final running = exams.where((e) => e.isRunning).length;
+      final open = exams.where((e) => e.canStart || e.isRunning).length;
+
       body = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 24),
+          padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 28),
           children: [
             ContentWidth(
-              maxWidth: 680,
+              maxWidth: 1000,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Halo, ${auth.userName ?? ''}',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
+                  _Hero(
+                    name: auth.userName ?? '',
+                    open: open,
+                    running: running,
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Pilih ujian yang akan dikerjakan. Tarik layar ke bawah untuk memuat ulang.',
-                    style: TextStyle(color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 14),
-                  for (final exam in _exams!) ...[
-                    _ExamCard(
-                      exam: exam,
-                      busy: _busyId == exam.id,
-                      onStart: () => _start(exam),
-                      onResult: () => _openResult(exam),
+                  const SizedBox(height: 18),
+                  if (exams.isEmpty)
+                    const _Empty()
+                  else
+                    LayoutBuilder(
+                      builder: (context, c) {
+                        final cols = c.maxWidth >= 760 ? 2 : 1;
+                        const gap = 14.0;
+                        final w = (c.maxWidth - gap * (cols - 1)) / cols;
+                        return Wrap(
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: [
+                            for (var i = 0; i < exams.length; i++)
+                              SizedBox(
+                                width: w,
+                                child: FadeSlideIn(
+                                  delay: Duration(milliseconds: 70 * i),
+                                  child: _ExamCard(
+                                    exam: exams[i],
+                                    busy: _busyId == exams[i].id,
+                                    onStart: () => _start(exams[i]),
+                                    onResult: () => _openResult(exams[i]),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
-                    const SizedBox(height: 12),
-                  ],
                 ],
               ),
             ),
@@ -306,6 +325,148 @@ String _fmtDate(int? ms) {
   return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
 }
 
+class _Hero extends StatelessWidget {
+  const _Hero({required this.name, required this.open, required this.running});
+
+  final String name;
+  final int open;
+  final int running;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= Breakpoints.compact;
+    final first = name.trim().isEmpty ? 'Pejuang' : name.trim().split(' ').first;
+
+    return Container(
+      padding: EdgeInsets.all(wide ? 26 : 18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF7C3AED), Color(0xFF2563EB)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withAlpha(50),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Semangat, $first! 🔥',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: wide ? 26 : 20,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Kerjakan dengan tenang dan jujur. Soal dan pilihan jawaban diacak berbeda untuk tiap peserta.',
+                  style: TextStyle(color: Colors.white70, height: 1.4),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _Pill(
+                      icon: Icons.assignment_outlined,
+                      label: '$open ujian tersedia',
+                    ),
+                    if (running > 0)
+                      _Pill(
+                        icon: Icons.play_circle_outline,
+                        label: '$running sedang berjalan',
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (wide) ...[
+            const SizedBox(width: 16),
+            const Icon(Icons.emoji_events_rounded, size: 84, color: Colors.white24),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(40),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: const Column(
+        children: [
+          Icon(Icons.inbox_outlined, size: 48, color: AppColors.muted),
+          SizedBox(height: 10),
+          Text(
+            'Belum ada ujian untuk kelasmu',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+          SizedBox(height: 4),
+          Text(
+            'Hubungi gurumu bila seharusnya ada.',
+            style: TextStyle(color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ExamCard extends StatelessWidget {
   const _ExamCard({
     required this.exam,
@@ -321,150 +482,220 @@ class _ExamCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = exam.isTryout ? AppColors.penalaran : AppColors.primary;
+    final color = exam.isTryout ? AppColors.bareng : AppColors.primary;
     final minutes = (exam.totalSeconds / 60).round();
 
     String? statusText;
     Color statusColor = AppColors.muted;
+    IconData statusIcon = Icons.info_outline;
     if (exam.isRunning) {
-      statusText = 'Sedang berjalan';
+      statusText = 'Sedang berjalan, lanjutkan';
       statusColor = AppColors.success;
+      statusIcon = Icons.play_circle_outline;
     } else if (exam.phase == 'upcoming') {
       statusText = 'Dimulai ${_fmtDate(exam.startAt)}';
       statusColor = AppColors.penalaran;
+      statusIcon = Icons.schedule;
     } else if (exam.phase == 'ended') {
       statusText = 'Sudah berakhir';
+      statusIcon = Icons.event_busy_outlined;
     } else if (exam.lastStatus == 'finished') {
-      statusText = 'Sudah dikerjakan';
+      statusText = 'Sudah pernah dikerjakan';
       statusColor = AppColors.success;
+      statusIcon = Icons.check_circle_outline;
     }
 
     final hasResult = exam.lastAttemptId != null && !exam.isRunning;
+    final canStart = exam.isRunning || exam.canStart;
 
-    return SectionCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                exam.isTryout ? Icons.emoji_events_outlined : Icons.assignment_outlined,
-                color: color,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  exam.title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if ((exam.description ?? '').isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              exam.description!,
-              style: const TextStyle(color: AppColors.muted, fontSize: 13.5),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              _Chip('${exam.totalQuestions} soal'),
-              _Chip('$minutes menit'),
-              _Chip('${exam.sections} bagian'),
-              if (exam.requiresToken) const _Chip('Pakai token'),
-              if (exam.endAt != null) _Chip('Tutup ${_fmtDate(exam.endAt)}'),
-            ],
-          ),
-          if (statusText != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              statusText,
-              style: TextStyle(
-                color: statusColor,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              if (exam.isRunning || exam.canStart)
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: busy ? null : onStart,
-                    icon: busy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Icon(
-                            exam.isRunning
-                                ? Icons.play_circle_outline
-                                : Icons.play_arrow_rounded,
-                          ),
-                    label: Text(exam.isRunning ? 'Lanjutkan' : 'Mulai'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: color,
-                      minimumSize: const Size(0, 46),
-                    ),
-                  ),
-                ),
-              if (hasResult) ...[
-                if (exam.isRunning || exam.canStart) const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: busy ? null : onResult,
-                    icon: const Icon(Icons.bar_chart_rounded),
-                    label: const Text('Lihat Hasil'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 46),
-                    ),
-                  ),
-                ),
-              ],
-            ],
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(10),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 6, color: color),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: color.withAlpha(28),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            exam.isTryout
+                                ? Icons.emoji_events_outlined
+                                : Icons.assignment_outlined,
+                            color: color,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            exam.title,
+                            style: const TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
+                              height: 1.25,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if ((exam.description ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        exam.description!,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 13.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        _Chip(Icons.quiz_outlined, '${exam.totalQuestions} soal'),
+                        _Chip(Icons.timer_outlined, '$minutes menit'),
+                        _Chip(Icons.layers_outlined, '${exam.sections} bagian'),
+                        if (exam.requiresToken)
+                          const _Chip(Icons.vpn_key_outlined, 'Pakai token'),
+                        if (exam.endAt != null)
+                          _Chip(Icons.event_outlined, 'Tutup ${_fmtDate(exam.endAt)}'),
+                      ],
+                    ),
+                    if (statusText != null) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Icon(statusIcon, size: 16, color: statusColor),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              statusText,
+                              style: TextStyle(
+                                color: statusColor,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        if (canStart)
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: busy ? null : onStart,
+                              icon: busy
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : Icon(
+                                      exam.isRunning
+                                          ? Icons.play_circle_outline
+                                          : Icons.play_arrow_rounded,
+                                    ),
+                              label: Text(exam.isRunning ? 'Lanjutkan' : 'Mulai'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: color,
+                                minimumSize: const Size(0, 46),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (hasResult) ...[
+                          if (canStart) const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: busy ? null : onResult,
+                              icon: const Icon(Icons.bar_chart_rounded),
+                              label: const Text('Lihat Hasil'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 46),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip(this.label);
+  const _Chip(this.icon, this.label);
 
+  final IconData icon;
   final String label;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
       ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: AppColors.muted),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -481,9 +712,22 @@ class _Rule extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: AppColors.penalaran),
-        const SizedBox(width: 10),
-        Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5))),
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: AppColors.primary.withAlpha(24),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 19, color: AppColors.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.4)),
+          ),
+        ),
       ],
     );
   }

@@ -11,4 +11,7 @@ class ExamGuard {
   static void requestFullscreen() {}
 
   static void exitFullscreen() {}
+
+  /// Getar singkat di web (Android Chrome). Di platform lain dipakai HapticFeedback.
+  static void vibrate([int ms = 200]) {}
 }

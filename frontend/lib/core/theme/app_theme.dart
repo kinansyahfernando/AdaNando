@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
 /// Warna terpusat supaya tampilan konsisten di seluruh aplikasi.
 class AppColors {
@@ -23,6 +24,29 @@ class AppColors {
   static const Color bareng = Color(0xFF7C3AED);
 }
 
+/// Transisi halaman lembut (pudar + geser sedikit) untuk web / desktop.
+class _FadeSlideTransitionsBuilder extends PageTransitionsBuilder {
+  const _FadeSlideTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(curved),
+        child: child,
+      ),
+    );
+  }
+}
+
 class AppTheme {
   AppTheme._();
 
@@ -33,6 +57,17 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
+      splashFactory: InkRipple.splashFactory,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: ZoomPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: _FadeSlideTransitionsBuilder(),
+          TargetPlatform.macOS: _FadeSlideTransitionsBuilder(),
+          TargetPlatform.linux: _FadeSlideTransitionsBuilder(),
+          TargetPlatform.fuchsia: _FadeSlideTransitionsBuilder(),
+        },
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.ink,

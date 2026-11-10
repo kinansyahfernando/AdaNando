@@ -1,0 +1,2702 @@
+[
+  {
+    "code": "pk-x001",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Berapakah 40% dari 80?",
+    "options": [
+      "41",
+      "47",
+      "32",
+      "23",
+      "44"
+    ],
+    "correctIndex": 2,
+    "explanation": "40% × 80 = 40/100 × 80 = 32."
+  },
+  {
+    "code": "pk-x002",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Berapakah 60% dari 80?",
+    "options": [
+      "48",
+      "68",
+      "43",
+      "33",
+      "38"
+    ],
+    "correctIndex": 0,
+    "explanation": "60% × 80 = 60/100 × 80 = 48."
+  },
+  {
+    "code": "pk-x003",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Berapakah 40% dari 40?",
+    "options": [
+      "26",
+      "16",
+      "14",
+      "12",
+      "24"
+    ],
+    "correctIndex": 1,
+    "explanation": "40% × 40 = 40/100 × 40 = 16."
+  },
+  {
+    "code": "pk-x004",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Berapakah 25% dari 80?",
+    "options": [
+      "18",
+      "16",
+      "20",
+      "24",
+      "14"
+    ],
+    "correctIndex": 2,
+    "explanation": "25% × 80 = 25/100 × 80 = 20."
+  },
+  {
+    "code": "pk-x005",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Berapakah 45% dari 60?",
+    "options": [
+      "21",
+      "33",
+      "42",
+      "27",
+      "18"
+    ],
+    "correctIndex": 3,
+    "explanation": "45% × 60 = 45/100 × 60 = 27."
+  },
+  {
+    "code": "pk-x006",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Berapakah 60% dari 80?",
+    "options": [
+      "53",
+      "38",
+      "73",
+      "48",
+      "33"
+    ],
+    "correctIndex": 3,
+    "explanation": "60% × 80 = 60/100 × 80 = 48."
+  },
+  {
+    "code": "pk-x007",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Berapakah 60% dari 300?",
+    "options": [
+      "180",
+      "198",
+      "216",
+      "270",
+      "162"
+    ],
+    "correctIndex": 0,
+    "explanation": "60% × 300 = 60/100 × 300 = 180."
+  },
+  {
+    "code": "pk-x008",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Berapakah 15% dari 40?",
+    "options": [
+      "9",
+      "8",
+      "6",
+      "5",
+      "11"
+    ],
+    "correctIndex": 2,
+    "explanation": "15% × 40 = 15/100 × 40 = 6."
+  },
+  {
+    "code": "pk-x009",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Hasil dari 1/2 + 4/6 adalah …",
+    "options": [
+      "1/8",
+      "3/8",
+      "7/6",
+      "2/7",
+      "8/11"
+    ],
+    "correctIndex": 2,
+    "explanation": "1/2 + 4/6 = 6/12 + 8/12 = 14/12 = 7/6."
+  },
+  {
+    "code": "pk-x010",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Hasil dari 1/4 + 1/2 adalah …",
+    "options": [
+      "3/4",
+      "9/10",
+      "4/11",
+      "1/10",
+      "8/11"
+    ],
+    "correctIndex": 0,
+    "explanation": "1/4 + 1/2 = 2/8 + 4/8 = 6/8 = 3/4."
+  },
+  {
+    "code": "pk-x011",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Hasil dari 1/4 + 1/4 adalah …",
+    "options": [
+      "7/8",
+      "3/4",
+      "1/2",
+      "5/7",
+      "3/11"
+    ],
+    "correctIndex": 2,
+    "explanation": "1/4 + 1/4 = 4/16 + 4/16 = 8/16 = 1/2."
+  },
+  {
+    "code": "pk-x012",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Hasil dari 3/6 + 1/3 adalah …",
+    "options": [
+      "3/5",
+      "5/8",
+      "1/8",
+      "1/2",
+      "5/6"
+    ],
+    "correctIndex": 4,
+    "explanation": "3/6 + 1/3 = 9/18 + 6/18 = 15/18 = 5/6."
+  },
+  {
+    "code": "pk-x013",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Hasil dari 4/5 + 1/3 adalah …",
+    "options": [
+      "5/9",
+      "2/9",
+      "2/5",
+      "17/15",
+      "4/9"
+    ],
+    "correctIndex": 3,
+    "explanation": "4/5 + 1/3 = 12/15 + 5/15 = 17/15 = 17/15."
+  },
+  {
+    "code": "pk-x014",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Hasil dari 2/4 + 2/3 adalah …",
+    "options": [
+      "1/12",
+      "7/10",
+      "1/10",
+      "7/12",
+      "7/6"
+    ],
+    "correctIndex": 4,
+    "explanation": "2/4 + 2/3 = 6/12 + 8/12 = 14/12 = 7/6."
+  },
+  {
+    "code": "pk-x015",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Hasil dari 1/3 + 4/6 adalah …",
+    "options": [
+      "7/8",
+      "1/3",
+      "3/10",
+      "7/9",
+      "1/1"
+    ],
+    "correctIndex": 4,
+    "explanation": "1/3 + 4/6 = 6/18 + 12/18 = 18/18 = 1/1."
+  },
+  {
+    "code": "pk-x016",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Hasil dari 1/2 + 1/4 adalah …",
+    "options": [
+      "3/4",
+      "1/7",
+      "1/11",
+      "4/11",
+      "2/11"
+    ],
+    "correctIndex": 0,
+    "explanation": "1/2 + 1/4 = 4/8 + 2/8 = 6/8 = 3/4."
+  },
+  {
+    "code": "pk-x017",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Rata-rata dari lima nilai 58, 70, 70, 60, 62 adalah …",
+    "options": [
+      "64",
+      "46",
+      "52",
+      "70",
+      "94"
+    ],
+    "correctIndex": 0,
+    "explanation": "Jumlah = 320; dibagi 5 = 64."
+  },
+  {
+    "code": "pk-x018",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Rata-rata dari lima nilai 61, 63, 70, 67, 69 adalah …",
+    "options": [
+      "101",
+      "59",
+      "80",
+      "94",
+      "66"
+    ],
+    "correctIndex": 4,
+    "explanation": "Jumlah = 330; dibagi 5 = 66."
+  },
+  {
+    "code": "pk-x019",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Rata-rata dari lima nilai 63, 66, 77, 76, 73 adalah …",
+    "options": [
+      "64",
+      "50",
+      "85",
+      "71",
+      "99"
+    ],
+    "correctIndex": 3,
+    "explanation": "Jumlah = 355; dibagi 5 = 71."
+  },
+  {
+    "code": "pk-x020",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Rata-rata dari lima nilai 68, 73, 75, 71, 78 adalah …",
+    "options": [
+      "73",
+      "94",
+      "52",
+      "80",
+      "87"
+    ],
+    "correctIndex": 0,
+    "explanation": "Jumlah = 365; dibagi 5 = 73."
+  },
+  {
+    "code": "pk-x021",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Rata-rata dari lima nilai 74, 76, 87, 75, 78 adalah …",
+    "options": [
+      "62",
+      "54",
+      "78",
+      "102",
+      "118"
+    ],
+    "correctIndex": 2,
+    "explanation": "Jumlah = 390; dibagi 5 = 78."
+  },
+  {
+    "code": "pk-x022",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Rata-rata dari lima nilai 61, 67, 70, 64, 53 adalah …",
+    "options": [
+      "51",
+      "81",
+      "93",
+      "69",
+      "63"
+    ],
+    "correctIndex": 4,
+    "explanation": "Jumlah = 315; dibagi 5 = 63."
+  },
+  {
+    "code": "pk-x023",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Rata-rata dari lima nilai 84, 92, 93, 88, 88 adalah …",
+    "options": [
+      "80",
+      "134",
+      "89",
+      "125",
+      "116"
+    ],
+    "correctIndex": 2,
+    "explanation": "Jumlah = 445; dibagi 5 = 89."
+  },
+  {
+    "code": "pk-x024",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Rata-rata dari lima nilai 61, 57, 70, 60, 67 adalah …",
+    "options": [
+      "69",
+      "45",
+      "63",
+      "57",
+      "87"
+    ],
+    "correctIndex": 2,
+    "explanation": "Jumlah = 315; dibagi 5 = 63."
+  },
+  {
+    "code": "pk-x025",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Perbandingan uang Rina dan Sari adalah 2 : 5. Jika jumlah uang mereka Rp28.000, selisih uang mereka adalah Rp …",
+    "options": [
+      "16.800",
+      "9.600",
+      "12.000",
+      "18.000",
+      "15.600"
+    ],
+    "correctIndex": 2,
+    "explanation": "Satu bagian = 28.000 ÷ 7 = 4.000. Selisih = (5 − 2) × 4.000 = 12.000."
+  },
+  {
+    "code": "pk-x026",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Perbandingan uang Rina dan Sari adalah 4 : 6. Jika jumlah uang mereka Rp50.000, selisih uang mereka adalah Rp …",
+    "options": [
+      "10.000",
+      "12.000",
+      "14.000",
+      "7.000",
+      "15.000"
+    ],
+    "correctIndex": 0,
+    "explanation": "Satu bagian = 50.000 ÷ 10 = 5.000. Selisih = (6 − 4) × 5.000 = 10.000."
+  },
+  {
+    "code": "pk-x027",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Perbandingan uang Rina dan Sari adalah 5 : 7. Jika jumlah uang mereka Rp132.000, selisih uang mereka adalah Rp …",
+    "options": [
+      "22.000",
+      "15.400",
+      "17.600",
+      "19.800",
+      "28.600"
+    ],
+    "correctIndex": 0,
+    "explanation": "Satu bagian = 132.000 ÷ 12 = 11.000. Selisih = (7 − 5) × 11.000 = 22.000."
+  },
+  {
+    "code": "pk-x028",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Perbandingan uang Rina dan Sari adalah 3 : 4. Jika jumlah uang mereka Rp35.000, selisih uang mereka adalah Rp …",
+    "options": [
+      "7.500",
+      "3.500",
+      "4.000",
+      "4.500",
+      "5.000"
+    ],
+    "correctIndex": 4,
+    "explanation": "Satu bagian = 35.000 ÷ 7 = 5.000. Selisih = (4 − 3) × 5.000 = 5.000."
+  },
+  {
+    "code": "pk-x029",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Perbandingan uang Rina dan Sari adalah 4 : 8. Jika jumlah uang mereka Rp120.000, selisih uang mereka adalah Rp …",
+    "options": [
+      "44.000",
+      "28.000",
+      "40.000",
+      "60.000",
+      "36.000"
+    ],
+    "correctIndex": 2,
+    "explanation": "Satu bagian = 120.000 ÷ 12 = 10.000. Selisih = (8 − 4) × 10.000 = 40.000."
+  },
+  {
+    "code": "pk-x030",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Perbandingan uang Rina dan Sari adalah 3 : 7. Jika jumlah uang mereka Rp70.000, selisih uang mereka adalah Rp …",
+    "options": [
+      "33.600",
+      "22.400",
+      "19.600",
+      "28.000",
+      "25.200"
+    ],
+    "correctIndex": 3,
+    "explanation": "Satu bagian = 70.000 ÷ 10 = 7.000. Selisih = (7 − 3) × 7.000 = 28.000."
+  },
+  {
+    "code": "pk-x031",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Perbandingan uang Rina dan Sari adalah 4 : 7. Jika jumlah uang mereka Rp88.000, selisih uang mereka adalah Rp …",
+    "options": [
+      "19.200",
+      "36.000",
+      "24.000",
+      "33.600",
+      "31.200"
+    ],
+    "correctIndex": 2,
+    "explanation": "Satu bagian = 88.000 ÷ 11 = 8.000. Selisih = (7 − 4) × 8.000 = 24.000."
+  },
+  {
+    "code": "pk-x032",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Perbandingan uang Rina dan Sari adalah 5 : 7. Jika jumlah uang mereka Rp132.000, selisih uang mereka adalah Rp …",
+    "options": [
+      "15.400",
+      "24.200",
+      "17.600",
+      "19.800",
+      "22.000"
+    ],
+    "correctIndex": 4,
+    "explanation": "Satu bagian = 132.000 ÷ 12 = 11.000. Selisih = (7 − 5) × 11.000 = 22.000."
+  },
+  {
+    "code": "pk-x033",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Sebuah mobil melaju dengan kecepatan 60 km/jam selama 4 jam. Jarak yang ditempuh adalah … km.",
+    "options": [
+      "360",
+      "216",
+      "192",
+      "288",
+      "240"
+    ],
+    "correctIndex": 4,
+    "explanation": "Jarak = kecepatan × waktu = 60 × 4 = 240 km."
+  },
+  {
+    "code": "pk-x034",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Sebuah mobil melaju dengan kecepatan 50 km/jam selama 5 jam. Jarak yang ditempuh adalah … km.",
+    "options": [
+      "200",
+      "350",
+      "250",
+      "300",
+      "275"
+    ],
+    "correctIndex": 2,
+    "explanation": "Jarak = kecepatan × waktu = 50 × 5 = 250 km."
+  },
+  {
+    "code": "pk-x035",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Sebuah mobil melaju dengan kecepatan 80 km/jam selama 6 jam. Jarak yang ditempuh adalah … km.",
+    "options": [
+      "720",
+      "576",
+      "624",
+      "480",
+      "528"
+    ],
+    "correctIndex": 3,
+    "explanation": "Jarak = kecepatan × waktu = 80 × 6 = 480 km."
+  },
+  {
+    "code": "pk-x036",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Sebuah mobil melaju dengan kecepatan 80 km/jam selama 2 jam. Jarak yang ditempuh adalah … km.",
+    "options": [
+      "160",
+      "128",
+      "240",
+      "224",
+      "112"
+    ],
+    "correctIndex": 0,
+    "explanation": "Jarak = kecepatan × waktu = 80 × 2 = 160 km."
+  },
+  {
+    "code": "pk-x037",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Sebuah mobil melaju dengan kecepatan 60 km/jam selama 3 jam. Jarak yang ditempuh adalah … km.",
+    "options": [
+      "126",
+      "162",
+      "198",
+      "180",
+      "252"
+    ],
+    "correctIndex": 3,
+    "explanation": "Jarak = kecepatan × waktu = 60 × 3 = 180 km."
+  },
+  {
+    "code": "pk-x038",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Sebuah mobil melaju dengan kecepatan 72 km/jam selama 3 jam. Jarak yang ditempuh adalah … km.",
+    "options": [
+      "282",
+      "260",
+      "238",
+      "216",
+      "326"
+    ],
+    "correctIndex": 3,
+    "explanation": "Jarak = kecepatan × waktu = 72 × 3 = 216 km."
+  },
+  {
+    "code": "pk-x039",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Sebuah mobil melaju dengan kecepatan 80 km/jam selama 5 jam. Jarak yang ditempuh adalah … km.",
+    "options": [
+      "440",
+      "280",
+      "320",
+      "400",
+      "480"
+    ],
+    "correctIndex": 3,
+    "explanation": "Jarak = kecepatan × waktu = 80 × 5 = 400 km."
+  },
+  {
+    "code": "pk-x040",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Jika 6x + 20 = 110, maka nilai x adalah …",
+    "options": [
+      "9",
+      "19",
+      "15",
+      "21",
+      "17"
+    ],
+    "correctIndex": 2,
+    "explanation": "6x = 110 − 20 = 90, sehingga x = 15."
+  },
+  {
+    "code": "pk-x041",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Jika 7x + 13 = 104, maka nilai x adalah …",
+    "options": [
+      "11",
+      "16",
+      "12",
+      "14",
+      "13"
+    ],
+    "correctIndex": 4,
+    "explanation": "7x = 104 − 13 = 91, sehingga x = 13."
+  },
+  {
+    "code": "pk-x042",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Jika 6x + 7 = 91, maka nilai x adalah …",
+    "options": [
+      "14",
+      "17",
+      "15",
+      "16",
+      "13"
+    ],
+    "correctIndex": 0,
+    "explanation": "6x = 91 − 7 = 84, sehingga x = 14."
+  },
+  {
+    "code": "pk-x043",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Jika 3x + 14 = 47, maka nilai x adalah …",
+    "options": [
+      "9",
+      "10",
+      "8",
+      "11",
+      "12"
+    ],
+    "correctIndex": 3,
+    "explanation": "3x = 47 − 14 = 33, sehingga x = 11."
+  },
+  {
+    "code": "pk-x044",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Jika 6x + 17 = 47, maka nilai x adalah …",
+    "options": [
+      "4",
+      "6",
+      "5",
+      "8",
+      "7"
+    ],
+    "correctIndex": 2,
+    "explanation": "6x = 47 − 17 = 30, sehingga x = 5."
+  },
+  {
+    "code": "pk-x045",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Jika 6x + 14 = 56, maka nilai x adalah …",
+    "options": [
+      "9",
+      "7",
+      "11",
+      "10",
+      "4"
+    ],
+    "correctIndex": 1,
+    "explanation": "6x = 56 − 14 = 42, sehingga x = 7."
+  },
+  {
+    "code": "pk-x046",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Jika 6x + 18 = 42, maka nilai x adalah …",
+    "options": [
+      "7",
+      "3",
+      "8",
+      "4",
+      "1"
+    ],
+    "correctIndex": 3,
+    "explanation": "6x = 42 − 18 = 24, sehingga x = 4."
+  },
+  {
+    "code": "pk-x047",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Suku berikutnya dari barisan 4, 7, 10, 13, 16, … adalah …",
+    "options": [
+      "23",
+      "17",
+      "21",
+      "27",
+      "19"
+    ],
+    "correctIndex": 4,
+    "explanation": "Beda tiap suku = 3, sehingga suku berikutnya 16 + 3 = 19."
+  },
+  {
+    "code": "pk-x048",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Suku berikutnya dari barisan 2, 6, 18, 54, … adalah …",
+    "options": [
+      "162",
+      "226",
+      "130",
+      "242",
+      "114"
+    ],
+    "correctIndex": 0,
+    "explanation": "Rasio = 3, sehingga suku berikutnya 54 × 3 = 162."
+  },
+  {
+    "code": "pk-x049",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Suku berikutnya dari barisan 6, 8, 10, 12, 14, … adalah …",
+    "options": [
+      "20",
+      "10",
+      "22",
+      "16",
+      "26"
+    ],
+    "correctIndex": 3,
+    "explanation": "Beda tiap suku = 2, sehingga suku berikutnya 14 + 2 = 16."
+  },
+  {
+    "code": "pk-x050",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Suku berikutnya dari barisan 2, 6, 18, 54, … adalah …",
+    "options": [
+      "226",
+      "130",
+      "114",
+      "210",
+      "162"
+    ],
+    "correctIndex": 4,
+    "explanation": "Rasio = 3, sehingga suku berikutnya 54 × 3 = 162."
+  },
+  {
+    "code": "pk-x051",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Suku berikutnya dari barisan 2, 4, 6, 8, 10, … adalah …",
+    "options": [
+      "12",
+      "14",
+      "11",
+      "10",
+      "15"
+    ],
+    "correctIndex": 0,
+    "explanation": "Beda tiap suku = 2, sehingga suku berikutnya 10 + 2 = 12."
+  },
+  {
+    "code": "pk-x052",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Suku berikutnya dari barisan 3, 6, 12, 24, … adalah …",
+    "options": [
+      "43",
+      "48",
+      "73",
+      "53",
+      "38"
+    ],
+    "correctIndex": 1,
+    "explanation": "Rasio = 2, sehingga suku berikutnya 24 × 2 = 48."
+  },
+  {
+    "code": "pk-x053",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Suku berikutnya dari barisan 9, 13, 17, 21, 25, … adalah …",
+    "options": [
+      "20",
+      "44",
+      "38",
+      "29",
+      "23"
+    ],
+    "correctIndex": 3,
+    "explanation": "Beda tiap suku = 4, sehingga suku berikutnya 25 + 4 = 29."
+  },
+  {
+    "code": "pk-x054",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Keliling sebuah persegi panjang 56 cm dan panjangnya 17 cm. Luas persegi panjang tersebut adalah … cm².",
+    "options": [
+      "282",
+      "225",
+      "168",
+      "130",
+      "187"
+    ],
+    "correctIndex": 4,
+    "explanation": "Lebar = 28 − 17 = 11 cm. Luas = 17 × 11 = 187 cm²."
+  },
+  {
+    "code": "pk-x055",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Keliling sebuah persegi panjang 48 cm dan panjangnya 13 cm. Luas persegi panjang tersebut adalah … cm².",
+    "options": [
+      "199",
+      "129",
+      "213",
+      "171",
+      "143"
+    ],
+    "correctIndex": 4,
+    "explanation": "Lebar = 24 − 13 = 11 cm. Luas = 13 × 11 = 143 cm²."
+  },
+  {
+    "code": "pk-x056",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Keliling sebuah persegi panjang 68 cm dan panjangnya 20 cm. Luas persegi panjang tersebut adalah … cm².",
+    "options": [
+      "420",
+      "196",
+      "280",
+      "364",
+      "308"
+    ],
+    "correctIndex": 2,
+    "explanation": "Lebar = 34 − 20 = 14 cm. Luas = 20 × 14 = 280 cm²."
+  },
+  {
+    "code": "pk-x057",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Keliling sebuah persegi panjang 40 cm dan panjangnya 15 cm. Luas persegi panjang tersebut adalah … cm².",
+    "options": [
+      "91",
+      "115",
+      "83",
+      "107",
+      "75"
+    ],
+    "correctIndex": 4,
+    "explanation": "Lebar = 20 − 15 = 5 cm. Luas = 15 × 5 = 75 cm²."
+  },
+  {
+    "code": "pk-x058",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Keliling sebuah persegi panjang 40 cm dan panjangnya 11 cm. Luas persegi panjang tersebut adalah … cm².",
+    "options": [
+      "139",
+      "129",
+      "119",
+      "89",
+      "99"
+    ],
+    "correctIndex": 4,
+    "explanation": "Lebar = 20 − 11 = 9 cm. Luas = 11 × 9 = 99 cm²."
+  },
+  {
+    "code": "pk-x059",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Keliling sebuah persegi panjang 60 cm dan panjangnya 20 cm. Luas persegi panjang tersebut adalah … cm².",
+    "options": [
+      "160",
+      "260",
+      "200",
+      "300",
+      "220"
+    ],
+    "correctIndex": 2,
+    "explanation": "Lebar = 30 − 20 = 10 cm. Luas = 20 × 10 = 200 cm²."
+  },
+  {
+    "code": "pk-x060",
+    "subtestId": "pk",
+    "passage": null,
+    "text": "Keliling sebuah persegi panjang 70 cm dan panjangnya 19 cm. Luas persegi panjang tersebut adalah … cm².",
+    "options": [
+      "334",
+      "304",
+      "274",
+      "364",
+      "454"
+    ],
+    "correctIndex": 1,
+    "explanation": "Lebar = 35 − 19 = 16 cm. Luas = 19 × 16 = 304 cm²."
+  },
+  {
+    "code": "pm-x001",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Umur seorang ayah 4 kali umur anaknya. Jumlah umur mereka 75 tahun. Umur anak tersebut adalah … tahun.",
+    "options": [
+      "13",
+      "15",
+      "17",
+      "21",
+      "9"
+    ],
+    "correctIndex": 1,
+    "explanation": "Anak = x, ayah = 4x. x + 4x = 75 → 5x = 75 → x = 15."
+  },
+  {
+    "code": "pm-x002",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Umur seorang ayah 3 kali umur anaknya. Jumlah umur mereka 60 tahun. Umur anak tersebut adalah … tahun.",
+    "options": [
+      "13",
+      "11",
+      "19",
+      "23",
+      "15"
+    ],
+    "correctIndex": 4,
+    "explanation": "Anak = x, ayah = 3x. x + 3x = 60 → 4x = 60 → x = 15."
+  },
+  {
+    "code": "pm-x003",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Umur seorang ayah 2 kali umur anaknya. Jumlah umur mereka 36 tahun. Umur anak tersebut adalah … tahun.",
+    "options": [
+      "10",
+      "11",
+      "16",
+      "17",
+      "12"
+    ],
+    "correctIndex": 4,
+    "explanation": "Anak = x, ayah = 2x. x + 2x = 36 → 3x = 36 → x = 12."
+  },
+  {
+    "code": "pm-x004",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Umur seorang ayah 4 kali umur anaknya. Jumlah umur mereka 70 tahun. Umur anak tersebut adalah … tahun.",
+    "options": [
+      "17",
+      "14",
+      "15",
+      "18",
+      "13"
+    ],
+    "correctIndex": 1,
+    "explanation": "Anak = x, ayah = 4x. x + 4x = 70 → 5x = 70 → x = 14."
+  },
+  {
+    "code": "pm-x005",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Umur seorang ayah 5 kali umur anaknya. Jumlah umur mereka 42 tahun. Umur anak tersebut adalah … tahun.",
+    "options": [
+      "12",
+      "4",
+      "5",
+      "7",
+      "9"
+    ],
+    "correctIndex": 3,
+    "explanation": "Anak = x, ayah = 5x. x + 5x = 42 → 6x = 42 → x = 7."
+  },
+  {
+    "code": "pm-x006",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Umur seorang ayah 4 kali umur anaknya. Jumlah umur mereka 25 tahun. Umur anak tersebut adalah … tahun.",
+    "options": [
+      "3",
+      "2",
+      "7",
+      "5",
+      "9"
+    ],
+    "correctIndex": 3,
+    "explanation": "Anak = x, ayah = 4x. x + 4x = 25 → 5x = 25 → x = 5."
+  },
+  {
+    "code": "pm-x007",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Harga sebuah tas Rp80.000 mendapat diskon 25%. Harga yang harus dibayar adalah Rp …",
+    "options": [
+      "42.000",
+      "78.000",
+      "48.000",
+      "60.000",
+      "66.000"
+    ],
+    "correctIndex": 3,
+    "explanation": "Diskon = 25% × 80.000 = 20.000. Bayar = 80.000 − 20.000 = 60.000."
+  },
+  {
+    "code": "pm-x008",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Harga sebuah tas Rp80.000 mendapat diskon 25%. Harga yang harus dibayar adalah Rp …",
+    "options": [
+      "78.000",
+      "84.000",
+      "60.000",
+      "42.000",
+      "66.000"
+    ],
+    "correctIndex": 2,
+    "explanation": "Diskon = 25% × 80.000 = 20.000. Bayar = 80.000 − 20.000 = 60.000."
+  },
+  {
+    "code": "pm-x009",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Harga sebuah tas Rp150.000 mendapat diskon 50%. Harga yang harus dibayar adalah Rp …",
+    "options": [
+      "90.000",
+      "67.500",
+      "105.000",
+      "112.500",
+      "75.000"
+    ],
+    "correctIndex": 4,
+    "explanation": "Diskon = 50% × 150.000 = 75.000. Bayar = 150.000 − 75.000 = 75.000."
+  },
+  {
+    "code": "pm-x010",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Harga sebuah tas Rp150.000 mendapat diskon 10%. Harga yang harus dibayar adalah Rp …",
+    "options": [
+      "135.000",
+      "148.500",
+      "162.000",
+      "189.000",
+      "175.500"
+    ],
+    "correctIndex": 0,
+    "explanation": "Diskon = 10% × 150.000 = 15.000. Bayar = 150.000 − 15.000 = 135.000."
+  },
+  {
+    "code": "pm-x011",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Harga sebuah tas Rp80.000 mendapat diskon 40%. Harga yang harus dibayar adalah Rp …",
+    "options": [
+      "33.600",
+      "48.000",
+      "62.400",
+      "52.800",
+      "43.200"
+    ],
+    "correctIndex": 1,
+    "explanation": "Diskon = 40% × 80.000 = 32.000. Bayar = 80.000 − 32.000 = 48.000."
+  },
+  {
+    "code": "pm-x012",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Harga sebuah tas Rp150.000 mendapat diskon 30%. Harga yang harus dibayar adalah Rp …",
+    "options": [
+      "73.500",
+      "157.500",
+      "105.000",
+      "126.000",
+      "84.000"
+    ],
+    "correctIndex": 2,
+    "explanation": "Diskon = 30% × 150.000 = 45.000. Bayar = 150.000 − 45.000 = 105.000."
+  },
+  {
+    "code": "pm-x013",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Pekerja A dapat menyelesaikan suatu pekerjaan dalam 6 hari, sedangkan pekerja B dalam 3 hari. Jika mereka bekerja bersama, pekerjaan selesai dalam … hari.",
+    "options": [
+      "6",
+      "1",
+      "3",
+      "4",
+      "2"
+    ],
+    "correctIndex": 4,
+    "explanation": "Laju bersama = 1/6 + 1/3 = 9/18 per hari, sehingga waktu = 18/9 = 2 hari."
+  },
+  {
+    "code": "pm-x014",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Pekerja A dapat menyelesaikan suatu pekerjaan dalam 12 hari, sedangkan pekerja B dalam 4 hari. Jika mereka bekerja bersama, pekerjaan selesai dalam … hari.",
+    "options": [
+      "4",
+      "1",
+      "5",
+      "2",
+      "3"
+    ],
+    "correctIndex": 4,
+    "explanation": "Laju bersama = 1/12 + 1/4 = 16/48 per hari, sehingga waktu = 48/16 = 3 hari."
+  },
+  {
+    "code": "pm-x015",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Pekerja A dapat menyelesaikan suatu pekerjaan dalam 10 hari, sedangkan pekerja B dalam 15 hari. Jika mereka bekerja bersama, pekerjaan selesai dalam … hari.",
+    "options": [
+      "7",
+      "6",
+      "3",
+      "5",
+      "10"
+    ],
+    "correctIndex": 1,
+    "explanation": "Laju bersama = 1/10 + 1/15 = 25/150 per hari, sehingga waktu = 150/25 = 6 hari."
+  },
+  {
+    "code": "pm-x016",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Pekerja A dapat menyelesaikan suatu pekerjaan dalam 20 hari, sedangkan pekerja B dalam 5 hari. Jika mereka bekerja bersama, pekerjaan selesai dalam … hari.",
+    "options": [
+      "2",
+      "8",
+      "5",
+      "1",
+      "4"
+    ],
+    "correctIndex": 4,
+    "explanation": "Laju bersama = 1/20 + 1/5 = 25/100 per hari, sehingga waktu = 100/25 = 4 hari."
+  },
+  {
+    "code": "pm-x017",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Pekerja A dapat menyelesaikan suatu pekerjaan dalam 30 hari, sedangkan pekerja B dalam 15 hari. Jika mereka bekerja bersama, pekerjaan selesai dalam … hari.",
+    "options": [
+      "15",
+      "12",
+      "10",
+      "13",
+      "14"
+    ],
+    "correctIndex": 2,
+    "explanation": "Laju bersama = 1/30 + 1/15 = 45/450 per hari, sehingga waktu = 450/45 = 10 hari."
+  },
+  {
+    "code": "pm-x018",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Pekerja A dapat menyelesaikan suatu pekerjaan dalam 12 hari, sedangkan pekerja B dalam 6 hari. Jika mereka bekerja bersama, pekerjaan selesai dalam … hari.",
+    "options": [
+      "5",
+      "8",
+      "4",
+      "2",
+      "6"
+    ],
+    "correctIndex": 2,
+    "explanation": "Laju bersama = 1/12 + 1/6 = 18/72 per hari, sehingga waktu = 72/18 = 4 hari."
+  },
+  {
+    "code": "pm-x019",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Seorang pedagang membeli barang seharga Rp500.000 dan menjualnya Rp550.000. Persentase keuntungannya adalah … %.",
+    "options": [
+      "8",
+      "9",
+      "15",
+      "12",
+      "10"
+    ],
+    "correctIndex": 4,
+    "explanation": "Untung = 550.000 − 500.000 = 50.000. Persentase = 50.000/500.000 × 100% = 10%."
+  },
+  {
+    "code": "pm-x020",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Seorang pedagang membeli barang seharga Rp400.000 dan menjualnya Rp600.000. Persentase keuntungannya adalah … %.",
+    "options": [
+      "70",
+      "60",
+      "75",
+      "50",
+      "40"
+    ],
+    "correctIndex": 3,
+    "explanation": "Untung = 600.000 − 400.000 = 200.000. Persentase = 200.000/400.000 × 100% = 50%."
+  },
+  {
+    "code": "pm-x021",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Seorang pedagang membeli barang seharga Rp400.000 dan menjualnya Rp480.000. Persentase keuntungannya adalah … %.",
+    "options": [
+      "16",
+      "26",
+      "22",
+      "24",
+      "20"
+    ],
+    "correctIndex": 4,
+    "explanation": "Untung = 480.000 − 400.000 = 80.000. Persentase = 80.000/400.000 × 100% = 20%."
+  },
+  {
+    "code": "pm-x022",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Seorang pedagang membeli barang seharga Rp500.000 dan menjualnya Rp650.000. Persentase keuntungannya adalah … %.",
+    "options": [
+      "24",
+      "27",
+      "30",
+      "36",
+      "42"
+    ],
+    "correctIndex": 2,
+    "explanation": "Untung = 650.000 − 500.000 = 150.000. Persentase = 150.000/500.000 × 100% = 30%."
+  },
+  {
+    "code": "pm-x023",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Seorang pedagang membeli barang seharga Rp200.000 dan menjualnya Rp250.000. Persentase keuntungannya adalah … %.",
+    "options": [
+      "25",
+      "40",
+      "34",
+      "19",
+      "22"
+    ],
+    "correctIndex": 0,
+    "explanation": "Untung = 250.000 − 200.000 = 50.000. Persentase = 50.000/200.000 × 100% = 25%."
+  },
+  {
+    "code": "pm-x024",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Seorang pedagang membeli barang seharga Rp1.000.000 dan menjualnya Rp1.200.000. Persentase keuntungannya adalah … %.",
+    "options": [
+      "18",
+      "24",
+      "30",
+      "22",
+      "20"
+    ],
+    "correctIndex": 4,
+    "explanation": "Untung = 1.200.000 − 1.000.000 = 200.000. Persentase = 200.000/1.000.000 × 100% = 20%."
+  },
+  {
+    "code": "pm-x025",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah dua bilangan adalah 18 dan selisihnya 10. Bilangan yang lebih besar adalah …",
+    "options": [
+      "15",
+      "13",
+      "14",
+      "19",
+      "11"
+    ],
+    "correctIndex": 2,
+    "explanation": "Bilangan besar = (jumlah + selisih)/2 = (18 + 10)/2 = 14."
+  },
+  {
+    "code": "pm-x026",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah dua bilangan adalah 26 dan selisihnya 16. Bilangan yang lebih besar adalah …",
+    "options": [
+      "27",
+      "31",
+      "17",
+      "21",
+      "19"
+    ],
+    "correctIndex": 3,
+    "explanation": "Bilangan besar = (jumlah + selisih)/2 = (26 + 16)/2 = 21."
+  },
+  {
+    "code": "pm-x027",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah dua bilangan adalah 12 dan selisihnya 8. Bilangan yang lebih besar adalah …",
+    "options": [
+      "15",
+      "12",
+      "11",
+      "7",
+      "10"
+    ],
+    "correctIndex": 4,
+    "explanation": "Bilangan besar = (jumlah + selisih)/2 = (12 + 8)/2 = 10."
+  },
+  {
+    "code": "pm-x028",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah dua bilangan adalah 31 dan selisihnya 1. Bilangan yang lebih besar adalah …",
+    "options": [
+      "20",
+      "12",
+      "24",
+      "18",
+      "16"
+    ],
+    "correctIndex": 4,
+    "explanation": "Bilangan besar = (jumlah + selisih)/2 = (31 + 1)/2 = 16."
+  },
+  {
+    "code": "pm-x029",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah dua bilangan adalah 44 dan selisihnya 12. Bilangan yang lebih besar adalah …",
+    "options": [
+      "43",
+      "37",
+      "28",
+      "19",
+      "31"
+    ],
+    "correctIndex": 2,
+    "explanation": "Bilangan besar = (jumlah + selisih)/2 = (44 + 12)/2 = 28."
+  },
+  {
+    "code": "pm-x030",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah dua bilangan adalah 19 dan selisihnya 11. Bilangan yang lebih besar adalah …",
+    "options": [
+      "25",
+      "23",
+      "15",
+      "9",
+      "13"
+    ],
+    "correctIndex": 2,
+    "explanation": "Bilangan besar = (jumlah + selisih)/2 = (19 + 11)/2 = 15."
+  },
+  {
+    "code": "pm-x031",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Sebuah kantong berisi 3 kelereng merah dan 4 kelereng biru. Satu kelereng diambil secara acak. Peluang terambil kelereng merah adalah …",
+    "options": [
+      "1/12",
+      "4/5",
+      "7/11",
+      "3/7",
+      "6/7"
+    ],
+    "correctIndex": 3,
+    "explanation": "Peluang = 3/(3+4) = 3/7."
+  },
+  {
+    "code": "pm-x032",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Sebuah kantong berisi 6 kelereng merah dan 7 kelereng biru. Satu kelereng diambil secara acak. Peluang terambil kelereng merah adalah …",
+    "options": [
+      "7/8",
+      "6/7",
+      "6/13",
+      "7/9",
+      "3/7"
+    ],
+    "correctIndex": 2,
+    "explanation": "Peluang = 6/(6+7) = 6/13."
+  },
+  {
+    "code": "pm-x033",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Sebuah kantong berisi 6 kelereng merah dan 2 kelereng biru. Satu kelereng diambil secara acak. Peluang terambil kelereng merah adalah …",
+    "options": [
+      "7/10",
+      "3/4",
+      "1/9",
+      "1/12",
+      "2/11"
+    ],
+    "correctIndex": 1,
+    "explanation": "Peluang = 6/(6+2) = 3/4."
+  },
+  {
+    "code": "pm-x034",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Sebuah kantong berisi 2 kelereng merah dan 7 kelereng biru. Satu kelereng diambil secara acak. Peluang terambil kelereng merah adalah …",
+    "options": [
+      "6/11",
+      "4/5",
+      "1/4",
+      "1/5",
+      "2/9"
+    ],
+    "correctIndex": 4,
+    "explanation": "Peluang = 2/(2+7) = 2/9."
+  },
+  {
+    "code": "pm-x035",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Sebuah kantong berisi 2 kelereng merah dan 6 kelereng biru. Satu kelereng diambil secara acak. Peluang terambil kelereng merah adalah …",
+    "options": [
+      "3/4",
+      "1/2",
+      "1/7",
+      "1/4",
+      "2/11"
+    ],
+    "correctIndex": 3,
+    "explanation": "Peluang = 2/(2+6) = 1/4."
+  },
+  {
+    "code": "pm-x036",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah 10 suku pertama deret aritmetika dengan suku pertama 8 dan beda 4 adalah …",
+    "options": [
+      "182",
+      "390",
+      "260",
+      "208",
+      "286"
+    ],
+    "correctIndex": 2,
+    "explanation": "S = n/2 × (2a + (n−1)b) = 10/2 × (16 + 36) = 260."
+  },
+  {
+    "code": "pm-x037",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah 6 suku pertama deret aritmetika dengan suku pertama 4 dan beda 3 adalah …",
+    "options": [
+      "62",
+      "83",
+      "55",
+      "90",
+      "69"
+    ],
+    "correctIndex": 4,
+    "explanation": "S = n/2 × (2a + (n−1)b) = 6/2 × (8 + 15) = 69."
+  },
+  {
+    "code": "pm-x038",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah 8 suku pertama deret aritmetika dengan suku pertama 8 dan beda 2 adalah …",
+    "options": [
+      "180",
+      "168",
+      "144",
+      "96",
+      "120"
+    ],
+    "correctIndex": 4,
+    "explanation": "S = n/2 × (2a + (n−1)b) = 8/2 × (16 + 14) = 120."
+  },
+  {
+    "code": "pm-x039",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah 9 suku pertama deret aritmetika dengan suku pertama 4 dan beda 3 adalah …",
+    "options": [
+      "214",
+      "186",
+      "144",
+      "172",
+      "116"
+    ],
+    "correctIndex": 2,
+    "explanation": "S = n/2 × (2a + (n−1)b) = 9/2 × (8 + 24) = 144."
+  },
+  {
+    "code": "pm-x040",
+    "subtestId": "pm",
+    "passage": null,
+    "text": "Jumlah 8 suku pertama deret aritmetika dengan suku pertama 3 dan beda 5 adalah …",
+    "options": [
+      "164",
+      "212",
+      "148",
+      "180",
+      "196"
+    ],
+    "correctIndex": 0,
+    "explanation": "S = n/2 × (2a + (n−1)b) = 8/2 × (6 + 35) = 164."
+  },
+  {
+    "code": "pu-x001",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Eka lebih tinggi daripada Hadi. Hadi lebih tinggi daripada Ani. Gita lebih tinggi daripada Eka. Siapakah yang paling tinggi di antara keempatnya?",
+    "options": [
+      "Ani",
+      "Tidak dapat ditentukan",
+      "Hadi",
+      "Eka",
+      "Gita"
+    ],
+    "correctIndex": 4,
+    "explanation": "Urutan dari tertinggi: Gita > Eka > Hadi > Ani. Jadi yang tertinggi adalah Gita."
+  },
+  {
+    "code": "pu-x002",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Hadi lebih tinggi daripada Fitri. Eka lebih tinggi daripada Budi. Budi lebih tinggi daripada Hadi. Siapakah yang paling pendek di antara keempatnya?",
+    "options": [
+      "Tidak dapat ditentukan",
+      "Eka",
+      "Fitri",
+      "Hadi",
+      "Budi"
+    ],
+    "correctIndex": 2,
+    "explanation": "Urutan dari tertinggi: Eka > Budi > Hadi > Fitri. Jadi yang terpendek adalah Fitri."
+  },
+  {
+    "code": "pu-x003",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Hadi lebih tinggi daripada Dedi. Dedi lebih tinggi daripada Eka. Cici lebih tinggi daripada Hadi. Siapakah yang paling tinggi di antara keempatnya?",
+    "options": [
+      "Eka",
+      "Dedi",
+      "Hadi",
+      "Cici",
+      "Tidak dapat ditentukan"
+    ],
+    "correctIndex": 3,
+    "explanation": "Urutan dari tertinggi: Cici > Hadi > Dedi > Eka. Jadi yang tertinggi adalah Cici."
+  },
+  {
+    "code": "pu-x004",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Eka lebih tinggi daripada Joko. Joko lebih tinggi daripada Gita. Cici lebih tinggi daripada Eka. Siapakah yang paling pendek di antara keempatnya?",
+    "options": [
+      "Joko",
+      "Eka",
+      "Cici",
+      "Tidak dapat ditentukan",
+      "Gita"
+    ],
+    "correctIndex": 4,
+    "explanation": "Urutan dari tertinggi: Cici > Eka > Joko > Gita. Jadi yang terpendek adalah Gita."
+  },
+  {
+    "code": "pu-x005",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Indra lebih tinggi daripada Budi. Joko lebih tinggi daripada Ani. Budi lebih tinggi daripada Joko. Siapakah yang paling tinggi di antara keempatnya?",
+    "options": [
+      "Joko",
+      "Indra",
+      "Ani",
+      "Budi",
+      "Tidak dapat ditentukan"
+    ],
+    "correctIndex": 1,
+    "explanation": "Urutan dari tertinggi: Indra > Budi > Joko > Ani. Jadi yang tertinggi adalah Indra."
+  },
+  {
+    "code": "pu-x006",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Indra lebih tinggi daripada Gita. Gita lebih tinggi daripada Cici. Cici lebih tinggi daripada Fitri. Siapakah yang paling pendek di antara keempatnya?",
+    "options": [
+      "Indra",
+      "Fitri",
+      "Gita",
+      "Cici",
+      "Tidak dapat ditentukan"
+    ],
+    "correctIndex": 1,
+    "explanation": "Urutan dari tertinggi: Indra > Gita > Cici > Fitri. Jadi yang terpendek adalah Fitri."
+  },
+  {
+    "code": "pu-x007",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Indra lebih tinggi daripada Joko. Joko lebih tinggi daripada Gita. Eka lebih tinggi daripada Indra. Siapakah yang paling tinggi di antara keempatnya?",
+    "options": [
+      "Joko",
+      "Gita",
+      "Indra",
+      "Eka",
+      "Tidak dapat ditentukan"
+    ],
+    "correctIndex": 3,
+    "explanation": "Urutan dari tertinggi: Eka > Indra > Joko > Gita. Jadi yang tertinggi adalah Eka."
+  },
+  {
+    "code": "pu-x008",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Eka lebih tinggi daripada Joko. Gita lebih tinggi daripada Budi. Budi lebih tinggi daripada Eka. Siapakah yang paling pendek di antara keempatnya?",
+    "options": [
+      "Tidak dapat ditentukan",
+      "Gita",
+      "Joko",
+      "Budi",
+      "Eka"
+    ],
+    "correctIndex": 2,
+    "explanation": "Urutan dari tertinggi: Gita > Budi > Eka > Joko. Jadi yang terpendek adalah Joko."
+  },
+  {
+    "code": "pu-x009",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Cici lebih tinggi daripada Hadi. Fitri lebih tinggi daripada Cici. Hadi lebih tinggi daripada Ani. Siapakah yang paling tinggi di antara keempatnya?",
+    "options": [
+      "Ani",
+      "Cici",
+      "Fitri",
+      "Tidak dapat ditentukan",
+      "Hadi"
+    ],
+    "correctIndex": 2,
+    "explanation": "Urutan dari tertinggi: Fitri > Cici > Hadi > Ani. Jadi yang tertinggi adalah Fitri."
+  },
+  {
+    "code": "pu-x010",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Dedi lebih tinggi daripada Hadi. Hadi lebih tinggi daripada Joko. Joko lebih tinggi daripada Fitri. Siapakah yang paling pendek di antara keempatnya?",
+    "options": [
+      "Hadi",
+      "Fitri",
+      "Tidak dapat ditentukan",
+      "Joko",
+      "Dedi"
+    ],
+    "correctIndex": 1,
+    "explanation": "Urutan dari tertinggi: Dedi > Hadi > Joko > Fitri. Jadi yang terpendek adalah Fitri."
+  },
+  {
+    "code": "pu-x011",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Indra lebih tinggi daripada Hadi. Fitri lebih tinggi daripada Indra. Hadi lebih tinggi daripada Gita. Siapakah yang paling tinggi di antara keempatnya?",
+    "options": [
+      "Gita",
+      "Tidak dapat ditentukan",
+      "Fitri",
+      "Indra",
+      "Hadi"
+    ],
+    "correctIndex": 2,
+    "explanation": "Urutan dari tertinggi: Fitri > Indra > Hadi > Gita. Jadi yang tertinggi adalah Fitri."
+  },
+  {
+    "code": "pu-x012",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Budi lebih tinggi daripada Cici. Ani lebih tinggi daripada Budi. Dedi lebih tinggi daripada Ani. Siapakah yang paling pendek di antara keempatnya?",
+    "options": [
+      "Ani",
+      "Tidak dapat ditentukan",
+      "Budi",
+      "Dedi",
+      "Cici"
+    ],
+    "correctIndex": 4,
+    "explanation": "Urutan dari tertinggi: Dedi > Ani > Budi > Cici. Jadi yang terpendek adalah Cici."
+  },
+  {
+    "code": "pu-x013",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Joko lebih tinggi daripada Fitri. Fitri lebih tinggi daripada Gita. Hadi lebih tinggi daripada Joko. Siapakah yang paling tinggi di antara keempatnya?",
+    "options": [
+      "Hadi",
+      "Fitri",
+      "Gita",
+      "Tidak dapat ditentukan",
+      "Joko"
+    ],
+    "correctIndex": 0,
+    "explanation": "Urutan dari tertinggi: Hadi > Joko > Fitri > Gita. Jadi yang tertinggi adalah Hadi."
+  },
+  {
+    "code": "pu-x014",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Gita lebih tinggi daripada Hadi. Joko lebih tinggi daripada Gita. Hadi lebih tinggi daripada Budi. Siapakah yang paling pendek di antara keempatnya?",
+    "options": [
+      "Joko",
+      "Tidak dapat ditentukan",
+      "Hadi",
+      "Budi",
+      "Gita"
+    ],
+    "correctIndex": 3,
+    "explanation": "Urutan dari tertinggi: Joko > Gita > Hadi > Budi. Jadi yang terpendek adalah Budi."
+  },
+  {
+    "code": "pu-x015",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Gita lebih tinggi daripada Cici. Budi lebih tinggi daripada Gita. Hadi lebih tinggi daripada Budi. Siapakah yang paling tinggi di antara keempatnya?",
+    "options": [
+      "Budi",
+      "Tidak dapat ditentukan",
+      "Hadi",
+      "Cici",
+      "Gita"
+    ],
+    "correctIndex": 2,
+    "explanation": "Urutan dari tertinggi: Hadi > Budi > Gita > Cici. Jadi yang tertinggi adalah Hadi."
+  },
+  {
+    "code": "pu-x016",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Hadi lebih tinggi daripada Dedi. Cici lebih tinggi daripada Hadi. Dedi lebih tinggi daripada Eka. Siapakah yang paling pendek di antara keempatnya?",
+    "options": [
+      "Eka",
+      "Tidak dapat ditentukan",
+      "Cici",
+      "Hadi",
+      "Dedi"
+    ],
+    "correctIndex": 0,
+    "explanation": "Urutan dari tertinggi: Cici > Hadi > Dedi > Eka. Jadi yang terpendek adalah Eka."
+  },
+  {
+    "code": "pu-x017",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Joko lebih tinggi daripada Budi. Budi lebih tinggi daripada Cici. Cici lebih tinggi daripada Dedi. Siapakah yang paling tinggi di antara keempatnya?",
+    "options": [
+      "Joko",
+      "Cici",
+      "Tidak dapat ditentukan",
+      "Budi",
+      "Dedi"
+    ],
+    "correctIndex": 0,
+    "explanation": "Urutan dari tertinggi: Joko > Budi > Cici > Dedi. Jadi yang tertinggi adalah Joko."
+  },
+  {
+    "code": "pu-x018",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Fitri lebih tinggi daripada Dedi. Joko lebih tinggi daripada Fitri. Hadi lebih tinggi daripada Joko. Siapakah yang paling pendek di antara keempatnya?",
+    "options": [
+      "Hadi",
+      "Tidak dapat ditentukan",
+      "Fitri",
+      "Dedi",
+      "Joko"
+    ],
+    "correctIndex": 3,
+    "explanation": "Urutan dari tertinggi: Hadi > Joko > Fitri > Dedi. Jadi yang terpendek adalah Dedi."
+  },
+  {
+    "code": "pu-x019",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Dedi lebih tinggi daripada Ani. Gita lebih tinggi daripada Indra. Ani lebih tinggi daripada Gita. Siapakah yang paling tinggi di antara keempatnya?",
+    "options": [
+      "Dedi",
+      "Tidak dapat ditentukan",
+      "Ani",
+      "Indra",
+      "Gita"
+    ],
+    "correctIndex": 0,
+    "explanation": "Urutan dari tertinggi: Dedi > Ani > Gita > Indra. Jadi yang tertinggi adalah Dedi."
+  },
+  {
+    "code": "pu-x020",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Cici lebih tinggi daripada Joko. Joko lebih tinggi daripada Budi. Budi lebih tinggi daripada Eka. Siapakah yang paling pendek di antara keempatnya?",
+    "options": [
+      "Cici",
+      "Eka",
+      "Tidak dapat ditentukan",
+      "Budi",
+      "Joko"
+    ],
+    "correctIndex": 1,
+    "explanation": "Urutan dari tertinggi: Cici > Joko > Budi > Eka. Jadi yang terpendek adalah Eka."
+  },
+  {
+    "code": "pu-x021",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua siswa rajin adalah siswa disiplin. Semua siswa disiplin adalah siswa berprestasi. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Semua siswa rajin adalah siswa berprestasi.",
+      "Semua siswa berprestasi adalah siswa rajin.",
+      "Sebagian siswa berprestasi bukan siswa disiplin.",
+      "Sebagian siswa rajin bukan siswa berprestasi.",
+      "Tidak ada siswa rajin yang termasuk siswa berprestasi."
+    ],
+    "correctIndex": 0,
+    "explanation": "Dari A ⊂ B dan B ⊂ C diperoleh A ⊂ C (silogisme). Pilihan lain tidak dapat dipastikan atau bertentangan."
+  },
+  {
+    "code": "pu-x022",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua kucing adalah mamalia. Semua mamalia adalah hewan berdarah panas. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Sebagian hewan berdarah panas bukan mamalia.",
+      "Tidak ada kucing yang termasuk hewan berdarah panas.",
+      "Semua kucing adalah hewan berdarah panas.",
+      "Semua hewan berdarah panas adalah kucing.",
+      "Sebagian kucing bukan hewan berdarah panas."
+    ],
+    "correctIndex": 2,
+    "explanation": "Dari A ⊂ B dan B ⊂ C diperoleh A ⊂ C (silogisme). Pilihan lain tidak dapat dipastikan atau bertentangan."
+  },
+  {
+    "code": "pu-x023",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua atlet adalah orang yang bugar. Semua orang yang bugar adalah orang yang sehat. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Semua orang yang sehat adalah atlet.",
+      "Semua atlet adalah orang yang sehat.",
+      "Sebagian orang yang sehat bukan orang yang bugar.",
+      "Tidak ada atlet yang termasuk orang yang sehat.",
+      "Sebagian atlet bukan orang yang sehat."
+    ],
+    "correctIndex": 1,
+    "explanation": "Dari A ⊂ B dan B ⊂ C diperoleh A ⊂ C (silogisme). Pilihan lain tidak dapat dipastikan atau bertentangan."
+  },
+  {
+    "code": "pu-x024",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua buku bacaan adalah karya tulis. Semua karya tulis adalah benda cetak. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Semua buku bacaan adalah benda cetak.",
+      "Tidak ada buku bacaan yang termasuk benda cetak.",
+      "Semua benda cetak adalah buku bacaan.",
+      "Sebagian benda cetak bukan karya tulis.",
+      "Sebagian buku bacaan bukan benda cetak."
+    ],
+    "correctIndex": 0,
+    "explanation": "Dari A ⊂ B dan B ⊂ C diperoleh A ⊂ C (silogisme). Pilihan lain tidak dapat dipastikan atau bertentangan."
+  },
+  {
+    "code": "pu-x025",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua mobil listrik adalah kendaraan ramah lingkungan. Semua kendaraan ramah lingkungan adalah kendaraan masa depan. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Sebagian kendaraan masa depan bukan kendaraan ramah lingkungan.",
+      "Semua mobil listrik adalah kendaraan masa depan.",
+      "Tidak ada mobil listrik yang termasuk kendaraan masa depan.",
+      "Sebagian mobil listrik bukan kendaraan masa depan.",
+      "Semua kendaraan masa depan adalah mobil listrik."
+    ],
+    "correctIndex": 1,
+    "explanation": "Dari A ⊂ B dan B ⊂ C diperoleh A ⊂ C (silogisme). Pilihan lain tidak dapat dipastikan atau bertentangan."
+  },
+  {
+    "code": "pu-x026",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua petani adalah pekerja keras. Semua pekerja keras adalah orang yang gigih. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Semua orang yang gigih adalah petani.",
+      "Sebagian orang yang gigih bukan pekerja keras.",
+      "Tidak ada petani yang termasuk orang yang gigih.",
+      "Semua petani adalah orang yang gigih.",
+      "Sebagian petani bukan orang yang gigih."
+    ],
+    "correctIndex": 3,
+    "explanation": "Dari A ⊂ B dan B ⊂ C diperoleh A ⊂ C (silogisme). Pilihan lain tidak dapat dipastikan atau bertentangan."
+  },
+  {
+    "code": "pu-x027",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua burung adalah hewan bertulang belakang. Semua hewan bertulang belakang adalah makhluk hidup. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Semua burung adalah makhluk hidup.",
+      "Sebagian burung bukan makhluk hidup.",
+      "Semua makhluk hidup adalah burung.",
+      "Tidak ada burung yang termasuk makhluk hidup.",
+      "Sebagian makhluk hidup bukan hewan bertulang belakang."
+    ],
+    "correctIndex": 0,
+    "explanation": "Dari A ⊂ B dan B ⊂ C diperoleh A ⊂ C (silogisme). Pilihan lain tidak dapat dipastikan atau bertentangan."
+  },
+  {
+    "code": "pu-x028",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua guru adalah pendidik. Semua pendidik adalah pekerja profesional. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Sebagian pekerja profesional bukan pendidik.",
+      "Tidak ada guru yang termasuk pekerja profesional.",
+      "Sebagian guru bukan pekerja profesional.",
+      "Semua guru adalah pekerja profesional.",
+      "Semua pekerja profesional adalah guru."
+    ],
+    "correctIndex": 3,
+    "explanation": "Dari A ⊂ B dan B ⊂ C diperoleh A ⊂ C (silogisme). Pilihan lain tidak dapat dipastikan atau bertentangan."
+  },
+  {
+    "code": "pu-x029",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua dokter adalah tenaga medis. Semua tenaga medis adalah tenaga kesehatan. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Sebagian tenaga kesehatan bukan tenaga medis.",
+      "Tidak ada dokter yang termasuk tenaga kesehatan.",
+      "Sebagian dokter bukan tenaga kesehatan.",
+      "Semua dokter adalah tenaga kesehatan.",
+      "Semua tenaga kesehatan adalah dokter."
+    ],
+    "correctIndex": 3,
+    "explanation": "Dari A ⊂ B dan B ⊂ C diperoleh A ⊂ C (silogisme). Pilihan lain tidak dapat dipastikan atau bertentangan."
+  },
+  {
+    "code": "pu-x030",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua pelajar adalah pembelajar. Semua pembelajar adalah pencari ilmu. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Tidak ada pelajar yang termasuk pencari ilmu.",
+      "Sebagian pencari ilmu bukan pembelajar.",
+      "Semua pelajar adalah pencari ilmu.",
+      "Semua pencari ilmu adalah pelajar.",
+      "Sebagian pelajar bukan pencari ilmu."
+    ],
+    "correctIndex": 2,
+    "explanation": "Dari A ⊂ B dan B ⊂ C diperoleh A ⊂ C (silogisme). Pilihan lain tidak dapat dipastikan atau bertentangan."
+  },
+  {
+    "code": "pu-x031",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua siswa rajin adalah siswa disiplin. Tidak ada siswa disiplin yang termasuk siswa berprestasi. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Tidak ada siswa rajin yang termasuk siswa berprestasi.",
+      "Sebagian siswa rajin adalah siswa berprestasi.",
+      "Sebagian siswa berprestasi adalah siswa rajin.",
+      "Semua siswa rajin adalah siswa berprestasi.",
+      "Semua siswa berprestasi adalah siswa rajin."
+    ],
+    "correctIndex": 0,
+    "explanation": "Semua A termasuk B, dan B tidak ada yang C, maka A pun tidak ada yang C."
+  },
+  {
+    "code": "pu-x032",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua kucing adalah mamalia. Tidak ada mamalia yang termasuk hewan berdarah panas. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Sebagian kucing adalah hewan berdarah panas.",
+      "Tidak ada kucing yang termasuk hewan berdarah panas.",
+      "Semua kucing adalah hewan berdarah panas.",
+      "Semua hewan berdarah panas adalah kucing.",
+      "Sebagian hewan berdarah panas adalah kucing."
+    ],
+    "correctIndex": 1,
+    "explanation": "Semua A termasuk B, dan B tidak ada yang C, maka A pun tidak ada yang C."
+  },
+  {
+    "code": "pu-x033",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua atlet adalah orang yang bugar. Tidak ada orang yang bugar yang termasuk orang yang sehat. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Sebagian orang yang sehat adalah atlet.",
+      "Sebagian atlet adalah orang yang sehat.",
+      "Semua orang yang sehat adalah atlet.",
+      "Tidak ada atlet yang termasuk orang yang sehat.",
+      "Semua atlet adalah orang yang sehat."
+    ],
+    "correctIndex": 3,
+    "explanation": "Semua A termasuk B, dan B tidak ada yang C, maka A pun tidak ada yang C."
+  },
+  {
+    "code": "pu-x034",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua buku bacaan adalah karya tulis. Tidak ada karya tulis yang termasuk benda cetak. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Semua buku bacaan adalah benda cetak.",
+      "Sebagian buku bacaan adalah benda cetak.",
+      "Tidak ada buku bacaan yang termasuk benda cetak.",
+      "Sebagian benda cetak adalah buku bacaan.",
+      "Semua benda cetak adalah buku bacaan."
+    ],
+    "correctIndex": 2,
+    "explanation": "Semua A termasuk B, dan B tidak ada yang C, maka A pun tidak ada yang C."
+  },
+  {
+    "code": "pu-x035",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua mobil listrik adalah kendaraan ramah lingkungan. Tidak ada kendaraan ramah lingkungan yang termasuk kendaraan masa depan. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Sebagian kendaraan masa depan adalah mobil listrik.",
+      "Semua mobil listrik adalah kendaraan masa depan.",
+      "Sebagian mobil listrik adalah kendaraan masa depan.",
+      "Tidak ada mobil listrik yang termasuk kendaraan masa depan.",
+      "Semua kendaraan masa depan adalah mobil listrik."
+    ],
+    "correctIndex": 3,
+    "explanation": "Semua A termasuk B, dan B tidak ada yang C, maka A pun tidak ada yang C."
+  },
+  {
+    "code": "pu-x036",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua petani adalah pekerja keras. Tidak ada pekerja keras yang termasuk orang yang gigih. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Sebagian petani adalah orang yang gigih.",
+      "Tidak ada petani yang termasuk orang yang gigih.",
+      "Semua petani adalah orang yang gigih.",
+      "Sebagian orang yang gigih adalah petani.",
+      "Semua orang yang gigih adalah petani."
+    ],
+    "correctIndex": 1,
+    "explanation": "Semua A termasuk B, dan B tidak ada yang C, maka A pun tidak ada yang C."
+  },
+  {
+    "code": "pu-x037",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua burung adalah hewan bertulang belakang. Tidak ada hewan bertulang belakang yang termasuk makhluk hidup. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Sebagian makhluk hidup adalah burung.",
+      "Semua makhluk hidup adalah burung.",
+      "Tidak ada burung yang termasuk makhluk hidup.",
+      "Sebagian burung adalah makhluk hidup.",
+      "Semua burung adalah makhluk hidup."
+    ],
+    "correctIndex": 2,
+    "explanation": "Semua A termasuk B, dan B tidak ada yang C, maka A pun tidak ada yang C."
+  },
+  {
+    "code": "pu-x038",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua guru adalah pendidik. Tidak ada pendidik yang termasuk pekerja profesional. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Sebagian pekerja profesional adalah guru.",
+      "Semua guru adalah pekerja profesional.",
+      "Semua pekerja profesional adalah guru.",
+      "Tidak ada guru yang termasuk pekerja profesional.",
+      "Sebagian guru adalah pekerja profesional."
+    ],
+    "correctIndex": 3,
+    "explanation": "Semua A termasuk B, dan B tidak ada yang C, maka A pun tidak ada yang C."
+  },
+  {
+    "code": "pu-x039",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua dokter adalah tenaga medis. Tidak ada tenaga medis yang termasuk tenaga kesehatan. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Tidak ada dokter yang termasuk tenaga kesehatan.",
+      "Semua tenaga kesehatan adalah dokter.",
+      "Semua dokter adalah tenaga kesehatan.",
+      "Sebagian dokter adalah tenaga kesehatan.",
+      "Sebagian tenaga kesehatan adalah dokter."
+    ],
+    "correctIndex": 0,
+    "explanation": "Semua A termasuk B, dan B tidak ada yang C, maka A pun tidak ada yang C."
+  },
+  {
+    "code": "pu-x040",
+    "subtestId": "pu",
+    "passage": null,
+    "text": "Semua pelajar adalah pembelajar. Tidak ada pembelajar yang termasuk pencari ilmu. Kesimpulan yang PASTI benar adalah …",
+    "options": [
+      "Semua pelajar adalah pencari ilmu.",
+      "Tidak ada pelajar yang termasuk pencari ilmu.",
+      "Sebagian pencari ilmu adalah pelajar.",
+      "Semua pencari ilmu adalah pelajar.",
+      "Sebagian pelajar adalah pencari ilmu."
+    ],
+    "correctIndex": 1,
+    "explanation": "Semua A termasuk B, dan B tidak ada yang C, maka A pun tidak ada yang C."
+  },
+  {
+    "code": "ppu-x001",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Sinonim kata \"arif\" adalah …",
+    "options": [
+      "Bijaksana",
+      "Cerdik",
+      "Pemarah",
+      "Penakut",
+      "Ceroboh"
+    ],
+    "correctIndex": 0,
+    "explanation": "Arif berarti bijaksana."
+  },
+  {
+    "code": "ppu-x002",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Antonim kata \"lazim\" adalah …",
+    "options": [
+      "Umum",
+      "Biasa",
+      "Wajar",
+      "Janggal",
+      "Normal"
+    ],
+    "correctIndex": 3,
+    "explanation": "Lazim berarti biasa/umum; lawannya janggal."
+  },
+  {
+    "code": "ppu-x003",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Hipotesis berarti …",
+    "options": [
+      "Kesimpulan akhir penelitian",
+      "Dugaan sementara yang perlu dibuktikan",
+      "Data hasil pengamatan",
+      "Teori yang sudah terbukti",
+      "Saran peneliti"
+    ],
+    "correctIndex": 1,
+    "explanation": "Hipotesis adalah dugaan sementara yang kebenarannya perlu diuji."
+  },
+  {
+    "code": "ppu-x004",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Makna peribahasa \"Tak ada gading yang tak retak\" adalah …",
+    "options": [
+      "Gading mudah patah",
+      "Tidak ada manusia yang sempurna",
+      "Barang berharga harus dijaga",
+      "Gajah memiliki gading kuat",
+      "Pekerjaan harus teliti"
+    ],
+    "correctIndex": 1,
+    "explanation": "Peribahasa itu berarti setiap orang pasti punya kekurangan."
+  },
+  {
+    "code": "ppu-x005",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Kata \"kambing hitam\" dalam kalimat \"Dia dijadikan kambing hitam atas kegagalan proyek\" bermakna …",
+    "options": [
+      "Hewan peliharaan",
+      "Orang yang disalahkan atas kesalahan orang lain",
+      "Orang yang paling berjasa",
+      "Orang yang dihormati",
+      "Orang yang bekerja keras"
+    ],
+    "correctIndex": 1,
+    "explanation": "Kambing hitam: orang yang dipersalahkan atas kesalahan pihak lain."
+  },
+  {
+    "code": "ppu-x006",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Dokter : rumah sakit = guru : …",
+    "options": [
+      "Murid",
+      "Buku",
+      "Sekolah",
+      "Ijazah",
+      "Papan tulis"
+    ],
+    "correctIndex": 2,
+    "explanation": "Dokter bekerja di rumah sakit, guru bekerja di sekolah (tempat kerja)."
+  },
+  {
+    "code": "ppu-x007",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Panas : dingin = terang : …",
+    "options": [
+      "Cahaya",
+      "Gelap",
+      "Lampu",
+      "Siang",
+      "Matahari"
+    ],
+    "correctIndex": 1,
+    "explanation": "Pasangan antonim."
+  },
+  {
+    "code": "ppu-x008",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Antonim kata \"ekspor\" adalah …",
+    "options": [
+      "Impor",
+      "Transaksi",
+      "Distribusi",
+      "Produksi",
+      "Konsumsi"
+    ],
+    "correctIndex": 0,
+    "explanation": "Ekspor: menjual barang ke luar negeri; impor: memasukkan barang dari luar negeri."
+  },
+  {
+    "code": "ppu-x009",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Sinonim kata \"eksplisit\" adalah …",
+    "options": [
+      "Tersirat",
+      "Terang-terangan",
+      "Samar",
+      "Rahasia",
+      "Tersembunyi"
+    ],
+    "correctIndex": 1,
+    "explanation": "Eksplisit berarti dinyatakan dengan jelas / terang-terangan."
+  },
+  {
+    "code": "ppu-x010",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Kata yang bermakna sama dengan \"konsisten\" adalah …",
+    "options": [
+      "Berubah-ubah",
+      "Taat asas",
+      "Ragu-ragu",
+      "Sementara",
+      "Acak"
+    ],
+    "correctIndex": 1,
+    "explanation": "Konsisten: tetap pada pendirian / taat asas."
+  },
+  {
+    "code": "pbm-x001",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Kalimat yang efektif adalah …",
+    "options": [
+      "Para hadirin dimohon untuk berdiri.",
+      "Hadirin dimohon berdiri.",
+      "Para hadirin-hadirin dimohon berdiri.",
+      "Hadirin-hadirin dimohon untuk berdiri.",
+      "Para hadirin sekalian dimohon berdiri."
+    ],
+    "correctIndex": 1,
+    "explanation": "\"Hadirin\" sudah bermakna jamak sehingga tidak perlu \"para\" atau pengulangan."
+  },
+  {
+    "code": "pbm-x002",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Penulisan kata baku yang tepat adalah …",
+    "options": [
+      "Aktifitas",
+      "Aktivitas",
+      "Aktivita",
+      "Aktipitas",
+      "Aktifites"
+    ],
+    "correctIndex": 1,
+    "explanation": "Bentuk baku: aktivitas."
+  },
+  {
+    "code": "pbm-x003",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Penulisan awalan \"di-\" dan kata depan \"di\" yang tepat terdapat pada kalimat …",
+    "options": [
+      "Buku itu di taruh di meja.",
+      "Buku itu ditaruh dimeja.",
+      "Buku itu ditaruh di meja.",
+      "Buku itu di taruh dimeja.",
+      "Buku itu ditaruh di-meja."
+    ],
+    "correctIndex": 2,
+    "explanation": "\"ditaruh\" (awalan, serangkai) dan \"di meja\" (kata depan, dipisah)."
+  },
+  {
+    "code": "pbm-x004",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Kalimat dengan tanda baca yang tepat adalah …",
+    "options": [
+      "Ibu membeli apel, jeruk, dan mangga.",
+      "Ibu membeli apel jeruk, dan mangga.",
+      "Ibu membeli, apel, jeruk dan mangga.",
+      "Ibu, membeli apel jeruk dan mangga.",
+      "Ibu membeli apel, jeruk dan, mangga."
+    ],
+    "correctIndex": 0,
+    "explanation": "Rincian dipisahkan koma, sebelum \"dan\" diberi koma pada penulisan baku."
+  },
+  {
+    "code": "pbm-x005",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Penulisan yang benar adalah …",
+    "options": [
+      "Ia pergi kepasar.",
+      "Ia pergi ke pasar.",
+      "Ia pergi ke-pasar.",
+      "Ia pergike pasar.",
+      "Ia pergi kepa sar."
+    ],
+    "correctIndex": 1,
+    "explanation": "Kata depan \"ke\" ditulis terpisah dari kata yang mengikutinya."
+  },
+  {
+    "code": "pbm-x006",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Penulisan huruf kapital yang tepat adalah …",
+    "options": [
+      "Dia berasal dari Jawa tengah.",
+      "Dia berasal dari jawa Tengah.",
+      "Dia berasal dari Jawa Tengah.",
+      "dia berasal dari Jawa Tengah.",
+      "Dia Berasal dari Jawa Tengah."
+    ],
+    "correctIndex": 2,
+    "explanation": "Nama provinsi ditulis dengan huruf kapital pada setiap unsurnya."
+  },
+  {
+    "code": "pbm-x007",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Kalimat yang mengandung pleonasme adalah …",
+    "options": [
+      "Para guru berkumpul di aula.",
+      "Mereka naik ke atas panggung.",
+      "Siswa mengerjakan soal ujian.",
+      "Ayah membaca koran.",
+      "Kami berangkat pagi."
+    ],
+    "correctIndex": 1,
+    "explanation": "\"Naik ke atas\" berlebihan karena \"naik\" sudah bermakna ke atas."
+  },
+  {
+    "code": "pbm-x008",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Bentuk kata yang tepat dari kata dasar \"ubah\" dengan awalan meN- adalah …",
+    "options": [
+      "Merubah",
+      "Mengubah",
+      "Menubah",
+      "Mengubahkan",
+      "Memubah"
+    ],
+    "correctIndex": 1,
+    "explanation": "Kata dasar berawalan vokal mendapat meng-: mengubah."
+  },
+  {
+    "code": "pbm-x009",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Kata penghubung yang tepat: \"Dia tidak masuk sekolah … sakit.\"",
+    "options": [
+      "sehingga",
+      "karena",
+      "tetapi",
+      "meskipun",
+      "agar"
+    ],
+    "correctIndex": 1,
+    "explanation": "Menyatakan sebab: karena."
+  },
+  {
+    "code": "pbm-x010",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Singkatan yang tepat untuk \"dan lain-lain\" adalah …",
+    "options": [
+      "dll.",
+      "dll",
+      "d.l.l.",
+      "dsl.",
+      "dlll."
+    ],
+    "correctIndex": 0,
+    "explanation": "Menurut PUEBI: dll."
+  },
+  {
+    "code": "lbi-x001",
+    "subtestId": "lbi",
+    "passage": "Banjir di perkotaan sering disebabkan oleh sampah yang menyumbat saluran air dan berkurangnya daerah resapan. Pembangunan yang masif mengubah lahan hijau menjadi beton sehingga air hujan tidak terserap tanah. Karena itu, pemerintah dan warga perlu bekerja sama menjaga kebersihan saluran serta memperbanyak ruang terbuka hijau.",
+    "text": "Gagasan utama bacaan tersebut adalah …",
+    "options": [
+      "Pembangunan harus dihentikan",
+      "Penyebab banjir perkotaan dan upaya mengatasinya",
+      "Sampah adalah masalah utama dunia",
+      "Pemerintah harus membangun lebih banyak gedung",
+      "Ruang terbuka hijau mahal"
+    ],
+    "correctIndex": 1,
+    "explanation": "Paragraf membahas penyebab banjir dan solusinya."
+  },
+  {
+    "code": "lbi-x002",
+    "subtestId": "lbi",
+    "passage": "Banjir di perkotaan sering disebabkan oleh sampah yang menyumbat saluran air dan berkurangnya daerah resapan. Pembangunan yang masif mengubah lahan hijau menjadi beton sehingga air hujan tidak terserap tanah. Karena itu, pemerintah dan warga perlu bekerja sama menjaga kebersihan saluran serta memperbanyak ruang terbuka hijau.",
+    "text": "Simpulan yang tepat dari bacaan adalah …",
+    "options": [
+      "Banjir tidak dapat dicegah",
+      "Banjir dapat dikurangi dengan menjaga saluran air dan memperbanyak ruang hijau",
+      "Hujan deras selalu menyebabkan banjir",
+      "Pembangunan beton mengurangi banjir",
+      "Warga tidak perlu terlibat"
+    ],
+    "correctIndex": 1,
+    "explanation": "Sesuai kalimat terakhir."
+  },
+  {
+    "code": "lbi-x003",
+    "subtestId": "lbi",
+    "passage": "Kebiasaan membaca 20 menit setiap hari terbukti meningkatkan kosakata dan kemampuan memahami teks. Anak yang rutin membaca cenderung lebih mudah menuliskan gagasannya. Namun, kebiasaan ini harus dibangun secara bertahap, misalnya dengan memilih bacaan yang sesuai minat.",
+    "text": "Kalimat yang sesuai dengan isi bacaan adalah …",
+    "options": [
+      "Membaca hanya bermanfaat bagi orang dewasa",
+      "Membaca rutin membantu menambah kosakata",
+      "Membaca harus dilakukan satu jam sehari",
+      "Bacaan harus selalu sulit",
+      "Menulis tidak berkaitan dengan membaca"
+    ],
+    "correctIndex": 1,
+    "explanation": "Disebutkan membaca meningkatkan kosakata."
+  },
+  {
+    "code": "lbi-x004",
+    "subtestId": "lbi",
+    "passage": "Kebiasaan membaca 20 menit setiap hari terbukti meningkatkan kosakata dan kemampuan memahami teks. Anak yang rutin membaca cenderung lebih mudah menuliskan gagasannya. Namun, kebiasaan ini harus dibangun secara bertahap, misalnya dengan memilih bacaan yang sesuai minat.",
+    "text": "Makna kata \"bertahap\" dalam bacaan adalah …",
+    "options": [
+      "Sekaligus",
+      "Sedikit demi sedikit",
+      "Dengan terpaksa",
+      "Secara acak",
+      "Tanpa rencana"
+    ],
+    "correctIndex": 1,
+    "explanation": "Bertahap: setingkat demi setingkat."
+  },
+  {
+    "code": "lbi-x005",
+    "subtestId": "lbi",
+    "passage": "Energi surya merupakan sumber energi terbarukan yang ramah lingkungan. Meski biaya pemasangan panel surya masih tinggi, biaya perawatannya rendah dan sinar matahari tersedia gratis. Dalam jangka panjang, penggunaan energi surya dapat menghemat pengeluaran listrik.",
+    "text": "Pernyataan yang sesuai dengan bacaan adalah …",
+    "options": [
+      "Biaya perawatan panel surya tinggi",
+      "Pemasangan panel surya murah",
+      "Biaya perawatan panel surya rendah",
+      "Energi surya tidak ramah lingkungan",
+      "Sinar matahari harus dibeli"
+    ],
+    "correctIndex": 2,
+    "explanation": "Disebutkan biaya perawatannya rendah."
+  },
+  {
+    "code": "lbi-x006",
+    "subtestId": "lbi",
+    "passage": "Energi surya merupakan sumber energi terbarukan yang ramah lingkungan. Meski biaya pemasangan panel surya masih tinggi, biaya perawatannya rendah dan sinar matahari tersedia gratis. Dalam jangka panjang, penggunaan energi surya dapat menghemat pengeluaran listrik.",
+    "text": "Pernyataan yang TIDAK sesuai dengan bacaan adalah …",
+    "options": [
+      "Energi surya dapat diperbarui",
+      "Penggunaan jangka panjang menghemat listrik",
+      "Biaya pemasangan awal masih tinggi",
+      "Sinar matahari tersedia gratis",
+      "Energi surya menimbulkan banyak polusi"
+    ],
+    "correctIndex": 4,
+    "explanation": "Bacaan menyebut energi surya ramah lingkungan."
+  },
+  {
+    "code": "lbi-x007",
+    "subtestId": "lbi",
+    "passage": "Gotong royong adalah tradisi masyarakat Indonesia untuk menyelesaikan pekerjaan bersama-sama. Dengan bergotong royong, pekerjaan berat terasa ringan dan hubungan antarwarga menjadi semakin erat. Tradisi ini perlu dilestarikan agar rasa kebersamaan tidak luntur oleh gaya hidup individualistis.",
+    "text": "Tujuan penulis menulis paragraf tersebut adalah …",
+    "options": [
+      "Menghibur pembaca",
+      "Mengajak melestarikan tradisi gotong royong",
+      "Mengkritik pemerintah",
+      "Menjelaskan cara membangun rumah",
+      "Menceritakan pengalaman pribadi"
+    ],
+    "correctIndex": 1,
+    "explanation": "Kalimat akhir berupa ajakan melestarikan."
+  },
+  {
+    "code": "lbi-x008",
+    "subtestId": "lbi",
+    "passage": "Gotong royong adalah tradisi masyarakat Indonesia untuk menyelesaikan pekerjaan bersama-sama. Dengan bergotong royong, pekerjaan berat terasa ringan dan hubungan antarwarga menjadi semakin erat. Tradisi ini perlu dilestarikan agar rasa kebersamaan tidak luntur oleh gaya hidup individualistis.",
+    "text": "Manfaat gotong royong menurut bacaan adalah …",
+    "options": [
+      "Menambah penghasilan",
+      "Mempererat hubungan antarwarga",
+      "Mengurangi jumlah penduduk",
+      "Mempercepat teknologi",
+      "Menghilangkan pekerjaan"
+    ],
+    "correctIndex": 1,
+    "explanation": "Disebutkan hubungan antarwarga semakin erat."
+  },
+  {
+    "code": "lbi-x009",
+    "subtestId": "lbi",
+    "passage": "Tidur yang cukup sangat penting bagi pelajar. Saat tidur, otak merapikan informasi yang dipelajari sepanjang hari sehingga ingatan lebih kuat. Kurang tidur membuat konsentrasi menurun dan emosi mudah terganggu. Oleh sebab itu, pelajar disarankan tidur sekitar tujuh sampai sembilan jam setiap malam.",
+    "text": "Ide pokok paragraf tersebut adalah …",
+    "options": [
+      "Pelajar harus belajar sepanjang malam",
+      "Pentingnya tidur yang cukup bagi pelajar",
+      "Cara mengatasi emosi",
+      "Otak tidak bekerja saat tidur",
+      "Jam belajar yang ideal"
+    ],
+    "correctIndex": 1,
+    "explanation": "Seluruh paragraf membahas pentingnya tidur cukup."
+  },
+  {
+    "code": "lbi-x010",
+    "subtestId": "lbi",
+    "passage": "Tidur yang cukup sangat penting bagi pelajar. Saat tidur, otak merapikan informasi yang dipelajari sepanjang hari sehingga ingatan lebih kuat. Kurang tidur membuat konsentrasi menurun dan emosi mudah terganggu. Oleh sebab itu, pelajar disarankan tidur sekitar tujuh sampai sembilan jam setiap malam.",
+    "text": "Akibat kurang tidur menurut bacaan adalah …",
+    "options": [
+      "Ingatan lebih kuat",
+      "Konsentrasi menurun",
+      "Nilai pasti naik",
+      "Otak lebih rapi",
+      "Emosi lebih stabil"
+    ],
+    "correctIndex": 1,
+    "explanation": "Disebutkan konsentrasi menurun."
+  },
+  {
+    "code": "lbe-x001",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "She ___ to school every day.",
+    "options": [
+      "go",
+      "goes",
+      "going",
+      "gone",
+      "went"
+    ],
+    "correctIndex": 1,
+    "explanation": "Subjek tunggal orang ketiga memakai verba + s: goes."
+  },
+  {
+    "code": "lbe-x002",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "If I ___ rich, I would travel the world.",
+    "options": [
+      "am",
+      "was",
+      "were",
+      "be",
+      "being"
+    ],
+    "correctIndex": 2,
+    "explanation": "Pengandaian (second conditional) memakai \"were\"."
+  },
+  {
+    "code": "lbe-x003",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "The word \"rapid\" is closest in meaning to …",
+    "options": [
+      "slow",
+      "fast",
+      "quiet",
+      "heavy",
+      "weak"
+    ],
+    "correctIndex": 1,
+    "explanation": "Rapid = fast."
+  },
+  {
+    "code": "lbe-x004",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "The opposite of \"ancient\" is …",
+    "options": [
+      "old",
+      "historic",
+      "modern",
+      "antique",
+      "classic"
+    ],
+    "correctIndex": 2,
+    "explanation": "Ancient (kuno) >< modern."
+  },
+  {
+    "code": "lbe-x005",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "They have lived here ___ 2010.",
+    "options": [
+      "for",
+      "since",
+      "during",
+      "from",
+      "at"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"Since\" dipakai dengan titik waktu tertentu."
+  },
+  {
+    "code": "lbe-x006",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "The book ___ by millions of people.",
+    "options": [
+      "reads",
+      "is read",
+      "reading",
+      "has reading",
+      "read"
+    ],
+    "correctIndex": 1,
+    "explanation": "Kalimat pasif: is + past participle."
+  },
+  {
+    "code": "lbe-x007",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "\"Tom wakes up at 5 a.m. every day to run before school. He believes exercise keeps him healthy and focused.\" Why does Tom run every morning?",
+    "options": [
+      "To avoid school",
+      "To stay healthy and focused",
+      "To meet his friends",
+      "To win a race",
+      "To lose weight quickly"
+    ],
+    "correctIndex": 1,
+    "explanation": "Teks menyebut olahraga membuatnya sehat dan fokus."
+  },
+  {
+    "code": "lbe-x008",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "Neither the teacher nor the students ___ present.",
+    "options": [
+      "was",
+      "were",
+      "is",
+      "has been",
+      "being"
+    ],
+    "correctIndex": 1,
+    "explanation": "Dengan neither…nor, verba mengikuti subjek terdekat (students): were."
+  },
+  {
+    "code": "lbe-x009",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "The meeting was postponed because of the storm. \"Postponed\" means …",
+    "options": [
+      "cancelled forever",
+      "delayed",
+      "started early",
+      "recorded",
+      "announced"
+    ],
+    "correctIndex": 1,
+    "explanation": "Postponed = ditunda."
+  },
+  {
+    "code": "lbe-x010",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "He is very good ___ mathematics.",
+    "options": [
+      "in",
+      "on",
+      "at",
+      "for",
+      "with"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"Good at\" + bidang."
+  }
+]

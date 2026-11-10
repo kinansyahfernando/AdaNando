@@ -35,7 +35,7 @@ class _RoomQuizPageState extends State<RoomQuizPage> {
     _provider = context.read<RoomProvider>();
     final room = _provider.room;
     _code = room?.code ?? '';
-    _subtestId = room?.subtestId ?? utbkSubtestId;
+    _subtestId = room?.subtestId ?? mixSubtestId;
     _load();
   }
 

@@ -240,6 +240,43 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     assert.equal(r.json.attempt.status, 'finished'); assert.equal(r.json.attempt.endReason, 'timeout');
     assert.equal(r.json.result.sections[0].correct, 4); assert.equal(r.json.result.sections[1].correct, 0); ok('waktu habis: subtes terjawab dinilai otomatis, subtes berikutnya kosong');
 
+    console.log('TRY OUT MANDIRI: ACAK PER PERANGKAT & NOL TOLERANSI');
+    const [[{ id: tryId }]] = await pool.query("SELECT id FROM exams WHERE kind = 'tryout'");
+    r = await call('GET', '/api/v1/exams', { token: tokB });
+    const tryItem = r.json.items.find((e) => e.id === tryId);
+    assert.ok(tryItem && tryItem.totalQuestions > 0 && tryItem.totalQuestions <= 160); ok('daftar ujian menampilkan jumlah soal yang sebenarnya (' + tryItem.totalQuestions + ')');
+    const sA = await call('POST', `/api/v1/exams/${tryId}/start`, { token: tokB, body: {} });
+    const sB = await call('POST', `/api/v1/exams/${tryId}/start`, { token: tokS, body: {} });
+    assert.equal(sA.status, 200); assert.equal(sB.status, 200);
+    assert.deepEqual(sA.json.exam.sections.map((x) => x.id), sB.json.exam.sections.map((x) => x.id)); ok('urutan subtes sama untuk semua perangkat');
+    const qa = (await call('GET', `/api/v1/attempts/${sA.json.attempt.id}/section`, { token: tokB })).json;
+    const qb = (await call('GET', `/api/v1/attempts/${sB.json.attempt.id}/section`, { token: tokS })).json;
+    assert.equal(qa.subtest.id, 'pu'); assert.equal(qb.subtest.id, 'pu');
+    const ta = qa.questions.map((x) => x.text); const tb = qb.questions.map((x) => x.text);
+    assert.equal(new Set(ta).size, ta.length); ok('tidak ada soal berulang dalam satu bagian');
+    assert.notDeepEqual(ta, tb); ok('soal / urutan soal berbeda antar perangkat');
+    const common = ta.filter((t) => tb.includes(t));
+    const optDiff = common.some((t) => JSON.stringify(qa.questions[ta.indexOf(t)].options) !== JSON.stringify(qb.questions[tb.indexOf(t)].options));
+    assert.ok(common.length === 0 || optDiff); ok('urutan pilihan jawaban A-E berbeda antar perangkat (' + common.length + ' soal sama diperiksa)');
+    assert.equal(sA.json.exam.sections[0].questions, qa.questions.length); ok('jumlah soal di status = jumlah soal yang diterima');
+    r = await call('POST', `/api/v1/attempts/${sA.json.attempt.id}/violation`, { token: tokB, body: { type: 'tab_hidden', sectionIndex: 0, answers: {} } });
+    assert.equal(r.json.ended, true); assert.equal(r.json.attempt.endReason, 'violation'); ok('Try Out: SATU pelanggaran langsung mengakhiri ujian (nol toleransi)');
+    r = await call('POST', `/api/v1/attempts/${sB.json.attempt.id}/finish`, { token: tokS, body: { sectionIndex: 0, answers: {} } });
+    assert.equal(r.json.attempt.status, 'finished'); ok('peserta lain keluar normal');
+
+    console.log('PELANGGARAN TERTUNDA (HP offline) TIDAK MENGHAPUS JAWABAN');
+    r = await call('POST', '/api/v1/admin/exams', { token: admin.token, body: { title: 'Offline ' + stamp, useToken: false, maxAttempts: 0, maxViolations: 5, sections: [{ subtestId: 'pu', minutes: 5, questionIds: ids }] } });
+    const exOff = r.json.id; await call('POST', `/api/v1/admin/exams/${exOff}/status`, { token: admin.token, body: { status: 'published' } });
+    r = await call('POST', `/api/v1/exams/${exOff}/start`, { token: tokS, body: {} }); const attOff = r.json.attempt.id;
+    const offSec = (await call('GET', `/api/v1/attempts/${attOff}/section`, { token: tokS })).json;
+    await call('PUT', `/api/v1/attempts/${attOff}/answers`, { token: tokS, body: { sectionIndex: 0, answers: { 0: 1, 2: 0 } } });
+    r = await call('POST', `/api/v1/attempts/${attOff}/violation`, { token: tokS, body: { type: 'tab_hidden', sectionIndex: -1, answers: {} } });
+    assert.equal(r.status, 200); assert.equal(r.json.attempt.violations, 1);
+    r = await call('GET', `/api/v1/attempts/${attOff}/section`, { token: tokS });
+    assert.deepEqual(r.json.answers, { 0: 1, 2: 0 }); assert.equal(offSec.questions.length, r.json.questions.length);
+    ok('laporan pelanggaran yang tertunda dihitung, tetapi jawaban tersimpan tidak tertimpa');
+    await call('POST', `/api/v1/attempts/${attOff}/finish`, { token: tokS, body: { sectionIndex: 0, answers: {} } });
+
     console.log('LATIHAN & ROOM');
     r = await call('GET', '/api/v1/practice/questions?subtestId=pu&count=50', { token: tokB });
     assert.ok(r.json.items.length > 0); assert.ok(!/correct|explanation/i.test(JSON.stringify(r.json.items))); ok('soal latihan tanpa kunci');
@@ -271,6 +308,183 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     assert.ok(r.json.players.every((p) => p.score <= rq.length * 4)); ok('skor room dihitung server');
     r = await call('GET', `/api/v1/rooms/${code}/review`, { token: tokB });
     assert.equal(r.status, 200); ok('pembahasan room terbuka setelah selesai');
+
+    r = await call('GET', '/api/v1/admin/potensi?q=Budi', { token: guru.token });
+    assert.ok(r.json.items.length >= 1 && r.json.items[0].sessions >= 1); ok('potensi: ringkasan siswa untuk guru');
+    r = await call('GET', `/api/v1/admin/potensi/${r.json.items[0].userId}`, { token: guru.token });
+    assert.ok(r.json.subtests.length >= 1 && r.json.recent.length >= 1); ok('potensi: detail per subtes + riwayat');
+    r = await call('GET', '/api/v1/admin/potensi', { token: tokB });
+    assert.equal(r.status, 403); ok('siswa tidak bisa membuka data potensi siswa lain');
+
+    console.log('INPUT SOAL DENGAN GAMBAR (multipart) & IMPOR EXCEL + ZIP');
+    const AdmZip = require('adm-zip');
+    const ExcelJS = require('exceljs');
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+    const mp = async (method, path, token, data, files = {}) => {
+      const fd = new FormData();
+      fd.append('data', JSON.stringify(data));
+      for (const [k, v] of Object.entries(files)) fd.append(k, new Blob([v.buf]), v.name);
+      const res = await fetch(base + path, { method, headers: { Authorization: 'Bearer ' + token }, body: fd });
+      let json = null; try { json = await res.json(); } catch (_) { /* kosong */ }
+      return { status: res.status, json };
+    };
+    const base0 = { subtestId: 'pu', text: 'Perhatikan gambar berikut. Mana yang kubus?', options: ['Opsi A', 'Opsi B', '', 'Opsi D'], correctIndex: 2, usage: 'ujian', explanation: 'Kubus punya 6 sisi sama.' };
+    r = await mp('POST', '/api/v1/admin/questions/multipart', guru.token, base0, { questionImage: { buf: PNG, name: 'soal.png' }, optionImage0: { buf: PNG, name: 'a.png' }, optionImage2: { buf: PNG, name: 'c.png' } });
+    assert.equal(r.status, 201, JSON.stringify(r.json)); const imgQ = r.json;
+    assert.ok(/^\/uploads\/questions\/\d{4}\/\d{2}\/[0-9a-f]{24}\.png$/.test(imgQ.imageUrl)); ok('soal + gambar tersimpan di /uploads (nama acak)');
+    assert.ok(imgQ.optionImages[0] && !imgQ.optionImages[1] && imgQ.optionImages[2] && !imgQ.optionImages[3]); ok('gambar pilihan A dan C terpasang di indeks yang benar');
+    const fileRes = await fetch(base + imgQ.imageUrl);
+    assert.equal(fileRes.status, 200); assert.equal(fileRes.headers.get('content-type'), 'image/png'); assert.equal(fileRes.headers.get('x-content-type-options'), 'nosniff'); ok('gambar disajikan sebagai URL statis (image/png)');
+    r = await call('GET', '/api/v1/admin/questions/' + imgQ.id, { token: guru.token });
+    assert.equal(r.json.imageUrl, imgQ.imageUrl); assert.equal(r.json.options[2], ''); ok('soal terbaca kembali lengkap dengan URL gambar (pilihan khusus-gambar bernilai kosong)');
+
+    r = await mp('POST', '/api/v1/admin/questions/multipart', guru.token, base0, { questionImage: { buf: Buffer.from('<?php echo 1; ?> bukan gambar sama sekali'), name: 'kuis.png' } });
+    assert.equal(r.status, 400); ok('berkas palsu bernama .png ditolak (cek isi file, bukan nama)');
+    r = await mp('POST', '/api/v1/admin/questions/multipart', guru.token, base0, { questionImage: { buf: Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024 + 10)]), name: 'besar.png' } });
+    assert.equal(r.status, 413); ok('gambar lebih dari 3 MB ditolak');
+    r = await mp('POST', '/api/v1/admin/questions/multipart', guru.token, { ...base0, options: ['x', ''], correctIndex: 0 }, {});
+    assert.equal(r.status, 400); ok('pilihan tanpa teks DAN tanpa gambar ditolak');
+    r = await mp('POST', '/api/v1/admin/questions/multipart', tokB, base0, {});
+    assert.equal(r.status, 403); ok('siswa tidak bisa mengunggah soal');
+
+    // ubah: ganti gambar soal, hapus gambar A -> file lama terhapus dari disk
+    const oldQ = imgQ.imageUrl; const oldA = imgQ.optionImages[0];
+    r = await mp('PUT', `/api/v1/admin/questions/${imgQ.id}/multipart`, guru.token, { ...base0, removeOptionImages: [0] }, { questionImage: { buf: PNG, name: 'baru.png' } });
+    assert.equal(r.status, 200); assert.notEqual(r.json.imageUrl, oldQ); assert.equal(r.json.optionImages[0], null); assert.ok(r.json.optionImages[2]);
+    assert.equal((await fetch(base + oldQ)).status, 404); assert.equal((await fetch(base + oldA)).status, 404); ok('ubah soal: gambar diganti/dihapus, file lama ikut terhapus; gambar C dipertahankan');
+
+    // siswa menerima gambar sesuai urutan acak
+    const [imgOpts] = [r.json.optionImages];
+    r = await call('POST', '/api/v1/admin/exams', { token: admin.token, body: { title: 'Gambar ' + stamp, useToken: false, maxAttempts: 0, sections: [{ subtestId: 'pu', minutes: 5, questionIds: [imgQ.id] }] } });
+    const exImg = r.json.id; await call('POST', `/api/v1/admin/exams/${exImg}/status`, { token: admin.token, body: { status: 'published' } });
+    r = await call('POST', `/api/v1/exams/${exImg}/start`, { token: tokB, body: {} });
+    const secImg = (await call('GET', `/api/v1/attempts/${r.json.attempt.id}/section`, { token: tokB })).json.questions[0];
+    assert.ok(secImg.imageUrl); assert.equal(secImg.options.length, secImg.optionImages.length);
+    const ci = secImg.options.indexOf(''); assert.equal(secImg.optionImages[ci], imgOpts[2]); assert.ok(!/correct/i.test(JSON.stringify(secImg))); ok('siswa menerima gambar yang mengikuti acakan pilihan (gambar C tetap menempel pada pilihan C)');
+    await call('POST', `/api/v1/attempts/${r.json.attempt.id}/finish`, { token: tokB, body: { sectionIndex: 0, answers: {} } });
+
+    // impor Excel + ZIP
+    const wbX = new ExcelJS.Workbook(); const wsX = wbX.addWorksheet('Soal');
+    wsX.addRow(['mapel', 'soal', 'gambar_soal', 'a', 'gambar_a', 'b', 'gambar_b', 'c', 'kunci', 'pembahasan', 'pemakaian']);
+    wsX.addRow(['pu', 'Impor satu ' + stamp, 'fig1.png', 'Satu', '', 'Dua', '', 'Tiga', 'B', 'penjelasan', 'ujian']);
+    wsX.addRow(['pu', 'Impor dua (gambar bersama) ' + stamp, 'FIG1.PNG', '', 'opt.png', '', 'fig1.png', '', 'A', '', 'ujian']);
+    wsX.addRow(['pu', 'Impor tiga gambar hilang ' + stamp, 'tidak-ada.png', 'x', '', 'y', '', '', 'A', '', 'ujian']);
+    wsX.addRow(['pu', 'Impor empat gambar palsu ' + stamp, 'palsu.png', 'x', '', 'y', '', '', 'A', '', 'ujian']);
+    wsX.addRow(['zzz', 'Mapel tak ada', '', 'x', '', 'y', '', '', 'A', '', 'ujian']);
+    const xbuf = Buffer.from(await wbX.xlsx.writeBuffer());
+    const zip = new AdmZip(); zip.addFile('fig1.png', PNG); zip.addFile('folder/opt.png', PNG); zip.addFile('palsu.png', Buffer.from('ini teks biasa, bukan gambar')); zip.addFile('../../evil.png', PNG);
+    const fdI = new FormData(); fdI.append('excel', new Blob([xbuf]), 'soal.xlsx'); fdI.append('images', new Blob([zip.toBuffer()]), 'gambar.zip');
+    const imp2 = await (await fetch(base + '/api/v1/admin/questions/import-excel', { method: 'POST', headers: { Authorization: 'Bearer ' + guru.token }, body: fdI })).json();
+    assert.equal(imp2.created, 2, JSON.stringify(imp2)); assert.equal(imp2.errors.length, 3); assert.ok(imp2.errors.some((e) => /tidak ada di dalam ZIP/.test(e.message))); assert.ok(imp2.errors.some((e) => /bukan gambar/.test(e.message))); ok('impor Excel+ZIP: 2 soal masuk, 3 baris gagal dengan alasan jelas');
+    assert.equal(imp2.images, 2); ok('gambar yang dipakai berulang (fig1.png / FIG1.PNG) hanya disimpan satu kali');
+    r = await call('GET', `/api/v1/admin/questions?q=${encodeURIComponent('Impor dua (gambar bersama) ' + stamp)}`, { token: guru.token });
+    assert.ok(r.json.items[0].imageUrl && r.json.items[0].optionImages[0] && r.json.items[0].optionImages[1] && !r.json.items[0].optionImages[2]); ok('gambar dipetakan ke soal/pilihan yang benar dari nama file di Excel');
+    const files = require('fs').readdirSync(require('path').join(__dirname, '..', 'public', 'uploads', 'questions'), { recursive: true }).filter((f) => /evil/.test(String(f)));
+    assert.equal(files.length, 0); ok('nama file berbahaya di ZIP (../../evil.png) tidak pernah menjadi path di disk');
+    r = await fetch(base + '/api/v1/admin/questions/template.xlsx', { headers: { Authorization: 'Bearer ' + guru.token } });
+    const tbuf = Buffer.from(await r.arrayBuffer()); assert.equal(tbuf.slice(0, 2).toString('latin1'), 'PK'); ok('templat Excel dapat diunduh');
+
+    console.log('PERAN PENGAWAS, KEPEMILIKAN, SOAL GANDA, PRATINJAU, REKAP, PENGUMUMAN');
+    const mkUser = async (name, email, role) => {
+      await pool.query("INSERT INTO users (name,email,password,role,created_ms) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE password=VALUES(password),role=VALUES(role),must_change_password=0,is_active=1,locked_until=NULL,failed_logins=0",
+        [name, email, await bcrypt.hash('Staf12345', 10), role, Date.now()]);
+      return (await login(email, 'Staf12345')).json;
+    };
+    const guru2 = await mkUser('Guru Dua', 'guru2@x.id', 'guru');
+    const pengawas = await mkUser('Pengawas Satu', 'pengawas@x.id', 'pengawas');
+    assert.equal(pengawas.user.role, 'pengawas'); ok('akun pengawas dibuat & bisa login');
+    r = await call('GET', '/api/v1/admin/exams', { token: pengawas.token }); assert.equal(r.status, 200); ok('pengawas boleh melihat daftar ujian');
+    r = await call('GET', `/api/v1/admin/exams/${examId}/monitor`, { token: pengawas.token }); assert.equal(r.status, 200); ok('pengawas boleh memantau');
+    r = await call('GET', `/api/v1/admin/exams/${tryId}/monitor`, { token: pengawas.token });
+    assert.ok(r.json.items.some((i) => i.lastViolation && i.lastViolation.type === 'tab_hidden')); ok('pantau menampilkan pelanggaran terakhir tiap peserta');
+    for (const [path, m] of [['/api/v1/admin/questions', 'GET'], [`/api/v1/admin/exams/${examId}/results`, 'GET'], ['/api/v1/admin/users', 'GET'], [`/api/v1/admin/exams/${examId}/status`, 'POST'], ['/api/v1/admin/potensi', 'GET'], ['/api/v1/admin/exports', 'GET']]) {
+      r = await call(m, path, { token: pengawas.token, body: m === 'POST' ? { status: 'draft' } : undefined });
+      assert.equal(r.status, 403, `${m} ${path} -> ${r.status}`);
+    }
+    ok('pengawas DITOLAK untuk soal, hasil, pengguna, ubah status, potensi, arsip');
+    r = await call('GET', '/api/v1/admin/dashboard', { token: pengawas.token }); assert.equal(r.status, 200); assert.ok(Array.isArray(r.json.checklist) && r.json.checklist.length === 6); ok('beranda memuat daftar langkah awal (checklist)');
+
+    // kepemilikan
+    r = await call('POST', '/api/v1/admin/questions', { token: guru.token, body: { subtestId: 'pu', text: 'Milik guru satu ' + stamp, options: ['a', 'b'], correctIndex: 0, usage: 'ujian' } });
+    assert.equal(r.status, 201); const ownQ = r.json.id;
+    r = await call('PUT', '/api/v1/admin/questions/' + ownQ, { token: guru2.token, body: { subtestId: 'pu', text: 'dibajak', options: ['a', 'b'], correctIndex: 0 } });
+    assert.equal(r.status, 403); ok('guru lain tidak bisa mengubah soal milik guru lain');
+    r = await call('DELETE', '/api/v1/admin/questions/' + ownQ, { token: guru2.token }); assert.equal(r.status, 403); ok('guru lain tidak bisa menghapusnya');
+    r = await call('PUT', '/api/v1/admin/questions/' + ownQ, { token: admin.token, body: { subtestId: 'pu', text: 'Milik guru satu ' + stamp, options: ['a', 'b'], correctIndex: 1 } });
+    assert.equal(r.status, 200); ok('admin boleh mengubah soal siapa saja');
+    r = await call('PUT', '/api/v1/admin/exams/' + exImg, { token: guru2.token, body: { title: 'bajak', sections: [{ subtestId: 'pu', minutes: 5, questions: 1 }] } });
+    assert.equal(r.status, 403); ok('guru lain tidak bisa mengubah ujian milik guru lain');
+
+    // soal ganda
+    r = await call('POST', '/api/v1/admin/questions', { token: guru.token, body: { subtestId: 'pu', text: 'Milik guru satu ' + stamp, options: ['a', 'b'], correctIndex: 0 } });
+    assert.equal(r.status, 409); assert.equal(r.json.code, 'DUPLICATE'); ok('soal ganda terdeteksi (409 DUPLICATE)');
+    r = await call('POST', '/api/v1/admin/questions', { token: guru.token, body: { subtestId: 'pu', text: 'Milik guru satu ' + stamp, options: ['a', 'b'], correctIndex: 0, allowDuplicate: true } });
+    assert.equal(r.status, 201); ok('soal ganda tetap bisa disimpan bila disetujui');
+
+    // pratinjau & rekap
+    r = await call('GET', `/api/v1/admin/exams/${examId}/preview`, { token: guru.token });
+    assert.ok(r.json.sections[0].questions.length === 4 && typeof r.json.sections[0].questions[0].correctIndex === 'number'); ok('pratinjau naskah ujian menampilkan soal + kunci untuk guru');
+    r = await call('GET', `/api/v1/admin/exams/${examId}/class-summary`, { token: guru.token });
+    assert.ok(r.json.items.length >= 1 && r.json.items[0].className); ok('rekap hasil per kelas');
+
+    // impor siswa dari Excel
+    {
+      const wbS = new ExcelJS.Workbook(); const wsS = wbS.addWorksheet('Siswa');
+      wsS.addRow(['nama', 'nis', 'kelas', 'email']); wsS.addRow(['Excel Satu', 'X' + stamp + '1', 'TES-' + stamp, '']); wsS.addRow(['Excel Dua', 'X' + stamp + '2', 'KELAS-EXCEL-' + stamp, '']); wsS.addRow(['', '', '', '']);
+      const fdS = new FormData(); fdS.append('excel', new Blob([Buffer.from(await wbS.xlsx.writeBuffer())]), 'siswa.xlsx');
+      const rs = await (await fetch(base + '/api/v1/admin/users/import-excel', { method: 'POST', headers: { Authorization: 'Bearer ' + admin.token }, body: fdS })).json();
+      assert.equal(rs.created.length, 2); assert.ok(rs.created[0].password.length >= 8); ok('impor siswa dari Excel: akun + password sementara dibuat');
+    }
+
+    // pengumuman
+    r = await call('POST', '/api/v1/admin/announcements', { token: guru.token, body: { title: 'Libur ' + stamp, body: 'Ujian geser ke Senin.' } });
+    assert.equal(r.status, 201);
+    r = await call('GET', '/api/v1/announcements', { token: tokB }); assert.ok(r.json.items.some((a) => a.title === 'Libur ' + stamp)); ok('pengumuman guru tampil untuk siswa');
+    r = await call('POST', '/api/v1/admin/announcements', { token: tokB, body: { title: 'x', body: 'y' } }); assert.equal(r.status, 403); ok('siswa tidak bisa membuat pengumuman');
+
+    console.log('ARSIP EXCEL KHUSUS ADMIN');
+    r = await call('POST', '/api/v1/admin/exports', { token: guru.token, body: { kind: 'bank' } }); assert.equal(r.status, 403);
+    r = await call('GET', '/api/v1/admin/exports', { token: guru.token }); assert.equal(r.status, 403); ok('guru DITOLAK membuat / melihat arsip Excel');
+    r = await call('POST', '/api/v1/admin/exports', { token: admin.token, body: { kind: 'bank' } });
+    assert.equal(r.status, 201); const exBank = r.json; assert.ok(exBank.questions > 100); ok('admin membuat arsip bank soal + kunci (' + exBank.questions + ' soal)');
+    const dl = await fetch(base + `/api/v1/admin/exports/${exBank.id}/download`, { headers: { Authorization: 'Bearer ' + admin.token } });
+    assert.equal(dl.status, 200); const xb = Buffer.from(await dl.arrayBuffer()); assert.equal(xb.slice(0, 2).toString('latin1'), 'PK');
+    const wbD = new ExcelJS.Workbook(); await wbD.xlsx.load(xb);
+    assert.ok(wbD.getWorksheet('Bank Soal') && wbD.getWorksheet('Kunci Jawaban') && wbD.getWorksheet('Ringkasan')); ok('berkas Excel berisi lembar Bank Soal, Kunci Jawaban, Ringkasan');
+    const wsB = wbD.getWorksheet('Bank Soal'); const keyCol = [...Array(wsB.columnCount)].map((_, i) => wsB.getRow(1).getCell(i + 1).text).indexOf('KUNCI') + 1;
+    assert.ok(/^[A-F]$/.test(wsB.getRow(2).getCell(keyCol).text)); ok('kolom KUNCI terisi huruf jawaban benar');
+    for (const [who, tk] of [['guru', guru.token], ['siswa', tokB], ['pengawas', pengawas.token]]) {
+      const x = await fetch(base + `/api/v1/admin/exports/${exBank.id}/download`, { headers: { Authorization: 'Bearer ' + tk } });
+      assert.equal(x.status, 403, who);
+    }
+    assert.equal((await fetch(base + `/api/v1/admin/exports/${exBank.id}/download`)).status, 401); ok('unduh arsip DITOLAK untuk guru, siswa, pengawas, dan tanpa login');
+    const [[efile]] = await pool.query('SELECT file_id FROM export_files WHERE id = ?', [exBank.id]);
+    for (const u of [`/uploads/${efile.file_id}.xlsx`, `/exports/${efile.file_id}.xlsx`, `/storage/exports/${efile.file_id}.xlsx`, `/admin/${efile.file_id}.xlsx`]) assert.notEqual((await fetch(base + u)).status, 200);
+    ok('berkas arsip tidak bisa diakses langsung lewat URL statis mana pun');
+    const [[aud]] = await pool.query("SELECT COUNT(*) n FROM audit_logs WHERE action IN ('export_create','export_download')"); assert.ok(aud.n >= 2); ok('pembuatan & unduhan arsip tercatat di Log Aktivitas');
+    r = await call('POST', '/api/v1/admin/exports', { token: admin.token, body: { kind: 'exam', examId } }); assert.equal(r.status, 201);
+    const dl2 = await fetch(base + `/api/v1/admin/exports/${r.json.id}/download`, { headers: { Authorization: 'Bearer ' + admin.token } });
+    const wbE = new ExcelJS.Workbook(); await wbE.xlsx.load(Buffer.from(await dl2.arrayBuffer()));
+    assert.ok(wbE.getWorksheet('Hasil Siswa') && wbE.getWorksheet('Kunci Jawaban')); ok('arsip per ujian memuat naskah, kunci, dan hasil siswa');
+    r = await call('DELETE', `/api/v1/admin/exports/${exBank.id}`, { token: admin.token }); assert.equal(r.status, 200);
+    assert.ok(!require('fs').existsSync(require('path').join(__dirname, '..', 'storage', 'exports', efile.file_id + '.xlsx'))); ok('hapus arsip menghapus berkas dari disk');
+
+    console.log('LOGOUT MENCABUT SEMUA SESI');
+    const lg1 = await mkUser('Logout Uji', 'logout@x.id', 'guru');
+    const lg2 = (await login('logout@x.id', 'Staf12345')).json; // "perangkat" kedua (mis. panel web)
+    r = await call('GET', '/api/v1/auth/me', { token: lg1.token }); assert.equal(r.status, 200);
+    r = await call('POST', '/api/v1/auth/logout', { token: lg1.token }); assert.equal(r.status, 200);
+    for (const [n, t] of [['aplikasi', lg1.token], ['panel', lg2.token]]) {
+      r = await call('GET', '/api/v1/auth/me', { token: t }); assert.equal(r.status, 401, n); assert.equal(r.json.code, 'LOGGED_OUT');
+    }
+    ok('logout mencabut token di semua perangkat (aplikasi DAN panel sekaligus)');
+    const lg3 = (await login('logout@x.id', 'Staf12345')).json;
+    r = await call('GET', '/api/v1/auth/me', { token: lg3.token }); assert.equal(r.status, 200); ok('login sesudah logout langsung berfungsi (tanpa jeda)');
+    const lg4 = (await login('logout@x.id', 'Staf12345')).json;
+    r = await call('POST', '/api/v1/auth/change-password', { token: lg4.token, body: { oldPassword: 'Staf12345', newPassword: 'Baru12345a' } });
+    assert.equal(r.status, 200); const lg5 = r.json.token;
+    r = await call('GET', '/api/v1/auth/me', { token: lg3.token }); assert.equal(r.status, 401);
+    r = await call('GET', '/api/v1/auth/me', { token: lg5 }); assert.equal(r.status, 200); ok('ganti password mencabut sesi lain, token baru tetap berlaku');
 
     console.log('KEAMANAN UMUM');
     r = await call('GET', '/api/v1/admin/users', { token: tokB });

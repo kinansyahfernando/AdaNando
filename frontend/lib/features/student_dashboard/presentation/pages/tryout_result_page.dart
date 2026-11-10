@@ -8,6 +8,8 @@ import '../../data/models/session_result.dart';
 import '../../data/tryout_session.dart';
 import '../widgets/answer_review_list.dart';
 import '../widgets/section_card.dart';
+import '../widgets/animated_number.dart';
+import '../widgets/confetti_burst.dart';
 
 /// Hasil Try Out: ringkasan total dan rincian tiap subtes.
 class TryoutResultPage extends StatefulWidget {
@@ -33,6 +35,7 @@ class _TryoutResultPageState extends State<TryoutResultPage> {
   void initState() {
     super.initState();
     SecureScreen.disable(); // ujian selesai, screenshot boleh lagi
+    SecureScreen.unpinApp(); // lepas kunci aplikasi (Android)
     ExamGuard.exitFullscreen();
     _load();
   }
@@ -84,7 +87,7 @@ class _TryoutResultPageState extends State<TryoutResultPage> {
       case 'violation':
         return (
           text:
-              'Ujian dihentikan otomatis karena pelanggaran melewati batas (meninggalkan aplikasi / pindah tab / keluar layar penuh). Jawaban yang sudah tersimpan tetap dinilai.',
+              'Ujian dihentikan otomatis karena kamu meninggalkan layar ujian (pindah tab / aplikasi atau keluar layar penuh). Jawaban yang sudah tersimpan tetap dinilai.',
           color: AppColors.danger,
           icon: Icons.warning_amber_rounded,
         );
@@ -343,7 +346,7 @@ class _TotalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final percent = (accuracy * 100).round();
 
-    return SectionCard(
+    final card = SectionCard(
       radius: 20,
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -366,18 +369,14 @@ class _TotalCard extends StatelessWidget {
                 SizedBox(
                   width: 140,
                   height: 140,
-                  child: CircularProgressIndicator(
-                    value: accuracy,
-                    strokeWidth: 10,
-                    backgroundColor: AppColors.border,
-                    color: AppColors.penalaran,
-                  ),
+                  child: AnimatedRing(value: accuracy, color: AppColors.penalaran),
                 ),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      '$percent%',
+                    AnimatedNumber(
+                      value: percent,
+                      suffix: '%',
                       style: const TextStyle(
                         fontSize: 34,
                         fontWeight: FontWeight.w800,
@@ -433,6 +432,12 @@ class _TotalCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+    return Stack(
+      children: [
+        card,
+        if (accuracy >= 0.7) const Positioned.fill(child: ConfettiBurst()),
+      ],
     );
   }
 }

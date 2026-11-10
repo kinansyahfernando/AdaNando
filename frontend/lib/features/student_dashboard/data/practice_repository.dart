@@ -17,46 +17,6 @@ class CheckResult {
   final String explanation;
 }
 
-/// True bila kegagalan karena aplikasi tidak bisa menjangkau server sama sekali
-/// (server mati, alamat API salah, jaringan putus, timeout).
-bool isConnectionError(Object error) {
-  if (error is! DioException) return false;
-  switch (error.type) {
-    case DioExceptionType.connectionError:
-    case DioExceptionType.connectionTimeout:
-    case DioExceptionType.sendTimeout:
-    case DioExceptionType.receiveTimeout:
-      return true;
-    default:
-      return false;
-  }
-}
-
-/// Ubah error teknis menjadi pesan yang menjelaskan PENYEBAB sebenarnya,
-/// bukan hanya "gagal" — supaya mudah ditelusuri.
-String friendlyError(Object error, {String fallback = 'Gagal memuat soal. Coba lagi.'}) {
-  if (error is ApiException) return error.message;
-  if (isConnectionError(error)) {
-    return 'Tidak bisa terhubung ke server (${DioClient.baseUrl}). '
-        'Pastikan backend sudah menyala, lalu coba lagi.';
-  }
-  if (error is DioException) {
-    final data = error.response?.data;
-    final code = error.response?.statusCode;
-    final serverMessage = (data is Map && data['message'] != null)
-        ? data['message'].toString()
-        : null;
-    if (serverMessage != null) {
-      return code == null ? serverMessage : '$serverMessage (kode $code)';
-    }
-    if (code != null) return 'Server bermasalah (kode $code). Periksa terminal backend.';
-  }
-  if (error is TypeError || error is FormatException) {
-    return 'Data soal dari server tidak sesuai format yang diharapkan.';
-  }
-  return fallback;
-}
-
 /// Sumber soal latihan: server. Soal dikirim TANPA kunci; kunci + pembahasan
 /// baru diberikan saat siswa menekan "Periksa".
 abstract class PracticeRepository {

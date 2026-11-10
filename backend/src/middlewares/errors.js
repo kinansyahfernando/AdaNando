@@ -11,6 +11,10 @@ const errorHandler = (err, req, res, next) => {
   if (err && err.type === 'entity.too.large') {
     return res.status(413).json({ message: 'Data terlalu besar.' });
   }
+  if (err && err.name === 'MulterError') {
+    const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Ukuran berkas terlalu besar (gambar maks. 3 MB, ZIP maks. 60 MB).' : `Unggahan ditolak: ${err.message}`;
+    return res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ message: msg });
+  }
   const status = err.status || 500;
   if (status >= 500) console.error('❌ Error:', err.code || '', err.message, (err.stack || '').split('\n').slice(1, 3).join(' | '));
   // Pesan error teknis (SQL dsb) tidak dibocorkan ke pengguna
