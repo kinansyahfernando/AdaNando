@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -516,8 +515,7 @@ class _TimedQuizPageState extends State<TimedQuizPage>
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= Breakpoints.medium;
     final total = widget.questions.length;
-    // Hijau/biru normal -> oranye (5 menit terakhir) -> merah (1 menit terakhir)
-    final lowTime = _remaining <= 60;
+    // Warna normal -> oranye (5 menit terakhir) -> merah (1 menit terakhir)
     final timerColor = _remaining <= 60
         ? AppColors.danger
         : (_remaining <= 300 ? AppColors.penalaran : widget.subtest.color);

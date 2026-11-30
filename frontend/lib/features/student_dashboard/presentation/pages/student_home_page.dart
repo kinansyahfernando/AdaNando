@@ -315,11 +315,11 @@ class _BelajarBarengBanner extends StatelessWidget {
                 child: const Icon(Icons.groups, color: AppColors.bareng),
               ),
               const SizedBox(width: 14),
-              Expanded(
+              const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Belajar Bareng',
                       style: TextStyle(
                         fontSize: 16,
@@ -327,8 +327,8 @@ class _BelajarBarengBanner extends StatelessWidget {
                         color: AppColors.ink,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
+                    SizedBox(height: 4),
+                    Text(
                       'Buat atau gabung room, kerjakan soal bersama teman, lalu lihat skor dan peringkat. Bisa juga try out mandiri.',
                       style: TextStyle(
                         fontSize: 13,

@@ -158,3 +158,17 @@ Uji juga langsung di iPhone dan Android sebelum hari-H.
 - **Interaktif:** transisi halaman, kartu muncul berurutan, pilihan jawaban yang bereaksi, kapsul waktu berubah warna (oranye 5 menit terakhir, merah 1 menit terakhir) dan **HP bergetar ringan saat 10 detik terakhir** (Android; iPhone/Safari tidak mendukung getar), skor menghitung naik, confetti untuk hasil ≥ 70%, ukuran huruf soal bisa diatur siswa (kecil sampai sangat besar).
 - **Progres belajar di beranda:** rentetan hari belajar, target harian 20 soal, dan 8 lencana (dihitung dari riwayat latihan/ujian).
 - **Mode gelap belum ada.** Warna aplikasi tertulis tetap di banyak tempat; mode gelap yang rapi perlu perombakan sistem warna dan sebaiknya dikerjakan setelah aplikasi lolos uji di perangkat. Sebagai gantinya tersedia pengaturan ukuran huruf dan warna terang yang lembut.
+
+---
+
+## 11. Pemeriksaan yang sudah dijalankan (dan yang belum)
+
+**Sudah dijalankan secara nyata**
+- **Kompilasi Flutter (analisis statis penuh) terhadap Flutter 3.50 + Dart 3.14**: 0 error di kode aplikasi. Pemeriksaan ini menemukan dan memperbaiki satu error build nyata (impor Cupertino) yang pasti membuat `flutter run` gagal. Paket pihak ketiga dibandingkan dengan sumber aslinya (dio, provider, shared_preferences, url_launcher, wakelock_plus, flutter_math_fork, flutter_dotenv); salah pakai API terbukti terdeteksi oleh uji kontrol.
+- **Tes logika Flutter dijalankan sungguhan** (11 tes: model soal, respons server, rentetan/target/lencana).
+- **Backend: 126 tes otomatis** (`npm test`), termasuk Try Out Mandiri penuh 160 soal, anti-curang, peran, arsip Excel, logout.
+- **Simulasi ujian dengan Wi-Fi buruk** (`npm run sim`): 30 sampai 100 siswa serentak, ±30% permintaan hilang dan ±15% balasan hilang. Hasil: nilai tiap siswa tepat sama dengan jawaban yang dimaksudkan, 0 pelanggaran, 0 percobaan ganda; siswa yang offline sampai waktu habis dinilai dari jawaban tersimpan.
+- **Kunci soal buatan program diperiksa ulang secara independen** (`python3 scripts/verify-questions.py`): 158 dari 158 cocok. Soal tulisan tangan (PPU, PBM, LBI, LBE) sudah saya baca ulang tetapi tetap sebaiknya ditinjau guru mapel.
+- **Try Out Mandiri kini penuh 160 soal** (bank soal 243 butir).
+
+**Belum bisa dibuktikan tanpa perangkat asli** (uji sendiri sebelum hari-H): kunci aplikasi Android (*screen pinning*), getar 10 detik terakhir, layar penuh + blur di laptop, tampilan di iPhone/Safari, dan tampilan visual animasi/confetti. Manifest Android kini memuat izin INTERNET (tanpa itu APK rilis tidak bisa login) dan mengizinkan HTTP agar server di jaringan lokal bisa dipakai; untuk server publik gunakan HTTPS.

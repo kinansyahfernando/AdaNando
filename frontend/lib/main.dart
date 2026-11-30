@@ -6,6 +6,7 @@ import 'core/app_navigator.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/pages/change_password_page.dart';
 import 'features/auth/presentation/pages/login_page.dart';
+import 'features/auth/presentation/pages/register_page.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/dashboard/admin/presentation/pages/admin_dashboard_page.dart';
 import 'features/student_dashboard/presentation/pages/student_dashboard_page.dart';
@@ -46,10 +47,20 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Menentukan layar utama dari status login: splash → login → ganti password
-/// (akun baru) → beranda sesuai role.
-class AuthGate extends StatelessWidget {
+/// Menentukan layar utama dari status login:
+/// splash -> Daftar (halaman awal, bila pendaftaran aktif) / Login
+/// -> ganti password (akun baru) -> beranda sesuai role.
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  /// True bila pengguna memilih / seharusnya melihat Login lebih dulu
+  /// (setelah daftar, setelah pernah login, atau setelah logout).
+  bool _preferLogin = false;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +69,24 @@ class AuthGate extends StatelessWidget {
     if (!auth.ready) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    if (!auth.isLoggedIn) return const LoginPage();
+
+    if (!auth.isLoggedIn) {
+      // Ada pesan dari server (mis. akun dipakai di perangkat lain) -> tampilkan Login
+      final showRegister =
+          auth.allowRegister && !_preferLogin && auth.notice == null;
+
+      if (showRegister) {
+        return RegisterPage(
+          onSwitchToLogin: () => setState(() => _preferLogin = true),
+        );
+      }
+      return const LoginPage();
+    }
+
+    // Sudah login: setelah logout nanti langsung ke Login, bukan Daftar.
+    // (Sengaja tanpa setState: hanya menandai, layar tidak perlu dibangun ulang.)
+    _preferLogin = true;
+
     if (auth.mustChangePassword) {
       return const ChangePasswordPage(forced: true);
     }

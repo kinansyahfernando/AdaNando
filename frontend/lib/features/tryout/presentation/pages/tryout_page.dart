@@ -158,7 +158,7 @@ class _TryoutPageState extends State<TryoutPage> {
                   final isSelected = _selectedOptions[currentQuestion['id']] == index;
 
                   return Card(
-                    color: isSelected ? Colors.blue.withOpacity(0.1) : null,
+                    color: isSelected ? Colors.blue.withValues(alpha: 0.1) : null,
                     shape: RoundedRectangleBorder(
                       side: BorderSide(
                         color: isSelected ? Colors.blue : Colors.grey.shade300,

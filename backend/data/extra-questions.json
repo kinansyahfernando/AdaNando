@@ -2250,6 +2250,126 @@
     "explanation": "Konsisten: tetap pada pendirian / taat asas."
   },
   {
+    "code": "ppu-x011",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Sinonim kata \"efisien\" adalah …",
+    "options": [
+      "Berdaya guna",
+      "Boros",
+      "Lamban",
+      "Rumit",
+      "Mahal"
+    ],
+    "correctIndex": 0,
+    "explanation": "Efisien berarti berdaya guna / tepat guna."
+  },
+  {
+    "code": "ppu-x012",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Antonim kata \"optimis\" adalah …",
+    "options": [
+      "Pesimis",
+      "Yakin",
+      "Gigih",
+      "Antusias",
+      "Tekun"
+    ],
+    "correctIndex": 0,
+    "explanation": "Optimis (penuh harapan) berlawanan dengan pesimis."
+  },
+  {
+    "code": "ppu-x013",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Mitigasi bencana berarti …",
+    "options": [
+      "Upaya mengurangi risiko dan dampak bencana",
+      "Penyebab terjadinya bencana",
+      "Bantuan dana untuk korban",
+      "Penyelamatan korban setelah bencana",
+      "Pemetaan batas wilayah"
+    ],
+    "correctIndex": 0,
+    "explanation": "Mitigasi: serangkaian upaya mengurangi risiko bencana."
+  },
+  {
+    "code": "ppu-x014",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Makna ungkapan \"besar kepala\" adalah …",
+    "options": [
+      "Sombong",
+      "Pusing",
+      "Pintar",
+      "Marah",
+      "Malu"
+    ],
+    "correctIndex": 0,
+    "explanation": "Besar kepala berarti sombong."
+  },
+  {
+    "code": "ppu-x015",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Pilot : pesawat = masinis : …",
+    "options": [
+      "Kereta api",
+      "Stasiun",
+      "Penumpang",
+      "Tiket",
+      "Rel"
+    ],
+    "correctIndex": 0,
+    "explanation": "Pilot mengemudikan pesawat; masinis mengemudikan kereta api."
+  },
+  {
+    "code": "ppu-x016",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Antonim kata \"transparan\" adalah …",
+    "options": [
+      "Tertutup",
+      "Jernih",
+      "Terbuka",
+      "Bening",
+      "Tembus pandang"
+    ],
+    "correctIndex": 0,
+    "explanation": "Transparan berarti terbuka / jelas; lawannya tertutup."
+  },
+  {
+    "code": "ppu-x017",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Sinonim kata \"valid\" adalah …",
+    "options": [
+      "Sah",
+      "Salah",
+      "Sementara",
+      "Palsu",
+      "Batal"
+    ],
+    "correctIndex": 0,
+    "explanation": "Valid berarti sah / berlaku."
+  },
+  {
+    "code": "ppu-x018",
+    "subtestId": "ppu",
+    "passage": null,
+    "text": "Kata \"mengakomodasi\" bermakna …",
+    "options": [
+      "Menampung dan memenuhi kebutuhan",
+      "Menolak",
+      "Mengurangi",
+      "Menghapus",
+      "Menunda"
+    ],
+    "correctIndex": 0,
+    "explanation": "Mengakomodasi: menyediakan tempat / memenuhi kebutuhan."
+  },
+  {
     "code": "pbm-x001",
     "subtestId": "pbm",
     "passage": null,
@@ -2398,6 +2518,126 @@
     ],
     "correctIndex": 0,
     "explanation": "Menurut PUEBI: dll."
+  },
+  {
+    "code": "pbm-x011",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Penulisan kata baku yang tepat adalah …",
+    "options": [
+      "Resiko",
+      "Risiko",
+      "Riziko",
+      "Rizico",
+      "Resico"
+    ],
+    "correctIndex": 1,
+    "explanation": "Bentuk baku: risiko."
+  },
+  {
+    "code": "pbm-x012",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Penulisan kata baku yang tepat adalah …",
+    "options": [
+      "Analisa",
+      "Analisis",
+      "Analisys",
+      "Analises",
+      "Analisiz"
+    ],
+    "correctIndex": 1,
+    "explanation": "Bentuk baku: analisis."
+  },
+  {
+    "code": "pbm-x013",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Penulisan kata baku yang tepat adalah …",
+    "options": [
+      "Nasehat",
+      "Nasihat",
+      "Nasiat",
+      "Nashihat",
+      "Nasihad"
+    ],
+    "correctIndex": 1,
+    "explanation": "Bentuk baku: nasihat."
+  },
+  {
+    "code": "pbm-x014",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Kalimat yang efektif adalah …",
+    "options": [
+      "Dia sangat pintar sekali.",
+      "Dia sangat pintar.",
+      "Dia pintar sekali sangat.",
+      "Dia amat sangat pintar.",
+      "Dia sangat pintar sekali dalam belajar."
+    ],
+    "correctIndex": 1,
+    "explanation": "\"Sangat\" dan \"sekali\" bermakna sama sehingga tidak dipakai bersamaan."
+  },
+  {
+    "code": "pbm-x015",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Kalimat dengan penggunaan huruf kapital yang tepat adalah …",
+    "options": [
+      "Adik bertanya, \"Kapan kita berangkat?\"",
+      "adik bertanya, \"kapan kita berangkat?\"",
+      "Adik bertanya, \"kapan kita berangkat?\"",
+      "adik bertanya \"Kapan kita berangkat?\"",
+      "Adik Bertanya, \"Kapan Kita Berangkat?\""
+    ],
+    "correctIndex": 0,
+    "explanation": "Huruf pertama kalimat dan huruf pertama petikan langsung ditulis kapital."
+  },
+  {
+    "code": "pbm-x016",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Bentuk kata yang tepat dari kata dasar \"pukul\" dengan awalan meN- adalah …",
+    "options": [
+      "Mempukul",
+      "Memukul",
+      "Mengpukul",
+      "Mepukul",
+      "Menpukul"
+    ],
+    "correctIndex": 1,
+    "explanation": "Huruf p luluh: memukul."
+  },
+  {
+    "code": "pbm-x017",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Penulisan gabungan kata yang tepat adalah …",
+    "options": [
+      "tanggungjawab",
+      "tanggung-jawab",
+      "tanggung jawab",
+      "tanggungh jawab",
+      "tanggung_jawab"
+    ],
+    "correctIndex": 2,
+    "explanation": "Kata majemuk ditulis terpisah: tanggung jawab."
+  },
+  {
+    "code": "pbm-x018",
+    "subtestId": "pbm",
+    "passage": null,
+    "text": "Penulisan kata baku yang tepat adalah …",
+    "options": [
+      "Apotik",
+      "Apotek",
+      "Apoteek",
+      "Apothek",
+      "Apotikk"
+    ],
+    "correctIndex": 1,
+    "explanation": "Bentuk baku: apotek."
   },
   {
     "code": "lbi-x001",
@@ -2698,5 +2938,395 @@
     ],
     "correctIndex": 2,
     "explanation": "\"Good at\" + bidang."
+  },
+  {
+    "code": "lbe-x011",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "I ___ my homework when the teacher came in.",
+    "options": [
+      "do",
+      "did",
+      "was doing",
+      "have done",
+      "am doing"
+    ],
+    "correctIndex": 2,
+    "explanation": "Kegiatan yang sedang berlangsung di masa lampau: past continuous (was doing)."
+  },
+  {
+    "code": "lbe-x012",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "She has ___ finished her work.",
+    "options": [
+      "already",
+      "yet",
+      "ago",
+      "tomorrow",
+      "since"
+    ],
+    "correctIndex": 0,
+    "explanation": "\"Already\" dipakai dengan present perfect pada kalimat positif."
+  },
+  {
+    "code": "lbe-x013",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "The children are afraid ___ dogs.",
+    "options": [
+      "of",
+      "at",
+      "on",
+      "in",
+      "with"
+    ],
+    "correctIndex": 0,
+    "explanation": "\"Afraid of\"."
+  },
+  {
+    "code": "lbe-x014",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "The word \"enormous\" is closest in meaning to …",
+    "options": [
+      "huge",
+      "tiny",
+      "quiet",
+      "cheap",
+      "narrow"
+    ],
+    "correctIndex": 0,
+    "explanation": "Enormous = huge (sangat besar)."
+  },
+  {
+    "code": "lbe-x015",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "The students ___ listening to music now.",
+    "options": [
+      "is",
+      "are",
+      "was",
+      "be",
+      "been"
+    ],
+    "correctIndex": 1,
+    "explanation": "Subjek jamak + \"now\": are (present continuous)."
+  },
+  {
+    "code": "lbe-x016",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "This is the girl ___ won the competition.",
+    "options": [
+      "who",
+      "whom",
+      "which",
+      "whose",
+      "what"
+    ],
+    "correctIndex": 0,
+    "explanation": "\"Who\" sebagai subjek yang menggantikan orang."
+  },
+  {
+    "code": "lbe-x017",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "If it rains tomorrow, we ___ at home.",
+    "options": [
+      "stayed",
+      "will stay",
+      "would stay",
+      "stay",
+      "had stayed"
+    ],
+    "correctIndex": 1,
+    "explanation": "First conditional: if + present, will + verb."
+  },
+  {
+    "code": "lbe-x018",
+    "subtestId": "lbe",
+    "passage": null,
+    "text": "The opposite of \"generous\" is …",
+    "options": [
+      "selfish",
+      "kind",
+      "rich",
+      "polite",
+      "friendly"
+    ],
+    "correctIndex": 0,
+    "explanation": "Generous (dermawan) >< selfish (pelit / egois)."
+  },
+  {
+    "code": "lbi-x011",
+    "subtestId": "lbi",
+    "passage": "Perpustakaan Harapan dikunjungi 1.400 orang sepanjang tahun lalu. Dalam setahun itu koleksinya bertambah 110 buku sehingga kini berjumlah 550 buku. Pengelola berencana menambah 5 meja baca baru agar pengunjung lebih nyaman.",
+    "text": "Berapa jumlah koleksi buku perpustakaan sebelum bertambah menurut bacaan?",
+    "options": [
+      "616",
+      "308",
+      "572",
+      "440",
+      "660"
+    ],
+    "correctIndex": 3,
+    "explanation": "Koleksi kini 550, bertambah 110, jadi sebelumnya 440 buku."
+  },
+  {
+    "code": "lbi-x012",
+    "subtestId": "lbi",
+    "passage": "Perpustakaan Harapan dikunjungi 1.400 orang sepanjang tahun lalu. Dalam setahun itu koleksinya bertambah 110 buku sehingga kini berjumlah 550 buku. Pengelola berencana menambah 5 meja baca baru agar pengunjung lebih nyaman.",
+    "text": "Berapa meja baca baru yang direncanakan pengelola?",
+    "options": [
+      "2",
+      "5",
+      "9",
+      "3",
+      "4"
+    ],
+    "correctIndex": 1,
+    "explanation": "Disebutkan pengelola berencana menambah 5 meja baca."
+  },
+  {
+    "code": "lbi-x013",
+    "subtestId": "lbi",
+    "passage": "Perpustakaan Cendekia dikunjungi 3.200 orang sepanjang tahun lalu. Dalam setahun itu koleksinya bertambah 80 buku sehingga kini berjumlah 700 buku. Pengelola berencana menambah 9 meja baca baru agar pengunjung lebih nyaman.",
+    "text": "Berapa jumlah koleksi buku perpustakaan sebelum bertambah menurut bacaan?",
+    "options": [
+      "682",
+      "868",
+      "744",
+      "806",
+      "620"
+    ],
+    "correctIndex": 4,
+    "explanation": "Koleksi kini 700, bertambah 80, jadi sebelumnya 620 buku."
+  },
+  {
+    "code": "lbi-x014",
+    "subtestId": "lbi",
+    "passage": "Perpustakaan Cendekia dikunjungi 3.200 orang sepanjang tahun lalu. Dalam setahun itu koleksinya bertambah 80 buku sehingga kini berjumlah 700 buku. Pengelola berencana menambah 9 meja baca baru agar pengunjung lebih nyaman.",
+    "text": "Berapa meja baca baru yang direncanakan pengelola?",
+    "options": [
+      "10",
+      "12",
+      "9",
+      "13",
+      "14"
+    ],
+    "correctIndex": 2,
+    "explanation": "Disebutkan pengelola berencana menambah 9 meja baca."
+  },
+  {
+    "code": "lbi-x015",
+    "subtestId": "lbi",
+    "passage": "Perpustakaan Nusantara dikunjungi 1.400 orang sepanjang tahun lalu. Dalam setahun itu koleksinya bertambah 90 buku sehingga kini berjumlah 800 buku. Pengelola berencana menambah 6 meja baca baru agar pengunjung lebih nyaman.",
+    "text": "Berapa jumlah koleksi buku perpustakaan sebelum bertambah menurut bacaan?",
+    "options": [
+      "497",
+      "639",
+      "923",
+      "1.065",
+      "710"
+    ],
+    "correctIndex": 4,
+    "explanation": "Koleksi kini 800, bertambah 90, jadi sebelumnya 710 buku."
+  },
+  {
+    "code": "lbi-x016",
+    "subtestId": "lbi",
+    "passage": "Perpustakaan Nusantara dikunjungi 1.400 orang sepanjang tahun lalu. Dalam setahun itu koleksinya bertambah 90 buku sehingga kini berjumlah 800 buku. Pengelola berencana menambah 6 meja baca baru agar pengunjung lebih nyaman.",
+    "text": "Berapa meja baca baru yang direncanakan pengelola?",
+    "options": [
+      "6",
+      "8",
+      "9",
+      "10",
+      "3"
+    ],
+    "correctIndex": 0,
+    "explanation": "Disebutkan pengelola berencana menambah 6 meja baca."
+  },
+  {
+    "code": "lbi-x017",
+    "subtestId": "lbi",
+    "passage": "Kantin Sekolah Pelita menjual 80 porsi makanan setiap hari biasa dengan harga Rp10.000 per porsi. Pada hari Jumat penjualan turun menjadi 30 porsi karena banyak siswa mengikuti kegiatan di luar sekolah.",
+    "text": "Berapa penghasilan kantin pada hari biasa menurut bacaan (Rp)?",
+    "options": [
+      "800.000",
+      "720.000",
+      "960.000",
+      "640.000",
+      "1.040.000"
+    ],
+    "correctIndex": 0,
+    "explanation": "80 porsi × Rp10.000 = Rp800.000."
+  },
+  {
+    "code": "lbi-x018",
+    "subtestId": "lbi",
+    "passage": "Kantin Sekolah Pelita menjual 80 porsi makanan setiap hari biasa dengan harga Rp10.000 per porsi. Pada hari Jumat penjualan turun menjadi 30 porsi karena banyak siswa mengikuti kegiatan di luar sekolah.",
+    "text": "Berapa porsi penurunan penjualan pada hari Jumat dibanding hari biasa?",
+    "options": [
+      "50",
+      "70",
+      "75",
+      "55",
+      "60"
+    ],
+    "correctIndex": 0,
+    "explanation": "80 − 30 = 50 porsi."
+  },
+  {
+    "code": "lbi-x019",
+    "subtestId": "lbi",
+    "passage": "Kantin Sekolah Mandiri menjual 120 porsi makanan setiap hari biasa dengan harga Rp8.000 per porsi. Pada hari Jumat penjualan turun menjadi 80 porsi karena banyak siswa mengikuti kegiatan di luar sekolah.",
+    "text": "Berapa penghasilan kantin pada hari biasa menurut bacaan (Rp)?",
+    "options": [
+      "1.440.000",
+      "672.000",
+      "1.344.000",
+      "864.000",
+      "960.000"
+    ],
+    "correctIndex": 4,
+    "explanation": "120 porsi × Rp8.000 = Rp960.000."
+  },
+  {
+    "code": "lbi-x020",
+    "subtestId": "lbi",
+    "passage": "Kantin Sekolah Mandiri menjual 120 porsi makanan setiap hari biasa dengan harga Rp8.000 per porsi. Pada hari Jumat penjualan turun menjadi 80 porsi karena banyak siswa mengikuti kegiatan di luar sekolah.",
+    "text": "Berapa porsi penurunan penjualan pada hari Jumat dibanding hari biasa?",
+    "options": [
+      "40",
+      "32",
+      "48",
+      "60",
+      "28"
+    ],
+    "correctIndex": 0,
+    "explanation": "120 − 80 = 40 porsi."
+  },
+  {
+    "code": "lbi-x021",
+    "subtestId": "lbi",
+    "passage": "Kantin Sekolah Bangsa menjual 80 porsi makanan setiap hari biasa dengan harga Rp8.000 per porsi. Pada hari Jumat penjualan turun menjadi 30 porsi karena banyak siswa mengikuti kegiatan di luar sekolah.",
+    "text": "Berapa penghasilan kantin pada hari biasa menurut bacaan (Rp)?",
+    "options": [
+      "448.000",
+      "512.000",
+      "832.000",
+      "576.000",
+      "640.000"
+    ],
+    "correctIndex": 4,
+    "explanation": "80 porsi × Rp8.000 = Rp640.000."
+  },
+  {
+    "code": "lbi-x022",
+    "subtestId": "lbi",
+    "passage": "Kantin Sekolah Bangsa menjual 80 porsi makanan setiap hari biasa dengan harga Rp8.000 per porsi. Pada hari Jumat penjualan turun menjadi 30 porsi karena banyak siswa mengikuti kegiatan di luar sekolah.",
+    "text": "Berapa porsi penurunan penjualan pada hari Jumat dibanding hari biasa?",
+    "options": [
+      "70",
+      "55",
+      "50",
+      "60",
+      "45"
+    ],
+    "correctIndex": 2,
+    "explanation": "80 − 30 = 50 porsi."
+  },
+  {
+    "code": "lbi-x023",
+    "subtestId": "lbi",
+    "passage": "Pak Budi memanen 1.800 kilogram jagung dari ladang seluas 3 hektare. Seluruh hasil panen dijual dengan harga Rp5.000 per kilogram.",
+    "text": "Berapa hasil panen jagung per hektare menurut bacaan (kg)?",
+    "options": [
+      "720",
+      "900",
+      "600",
+      "480",
+      "540"
+    ],
+    "correctIndex": 2,
+    "explanation": "1.800 kg ÷ 3 hektare = 600 kg per hektare."
+  },
+  {
+    "code": "lbi-x024",
+    "subtestId": "lbi",
+    "passage": "Pak Budi memanen 1.800 kilogram jagung dari ladang seluas 3 hektare. Seluruh hasil panen dijual dengan harga Rp5.000 per kilogram.",
+    "text": "Berapa pendapatan Pak Budi dari penjualan seluruh jagung (Rp)?",
+    "options": [
+      "9.000.000",
+      "12.600.000",
+      "8.100.000",
+      "10.800.000",
+      "7.200.000"
+    ],
+    "correctIndex": 0,
+    "explanation": "1.800 kg × Rp5.000 = Rp9.000.000."
+  },
+  {
+    "code": "lbi-x025",
+    "subtestId": "lbi",
+    "passage": "Pak Slamet memanen 800 kilogram jagung dari ladang seluas 2 hektare. Seluruh hasil panen dijual dengan harga Rp7.000 per kilogram.",
+    "text": "Berapa hasil panen jagung per hektare menurut bacaan (kg)?",
+    "options": [
+      "400",
+      "440",
+      "320",
+      "520",
+      "560"
+    ],
+    "correctIndex": 0,
+    "explanation": "800 kg ÷ 2 hektare = 400 kg per hektare."
+  },
+  {
+    "code": "lbi-x026",
+    "subtestId": "lbi",
+    "passage": "Pak Slamet memanen 800 kilogram jagung dari ladang seluas 2 hektare. Seluruh hasil panen dijual dengan harga Rp7.000 per kilogram.",
+    "text": "Berapa pendapatan Pak Slamet dari penjualan seluruh jagung (Rp)?",
+    "options": [
+      "6.160.000",
+      "8.400.000",
+      "5.600.000",
+      "6.720.000",
+      "7.280.000"
+    ],
+    "correctIndex": 2,
+    "explanation": "800 kg × Rp7.000 = Rp5.600.000."
+  },
+  {
+    "code": "lbi-x027",
+    "subtestId": "lbi",
+    "passage": "Pak Wayan memanen 1.200 kilogram jagung dari ladang seluas 2 hektare. Seluruh hasil panen dijual dengan harga Rp6.000 per kilogram.",
+    "text": "Berapa hasil panen jagung per hektare menurut bacaan (kg)?",
+    "options": [
+      "540",
+      "420",
+      "600",
+      "480",
+      "840"
+    ],
+    "correctIndex": 2,
+    "explanation": "1.200 kg ÷ 2 hektare = 600 kg per hektare."
+  },
+  {
+    "code": "lbi-x028",
+    "subtestId": "lbi",
+    "passage": "Pak Wayan memanen 1.200 kilogram jagung dari ladang seluas 2 hektare. Seluruh hasil panen dijual dengan harga Rp6.000 per kilogram.",
+    "text": "Berapa pendapatan Pak Wayan dari penjualan seluruh jagung (Rp)?",
+    "options": [
+      "7.920.000",
+      "9.360.000",
+      "8.640.000",
+      "5.760.000",
+      "7.200.000"
+    ],
+    "correctIndex": 4,
+    "explanation": "1.200 kg × Rp6.000 = Rp7.200.000."
   }
 ]

@@ -244,7 +244,7 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     const [[{ id: tryId }]] = await pool.query("SELECT id FROM exams WHERE kind = 'tryout'");
     r = await call('GET', '/api/v1/exams', { token: tokB });
     const tryItem = r.json.items.find((e) => e.id === tryId);
-    assert.ok(tryItem && tryItem.totalQuestions > 0 && tryItem.totalQuestions <= 160); ok('daftar ujian menampilkan jumlah soal yang sebenarnya (' + tryItem.totalQuestions + ')');
+    assert.equal(tryItem.totalQuestions, 160); ok('Try Out Mandiri penuh 160 soal (bank soal cukup untuk semua subtes)');
     const sA = await call('POST', `/api/v1/exams/${tryId}/start`, { token: tokB, body: {} });
     const sB = await call('POST', `/api/v1/exams/${tryId}/start`, { token: tokS, body: {} });
     assert.equal(sA.status, 200); assert.equal(sB.status, 200);
@@ -258,6 +258,7 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     const common = ta.filter((t) => tb.includes(t));
     const optDiff = common.some((t) => JSON.stringify(qa.questions[ta.indexOf(t)].options) !== JSON.stringify(qb.questions[tb.indexOf(t)].options));
     assert.ok(common.length === 0 || optDiff); ok('urutan pilihan jawaban A-E berbeda antar perangkat (' + common.length + ' soal sama diperiksa)');
+    assert.equal(sA.json.exam.sections.reduce((n, x) => n + x.questions, 0), 160); ok('tiap peserta menerima 160 soal tanpa pengulangan di dalam satu bagian');
     assert.equal(sA.json.exam.sections[0].questions, qa.questions.length); ok('jumlah soal di status = jumlah soal yang diterima');
     r = await call('POST', `/api/v1/attempts/${sA.json.attempt.id}/violation`, { token: tokB, body: { type: 'tab_hidden', sectionIndex: 0, answers: {} } });
     assert.equal(r.json.ended, true); assert.equal(r.json.attempt.endReason, 'violation'); ok('Try Out: SATU pelanggaran langsung mengakhiri ujian (nol toleransi)');

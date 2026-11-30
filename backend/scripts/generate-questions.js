@@ -23,7 +23,7 @@ const add = (subtestId, text, options, correctIndex, explanation, passage = null
 };
 
 /** 5 pilihan angka: satu benar + 4 pengecoh berbeda, urutan diacak. */
-const numQuestion = (subtestId, text, correct, explanation, { unit = '', min = 1 } = {}) => {
+const numQuestion = (subtestId, text, correct, explanation, { unit = '', min = 1, passage = null } = {}) => {
   const set = new Set([correct]);
   let guard = 0;
   while (set.size < 5 && guard++ < 200) {
@@ -32,7 +32,7 @@ const numQuestion = (subtestId, text, correct, explanation, { unit = '', min = 1
     if (v >= min && v !== correct) set.add(v);
   }
   const opts = shuffle([...set]);
-  add(subtestId, text, opts.map((v) => `${fmt(v)}${unit}`), opts.indexOf(correct), explanation);
+  add(subtestId, text, opts.map((v) => `${fmt(v)}${unit}`), opts.indexOf(correct), explanation, passage);
 };
 
 
@@ -166,6 +166,14 @@ hand('ppu', [
   ['Antonim kata "ekspor" adalah …', ['Impor', 'Transaksi', 'Distribusi', 'Produksi', 'Konsumsi'], 0, 'Ekspor: menjual barang ke luar negeri; impor: memasukkan barang dari luar negeri.'],
   ['Sinonim kata "eksplisit" adalah …', ['Tersirat', 'Terang-terangan', 'Samar', 'Rahasia', 'Tersembunyi'], 1, 'Eksplisit berarti dinyatakan dengan jelas / terang-terangan.'],
   ['Kata yang bermakna sama dengan "konsisten" adalah …', ['Berubah-ubah', 'Taat asas', 'Ragu-ragu', 'Sementara', 'Acak'], 1, 'Konsisten: tetap pada pendirian / taat asas.'],
+  ['Sinonim kata "efisien" adalah …', ['Berdaya guna', 'Boros', 'Lamban', 'Rumit', 'Mahal'], 0, 'Efisien berarti berdaya guna / tepat guna.'],
+  ['Antonim kata "optimis" adalah …', ['Pesimis', 'Yakin', 'Gigih', 'Antusias', 'Tekun'], 0, 'Optimis (penuh harapan) berlawanan dengan pesimis.'],
+  ['Mitigasi bencana berarti …', ['Upaya mengurangi risiko dan dampak bencana', 'Penyebab terjadinya bencana', 'Bantuan dana untuk korban', 'Penyelamatan korban setelah bencana', 'Pemetaan batas wilayah'], 0, 'Mitigasi: serangkaian upaya mengurangi risiko bencana.'],
+  ['Makna ungkapan "besar kepala" adalah …', ['Sombong', 'Pusing', 'Pintar', 'Marah', 'Malu'], 0, 'Besar kepala berarti sombong.'],
+  ['Pilot : pesawat = masinis : …', ['Kereta api', 'Stasiun', 'Penumpang', 'Tiket', 'Rel'], 0, 'Pilot mengemudikan pesawat; masinis mengemudikan kereta api.'],
+  ['Antonim kata "transparan" adalah …', ['Tertutup', 'Jernih', 'Terbuka', 'Bening', 'Tembus pandang'], 0, 'Transparan berarti terbuka / jelas; lawannya tertutup.'],
+  ['Sinonim kata "valid" adalah …', ['Sah', 'Salah', 'Sementara', 'Palsu', 'Batal'], 0, 'Valid berarti sah / berlaku.'],
+  ['Kata "mengakomodasi" bermakna …', ['Menampung dan memenuhi kebutuhan', 'Menolak', 'Mengurangi', 'Menghapus', 'Menunda'], 0, 'Mengakomodasi: menyediakan tempat / memenuhi kebutuhan.'],
 ]);
 hand('pbm', [
   ['Kalimat yang efektif adalah …', ['Para hadirin dimohon untuk berdiri.', 'Hadirin dimohon berdiri.', 'Para hadirin-hadirin dimohon berdiri.', 'Hadirin-hadirin dimohon untuk berdiri.', 'Para hadirin sekalian dimohon berdiri.'], 1, '"Hadirin" sudah bermakna jamak sehingga tidak perlu "para" atau pengulangan.'],
@@ -178,6 +186,14 @@ hand('pbm', [
   ['Bentuk kata yang tepat dari kata dasar "ubah" dengan awalan meN- adalah …', ['Merubah', 'Mengubah', 'Menubah', 'Mengubahkan', 'Memubah'], 1, 'Kata dasar berawalan vokal mendapat meng-: mengubah.'],
   ['Kata penghubung yang tepat: "Dia tidak masuk sekolah … sakit."', ['sehingga', 'karena', 'tetapi', 'meskipun', 'agar'], 1, 'Menyatakan sebab: karena.'],
   ['Singkatan yang tepat untuk "dan lain-lain" adalah …', ['dll.', 'dll', 'd.l.l.', 'dsl.', 'dlll.'], 0, 'Menurut PUEBI: dll.'],
+  ['Penulisan kata baku yang tepat adalah …', ['Resiko', 'Risiko', 'Riziko', 'Rizico', 'Resico'], 1, 'Bentuk baku: risiko.'],
+  ['Penulisan kata baku yang tepat adalah …', ['Analisa', 'Analisis', 'Analisys', 'Analises', 'Analisiz'], 1, 'Bentuk baku: analisis.'],
+  ['Penulisan kata baku yang tepat adalah …', ['Nasehat', 'Nasihat', 'Nasiat', 'Nashihat', 'Nasihad'], 1, 'Bentuk baku: nasihat.'],
+  ['Kalimat yang efektif adalah …', ['Dia sangat pintar sekali.', 'Dia sangat pintar.', 'Dia pintar sekali sangat.', 'Dia amat sangat pintar.', 'Dia sangat pintar sekali dalam belajar.'], 1, '"Sangat" dan "sekali" bermakna sama sehingga tidak dipakai bersamaan.'],
+  ['Kalimat dengan penggunaan huruf kapital yang tepat adalah …', ['Adik bertanya, "Kapan kita berangkat?"', 'adik bertanya, "kapan kita berangkat?"', 'Adik bertanya, "kapan kita berangkat?"', 'adik bertanya "Kapan kita berangkat?"', 'Adik Bertanya, "Kapan Kita Berangkat?"'], 0, 'Huruf pertama kalimat dan huruf pertama petikan langsung ditulis kapital.'],
+  ['Bentuk kata yang tepat dari kata dasar "pukul" dengan awalan meN- adalah …', ['Mempukul', 'Memukul', 'Mengpukul', 'Mepukul', 'Menpukul'], 1, 'Huruf p luluh: memukul.'],
+  ['Penulisan gabungan kata yang tepat adalah …', ['tanggungjawab', 'tanggung-jawab', 'tanggung jawab', 'tanggungh jawab', 'tanggung_jawab'], 2, 'Kata majemuk ditulis terpisah: tanggung jawab.'],
+  ['Penulisan kata baku yang tepat adalah …', ['Apotik', 'Apotek', 'Apoteek', 'Apothek', 'Apotikk'], 1, 'Bentuk baku: apotek.'],
 ]);
 const lbiPassages = [
   ['Banjir di perkotaan sering disebabkan oleh sampah yang menyumbat saluran air dan berkurangnya daerah resapan. Pembangunan yang masif mengubah lahan hijau menjadi beton sehingga air hujan tidak terserap tanah. Karena itu, pemerintah dan warga perlu bekerja sama menjaga kebersihan saluran serta memperbanyak ruang terbuka hijau.',
@@ -208,7 +224,36 @@ hand('lbe', [
   ['Neither the teacher nor the students ___ present.', ['was', 'were', 'is', 'has been', 'being'], 1, 'Dengan neither…nor, verba mengikuti subjek terdekat (students): were.'],
   ['The meeting was postponed because of the storm. "Postponed" means …', ['cancelled forever', 'delayed', 'started early', 'recorded', 'announced'], 1, 'Postponed = ditunda.'],
   ['He is very good ___ mathematics.', ['in', 'on', 'at', 'for', 'with'], 2, '"Good at" + bidang.'],
+  ['I ___ my homework when the teacher came in.', ['do', 'did', 'was doing', 'have done', 'am doing'], 2, 'Kegiatan yang sedang berlangsung di masa lampau: past continuous (was doing).'],
+  ['She has ___ finished her work.', ['already', 'yet', 'ago', 'tomorrow', 'since'], 0, '"Already" dipakai dengan present perfect pada kalimat positif.'],
+  ['The children are afraid ___ dogs.', ['of', 'at', 'on', 'in', 'with'], 0, '"Afraid of".'],
+  ['The word "enormous" is closest in meaning to …', ['huge', 'tiny', 'quiet', 'cheap', 'narrow'], 0, 'Enormous = huge (sangat besar).'],
+  ['The students ___ listening to music now.', ['is', 'are', 'was', 'be', 'been'], 1, 'Subjek jamak + "now": are (present continuous).'],
+  ['This is the girl ___ won the competition.', ['who', 'whom', 'which', 'whose', 'what'], 0, '"Who" sebagai subjek yang menggantikan orang.'],
+  ['If it rains tomorrow, we ___ at home.', ['stayed', 'will stay', 'would stay', 'stay', 'had stayed'], 1, 'First conditional: if + present, will + verb.'],
+  ['The opposite of "generous" is …', ['selfish', 'kind', 'rich', 'polite', 'friendly'], 0, 'Generous (dermawan) >< selfish (pelit / egois).'],
 ]);
+
+// ================= LBI tambahan: bacaan berangka (dibangkitkan, kunci dihitung program) =================
+const kota = ['Harapan', 'Cendekia', 'Nusantara', 'Pelita', 'Mandiri', 'Bangsa', 'Lestari', 'Karya', 'Utama'];
+for (let i = 0; i < 3; i++) { // perpustakaan
+  const nama = kota[i]; const total = int(40, 90) * 10; const tambah = int(3, 12) * 10; const kunjung = int(12, 40) * 100; const meja = int(4, 12);
+  const passage = `Perpustakaan ${nama} dikunjungi ${fmt(kunjung)} orang sepanjang tahun lalu. Dalam setahun itu koleksinya bertambah ${tambah} buku sehingga kini berjumlah ${total} buku. Pengelola berencana menambah ${meja} meja baca baru agar pengunjung lebih nyaman.`;
+  numQuestion('lbi', 'Berapa jumlah koleksi buku perpustakaan sebelum bertambah menurut bacaan?', total - tambah, `Koleksi kini ${total}, bertambah ${tambah}, jadi sebelumnya ${total - tambah} buku.`, { passage });
+  numQuestion('lbi', 'Berapa meja baca baru yang direncanakan pengelola?', meja, `Disebutkan pengelola berencana menambah ${meja} meja baca.`, { passage });
+}
+for (let i = 0; i < 3; i++) { // kantin
+  const nama = kota[3 + i]; const x = int(8, 20) * 10; const harga = int(6, 15) * 1000; const y = x - int(2, 6) * 10;
+  const passage = `Kantin Sekolah ${nama} menjual ${x} porsi makanan setiap hari biasa dengan harga Rp${fmt(harga)} per porsi. Pada hari Jumat penjualan turun menjadi ${y} porsi karena banyak siswa mengikuti kegiatan di luar sekolah.`;
+  numQuestion('lbi', 'Berapa penghasilan kantin pada hari biasa menurut bacaan (Rp)?', x * harga, `${x} porsi × Rp${fmt(harga)} = Rp${fmt(x * harga)}.`, { passage });
+  numQuestion('lbi', 'Berapa porsi penurunan penjualan pada hari Jumat dibanding hari biasa?', x - y, `${x} − ${y} = ${x - y} porsi.`, { passage });
+}
+for (let i = 0; i < 3; i++) { // panen
+  const nama = ['Budi', 'Slamet', 'Wayan'][i]; const luas = int(2, 6); const perHa = int(4, 9) * 100; const kg = luas * perHa; const harga = int(4, 8) * 1000;
+  const passage = `Pak ${nama} memanen ${fmt(kg)} kilogram jagung dari ladang seluas ${luas} hektare. Seluruh hasil panen dijual dengan harga Rp${fmt(harga)} per kilogram.`;
+  numQuestion('lbi', 'Berapa hasil panen jagung per hektare menurut bacaan (kg)?', perHa, `${fmt(kg)} kg ÷ ${luas} hektare = ${perHa} kg per hektare.`, { passage });
+  numQuestion('lbi', `Berapa pendapatan Pak ${nama} dari penjualan seluruh jagung (Rp)?`, kg * harga, `${fmt(kg)} kg × Rp${fmt(harga)} = Rp${fmt(kg * harga)}.`, { passage });
+}
 
 const file = path.join(__dirname, '..', 'data', 'extra-questions.json');
 fs.writeFileSync(file, JSON.stringify(out, null, 2));

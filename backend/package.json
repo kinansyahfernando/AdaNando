@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "migrate": "node scripts/migrate.js",
     "migrate:demo": "node scripts/migrate.js --demo",
-    "test": "node test/run.js"
+    "test": "node test/run.js",
+    "sim": "node test/sim-exam.js"
   },
   "keywords": [],
   "author": "",

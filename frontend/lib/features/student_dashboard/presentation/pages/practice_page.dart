@@ -235,14 +235,14 @@ class _QuestionSection extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _PassageCard(text: passage!)),
+              Expanded(child: _PassageCard(text: passage)),
               const SizedBox(width: 16),
               Expanded(child: rightColumn),
             ],
           )
         else ...[
           if (hasPassage) ...[
-            _PassageCard(text: passage!),
+            _PassageCard(text: passage),
             const SizedBox(height: 16),
           ],
           rightColumn,
