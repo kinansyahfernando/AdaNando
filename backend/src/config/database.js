@@ -16,7 +16,9 @@ const pool = mysql.createPool({
   supportBigNumbers: true,
   bigNumberStrings: false,
   // TiDB Cloud / database cloud lain mewajibkan SSL: isi DB_SSL=true di .env (atau Variables Railway)
-  ...(String(process.env.DB_SSL).toLowerCase() === 'true'
+  // (otomatis aktif bila host mengandung "tidbcloud.com"; DB_SSL=false untuk memaksa mati)
+  ...((String(process.env.DB_SSL).toLowerCase() === 'true' ||
+      (process.env.DB_SSL === undefined && /tidbcloud\.com/i.test(process.env.DB_HOST || '')))
     ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }
     : {}),
 });
