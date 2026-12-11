@@ -21,15 +21,9 @@ app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false,
 app.use(compression());
 
 // ---------- CORS ----------
-// Aplikasi & API satu alamat (same-origin) tidak butuh CORS. Origin lain harus didaftarkan di CORS_ORIGINS.
-// Saat development, localhost / 127.0.0.1 diizinkan.
+// DIMODIFIKASI: Mengizinkan semua domain (*) agar Vercel bisa akses tanpa diblokir.
 const corsOptions = {
-  origin: (origin, cb) => {
-    if (!origin) return cb(null, true);
-    const dev = !env.isProd && (/^https?:\/\/localhost(:\d+)?$/.test(origin) || /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin));
-    if (dev || env.corsOrigins.includes(origin)) return cb(null, true);
-    return cb(null, false);
-  },
+  origin: '*', 
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
   optionsSuccessStatus: 204,
