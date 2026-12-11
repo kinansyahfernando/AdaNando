@@ -66,7 +66,7 @@ class _LoginPageState extends State<LoginPage> {
           if (wide) {
             return Row(
               children: [
-                const Expanded(flex: 5, child: _BrandPanel()),
+                const Expanded(flex: 5, child: AuthBrandPanel()),
                 Expanded(
                   flex: 4,
                   child: Center(
@@ -101,8 +101,8 @@ class _LoginPageState extends State<LoginPage> {
 }
 
 /// Logo AdaNando (maskot). Bila berkas gambar belum ada, tampil ikon cadangan.
-class _Logo extends StatelessWidget {
-  const _Logo({required this.size});
+class AuthLogo extends StatelessWidget {
+  const AuthLogo({required this.size});
 
   final double size;
 
@@ -118,8 +118,8 @@ class _Logo extends StatelessWidget {
   }
 }
 
-class _BrandPanel extends StatelessWidget {
-  const _BrandPanel();
+class AuthBrandPanel extends StatelessWidget {
+  const AuthBrandPanel();
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +138,7 @@ class _BrandPanel extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Logo(size: 220),
+            AuthLogo(size: 220),
             SizedBox(height: 22),
             SizedBox(height: 8),
             Text(
@@ -213,7 +213,7 @@ class _FormCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showBrand) ...[
-          const Center(child: _Logo(size: 170)),
+          const Center(child: AuthLogo(size: 170)),
           const SizedBox(height: 14),
         ] else ...[
           const Text(
@@ -268,7 +268,7 @@ class _FormCard extends StatelessWidget {
                   autofillHints: const [AutofillHints.username],
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: 'NIS atau Email',
+                    labelText: 'Email',
                     prefixIcon: const Icon(Icons.person_outline),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -326,7 +326,7 @@ class _FormCard extends StatelessWidget {
           )
         else
           const Text(
-            'Belum punya akun? Minta ke admin atau wali kelasmu.',
+            'Belum punya akun? Minta ke admin.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted, fontSize: 13),
           ),

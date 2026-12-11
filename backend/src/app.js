@@ -67,7 +67,6 @@ api.use('/announcements', require('./modules/announcements/announcements.routes'
 const staff = express.Router();
 staff.use(authenticate, requirePasswordChanged, requireRole('admin', 'guru', 'pengawas'));
 staff.use('/users', require('./modules/users/users.routes'));
-staff.use('/classes', require('./modules/classes/classes.routes'));
 staff.use('/subjects', require('./modules/subjects/subjects.routes'));
 staff.use('/questions', require('./modules/questions/questions.routes'));
 staff.use('/exams', require('./modules/exams/exams.routes'));
@@ -98,9 +97,11 @@ app.use('/admin', (req, res, next) => {
 }, express.static(adminDir));
 
 // ---------- Aplikasi siswa (Flutter Web / PWA) di "/" ----------
+let webServed = false;
 if (env.webDir) {
   const webDir = path.resolve(env.webDir);
   if (fs.existsSync(path.join(webDir, 'index.html'))) {
+    webServed = true;
     app.use(express.static(webDir, {
       setHeaders: (res, file) => {
         // File kunci Flutter jangan di-cache lama supaya update langsung terpakai
@@ -117,7 +118,8 @@ if (env.webDir) {
 }
 
 // Tanpa aplikasi web yang disajikan, alamat utama langsung mengarah ke panel guru/admin
-if (!env.webDir) app.get('/', (req, res) => res.redirect('/admin/'));
+if (!webServed) app.get('/', (req, res) => res.redirect('/admin/'));
+app.locals.webServed = webServed;
 
 app.use(notFound);
 app.use(errorHandler);

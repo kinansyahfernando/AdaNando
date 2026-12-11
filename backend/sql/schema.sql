@@ -9,12 +9,6 @@ CREATE TABLE IF NOT EXISTS users (
   role     VARCHAR(10)  NOT NULL DEFAULT 'siswa'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE IF NOT EXISTS classes (
-  id         INT AUTO_INCREMENT PRIMARY KEY,
-  name       VARCHAR(50) NOT NULL UNIQUE,
-  created_at BIGINT      NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 CREATE TABLE IF NOT EXISTS subtests (
   id      VARCHAR(20)  NOT NULL PRIMARY KEY,
   code    VARCHAR(10)  NOT NULL,
@@ -60,12 +54,6 @@ CREATE TABLE IF NOT EXISTS exams (
   created_by        INT          NULL,
   created_at        BIGINT       NOT NULL,
   updated_at        BIGINT       NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS exam_classes (
-  exam_id  INT NOT NULL,
-  class_id INT NOT NULL,
-  PRIMARY KEY (exam_id, class_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS exam_attempts (

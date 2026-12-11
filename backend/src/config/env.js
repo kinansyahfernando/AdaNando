@@ -17,8 +17,12 @@ const env = {
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpires: process.env.JWT_EXPIRES || '12h',
 
-  // Pendaftaran mandiri siswa. Untuk sekolah sebaiknya false (akun dibuat admin / impor CSV).
-  allowRegister: bool(process.env.ALLOW_REGISTER, false),
+  // Pendaftaran mandiri siswa (nama + email + password). Set ALLOW_REGISTER=false untuk mematikannya.
+  allowRegister: bool(process.env.ALLOW_REGISTER, true),
+
+  // Alamat aplikasi siswa (halaman login/daftar). Admin yang keluar dari panel diarahkan ke sini.
+  // Kosong = pakai "/" bila WEB_DIR disajikan server ini, selain itu tetap di layar login panel.
+  appUrl: process.env.APP_URL || '',
 
   // Satu akun siswa hanya boleh aktif di satu perangkat (cegah berbagi akun / joki).
   singleSession: bool(process.env.SINGLE_SESSION, true),

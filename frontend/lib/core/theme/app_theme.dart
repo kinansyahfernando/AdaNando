@@ -25,6 +25,8 @@ class AppColors {
 }
 
 /// Transisi halaman lembut (pudar + geser sedikit) untuk web / desktop.
+/// Transisi halaman yang sama di semua platform: halaman baru memudar masuk sambil
+/// bergeser halus dari kanan, halaman lama sedikit bergeser & memudar (tanpa lompatan).
 class _FadeSlideTransitionsBuilder extends PageTransitionsBuilder {
   const _FadeSlideTransitionsBuilder();
 
@@ -36,12 +38,23 @@ class _FadeSlideTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+    final enter = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final exit = CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeInOutCubic);
     return FadeTransition(
-      opacity: curved,
+      opacity: Tween<double>(begin: 1, end: 0.0).animate(exit),
       child: SlideTransition(
-        position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(curved),
-        child: child,
+        position: Tween<Offset>(begin: Offset.zero, end: const Offset(-0.06, 0)).animate(exit),
+        child: FadeTransition(
+          opacity: enter,
+          child: SlideTransition(
+            position: Tween<Offset>(begin: const Offset(0.08, 0), end: Offset.zero).animate(enter),
+            child: child,
+          ),
+        ),
       ),
     );
   }
@@ -60,8 +73,8 @@ class AppTheme {
       splashFactory: InkRipple.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: ZoomPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: _FadeSlideTransitionsBuilder(),
+          TargetPlatform.iOS: _FadeSlideTransitionsBuilder(),
           TargetPlatform.windows: _FadeSlideTransitionsBuilder(),
           TargetPlatform.macOS: _FadeSlideTransitionsBuilder(),
           TargetPlatform.linux: _FadeSlideTransitionsBuilder(),

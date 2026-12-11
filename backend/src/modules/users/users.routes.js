@@ -14,8 +14,7 @@ const ROLES = ['admin', 'guru', 'pengawas', 'siswa'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const rowOut = (u) => ({
-  id: u.id, name: u.name, email: u.email, nis: u.nis, role: u.role,
-  classId: u.class_id, className: u.class_name || null,
+  id: u.id, name: u.name, email: u.email, role: u.role,
   isActive: !!u.is_active, mustChangePassword: !!u.must_change_password,
   locked: !!(u.locked_until && Number(u.locked_until) > Date.now()),
   lastLoginAt: u.last_login_at == null ? null : Number(u.last_login_at),
@@ -27,11 +26,10 @@ router.get('/', requireRole('admin', 'guru'), wrap(async (req, res) => {
   const args = [];
   if (req.user.role === 'guru') where.push("u.role = 'siswa'");
   else if (ROLES.includes(req.query.role)) { where.push('u.role = ?'); args.push(req.query.role); }
-  if (req.query.classId) { where.push('u.class_id = ?'); args.push(toInt(req.query.classId, 0)); }
   if (req.query.q) {
-    where.push('(u.name LIKE ? OR u.email LIKE ? OR u.nis LIKE ?)');
+    where.push('(u.name LIKE ? OR u.email LIKE ?)');
     const like = `%${str(req.query.q, 60).replace(/[%_]/g, '')}%`;
-    args.push(like, like, like);
+    args.push(like, like);
   }
   const clause = where.length ? 'WHERE ' + where.join(' AND ') : '';
   const limit = clampInt(req.query.limit, 1, 200, 50);
@@ -39,7 +37,7 @@ router.get('/', requireRole('admin', 'guru'), wrap(async (req, res) => {
 
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM users u ${clause}`, args);
   const [rows] = await pool.query(
-    `SELECT u.*, c.name AS class_name FROM users u LEFT JOIN classes c ON c.id = u.class_id
+    `SELECT u.* FROM users u
       ${clause} ORDER BY u.name ASC LIMIT ? OFFSET ?`,
     [...args, limit, (page - 1) * limit]
   );
@@ -59,31 +57,15 @@ async function validateUser(body, { partial = false, ignoreId = null } = {}) {
     out.role = body.role || 'siswa';
     if (!ROLES.includes(out.role)) throw new HttpError('Role tidak valid.');
   }
-  if (body.nis !== undefined) {
-    out.nis = str(body.nis, 30) || null;
-    if (out.nis && !/^[A-Za-z0-9._-]+$/.test(out.nis)) throw new HttpError('NIS hanya boleh huruf, angka, titik, strip.');
-  }
   if (body.email !== undefined || !partial) {
-    let email = str(body.email, 150).toLowerCase();
-    if (!email && out.nis) email = `${out.nis.toLowerCase()}@siswa.local`;
-    if (!email) throw new HttpError('Email atau NIS wajib diisi.');
+    const email = str(body.email, 150).toLowerCase();
+    if (!email) throw new HttpError('Email wajib diisi.');
     if (!EMAIL_RE.test(email)) throw new HttpError('Format email tidak valid.');
     out.email = email;
-  }
-  if (body.classId !== undefined) {
-    out.classId = body.classId ? toInt(body.classId, null) : null;
-    if (out.classId) {
-      const [c] = await pool.query('SELECT id FROM classes WHERE id = ?', [out.classId]);
-      if (!c.length) throw new HttpError('Kelas tidak ditemukan.');
-    }
   }
   if (out.email) {
     const [dup] = await pool.query('SELECT id FROM users WHERE LOWER(email) = ? AND id <> ?', [out.email, ignoreId || 0]);
     if (dup.length) throw new HttpError(`Email ${out.email} sudah dipakai.`, 409);
-  }
-  if (out.nis) {
-    const [dup] = await pool.query('SELECT id FROM users WHERE nis = ? AND id <> ?', [out.nis, ignoreId || 0]);
-    if (dup.length) throw new HttpError(`NIS ${out.nis} sudah dipakai.`, 409);
   }
   return out;
 }
@@ -93,9 +75,9 @@ router.post('/', wrap(async (req, res) => {
   const password = str(req.body.password, 72) || generatePassword();
   if (req.body.password && password.length < 8) throw new HttpError('Password minimal 8 karakter.');
   const [r] = await pool.query(
-    `INSERT INTO users (name, email, password, role, nis, class_id, must_change_password, created_ms)
-     VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
-    [v.name, v.email, await bcrypt.hash(password, 10), v.role, v.nis || null, v.classId || null, Date.now()]
+    `INSERT INTO users (name, email, password, role, must_change_password, created_ms)
+     VALUES (?, ?, ?, ?, 1, ?)`,
+    [v.name, v.email, await bcrypt.hash(password, 10), v.role, Date.now()]
   );
   await audit(req, 'user_create', v.email, v.role);
   res.status(201).json({ id: r.insertId, email: v.email, password });
@@ -116,9 +98,7 @@ router.put('/:id', wrap(async (req, res) => {
   const push = (col, val) => { sets.push(`${col} = ?`); args.push(val); };
   if (v.name !== undefined) push('name', v.name);
   if (v.email !== undefined) push('email', v.email);
-  if (v.nis !== undefined) push('nis', v.nis);
   if (v.role !== undefined) push('role', v.role);
-  if (v.classId !== undefined) push('class_id', v.classId);
   if (body.isActive !== undefined) {
     push('is_active', body.isActive ? 1 : 0);
     if (!body.isActive) push('session_id', null); // langsung keluar dari semua perangkat
@@ -171,30 +151,18 @@ async function importStudents(req, rows) {
 
   const created = [];
   const errors = [];
-  const classCache = new Map();
-
-  const classIdOf = async (name) => {
-    const key = str(name, 50);
-    if (!key) return null;
-    if (classCache.has(key)) return classCache.get(key);
-    await pool.query('INSERT IGNORE INTO classes (name, created_at) VALUES (?, ?)', [key, Date.now()]);
-    const [c] = await pool.query('SELECT id FROM classes WHERE name = ?', [key]);
-    classCache.set(key, c[0].id);
-    return c[0].id;
-  };
 
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i] || {};
     try {
-      const classId = await classIdOf(r.kelas || r.className);
-      const v = await validateUser({ name: r.nama || r.name, nis: r.nis, email: r.email, role: 'siswa', classId });
+      const v = await validateUser({ name: r.nama || r.name, email: r.email, role: 'siswa' });
       const password = generatePassword();
       await pool.query(
-        `INSERT INTO users (name, email, password, role, nis, class_id, must_change_password, created_ms)
-         VALUES (?, ?, ?, 'siswa', ?, ?, 1, ?)`,
-        [v.name, v.email, await bcrypt.hash(password, 10), v.nis || null, v.classId || null, Date.now()]
+        `INSERT INTO users (name, email, password, role, must_change_password, created_ms)
+         VALUES (?, ?, ?, 'siswa', 1, ?)`,
+        [v.name, v.email, await bcrypt.hash(password, 10), Date.now()]
       );
-      created.push({ nama: v.name, nis: v.nis || '', email: v.email, kelas: str(r.kelas || r.className, 50), password });
+      created.push({ nama: v.name, email: v.email, password });
     } catch (err) {
       errors.push({ row: i + 1, message: err.message });
     }
@@ -218,14 +186,14 @@ router.post('/import-excel', xlUpload, wrap(async (req, res) => {
   const heads = {};
   ws.getRow(1).eachCell((c, col) => { heads[String(c.text || '').trim().toLowerCase()] = col; });
   const col = (names) => names.map((n) => heads[n]).find(Boolean);
-  const cNama = col(['nama', 'name']); const cNis = col(['nis']); const cKelas = col(['kelas', 'class']); const cEmail = col(['email']);
-  if (!cNama || (!cNis && !cEmail)) throw new HttpError('Baris pertama harus berisi header: nama, nis, kelas (opsional: email).');
+  const cNama = col(['nama', 'name']); const cEmail = col(['email']);
+  if (!cNama || !cEmail) throw new HttpError('Baris pertama harus berisi header: nama, email.');
   const rows = [];
   for (let r = 2; r <= ws.rowCount; r++) {
     const row = ws.getRow(r);
     if (!row.hasValues) continue;
     const get = (c) => (c ? String(row.getCell(c).text || '').trim() : '');
-    rows.push({ nama: get(cNama), nis: get(cNis), kelas: get(cKelas), email: get(cEmail) });
+    rows.push({ nama: get(cNama), email: get(cEmail) });
   }
   res.json(await importStudents(req, rows));
 }));
@@ -233,10 +201,10 @@ router.post('/import-excel', xlUpload, wrap(async (req, res) => {
 router.get('/template-siswa.xlsx', wrap(async (req, res) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Siswa');
-  ws.columns = [{ header: 'nama', width: 28 }, { header: 'nis', width: 14 }, { header: 'kelas', width: 14 }, { header: 'email', width: 28 }];
+  ws.columns = [{ header: 'nama', width: 28 }, { header: 'email', width: 32 }];
   ws.getRow(1).font = { bold: true };
-  ws.addRow(['Budi Santoso', '1001', 'XII IPA 1', '']);
-  ws.addRow(['Siti Aminah', '1002', 'XII IPA 1', '']);
+  ws.addRow(['Budi Santoso', 'budi@contoh.com']);
+  ws.addRow(['Siti Aminah', 'siti@contoh.com']);
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', 'attachment; filename="template-siswa.xlsx"');
   res.send(Buffer.from(await wb.xlsx.writeBuffer()));

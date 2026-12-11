@@ -6,6 +6,7 @@ import 'core/app_navigator.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/pages/change_password_page.dart';
 import 'features/auth/presentation/pages/login_page.dart';
+import 'features/auth/presentation/pages/splash_page.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/dashboard/admin/presentation/pages/admin_dashboard_page.dart';
 import 'features/student_dashboard/presentation/pages/student_dashboard_page.dart';
@@ -48,21 +49,58 @@ class MyApp extends StatelessWidget {
 
 /// Menentukan layar utama dari status login: splash → login → ganti password
 /// (akun baru) → beranda sesuai role.
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  /// Logo tampil minimal selama ini setiap aplikasi baru dibuka.
+  static const _minSplash = Duration(milliseconds: 2500);
+  bool _splashDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(_minSplash, () {
+      if (mounted) setState(() => _splashDone = true);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
-    if (!auth.ready) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final Widget page;
+    // Belum sesi tersimpan? Setelah logo: login. Sudah pernah login di perangkat ini
+    // (token masih berlaku): langsung ke beranda tanpa login ulang.
+    if (!auth.ready || !_splashDone) {
+      page = const SplashPage(key: ValueKey('splash'));
+    } else if (!auth.isLoggedIn) {
+      page = const LoginPage(key: ValueKey('login'));
+    } else if (auth.mustChangePassword) {
+      page = const ChangePasswordPage(key: ValueKey('change'), forced: true);
+    } else if (auth.userRole == 'siswa') {
+      page = const StudentDashboardPage(key: ValueKey('student'));
+    } else {
+      page = const AdminDashboardPage(key: ValueKey('admin'));
     }
-    if (!auth.isLoggedIn) return const LoginPage();
-    if (auth.mustChangePassword) {
-      return const ChangePasswordPage(forced: true);
-    }
-    if (auth.userRole == 'siswa') return const StudentDashboardPage();
-    return const AdminDashboardPage();
+
+    // Perpindahan login <-> beranda memudar halus, bukan berganti mendadak
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 350),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero).animate(animation),
+          child: child,
+        ),
+      ),
+      child: page,
+    );
   }
 }

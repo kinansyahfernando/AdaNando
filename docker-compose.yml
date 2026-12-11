@@ -35,7 +35,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?isi JWT_SECRET di .env (min. 32 karakter)}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@sekolahmu.sch.id}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      ALLOW_REGISTER: ${ALLOW_REGISTER:-false}
+      ALLOW_REGISTER: ${ALLOW_REGISTER:-true}
       SINGLE_SESSION: ${SINGLE_SESSION:-true}
       TRUST_PROXY: "1"
       WEB_DIR: /web

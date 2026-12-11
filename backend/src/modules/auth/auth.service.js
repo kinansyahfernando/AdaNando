@@ -17,16 +17,9 @@ const checkPasswordPolicy = (password) => {
   if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) throw new HttpError('Password harus memuat huruf dan angka.');
 };
 
-const publicUser = (u, className = null) => ({
-  id: u.id, name: u.name, email: u.email, role: u.role, nis: u.nis || null,
-  classId: u.class_id || null, className, mustChangePassword: !!u.must_change_password,
+const publicUser = (u) => ({
+  id: u.id, name: u.name, email: u.email, role: u.role, mustChangePassword: !!u.must_change_password,
 });
-
-const classNameOf = async (classId) => {
-  if (!classId) return null;
-  const [rows] = await pool.query('SELECT name FROM classes WHERE id = ?', [classId]);
-  return rows[0] ? rows[0].name : null;
-};
 
 // ts = waktu penerbitan (ms). Dipakai untuk mencabut semua token lama saat pengguna keluar / ganti password.
 const issueToken = (user, sid, ts = Date.now()) =>
@@ -34,12 +27,12 @@ const issueToken = (user, sid, ts = Date.now()) =>
 
 const login = async (req, identifier, password) => {
   const id = str(identifier, 150).toLowerCase();
-  if (!id || !password) throw new HttpError('Email/NIS dan password wajib diisi.');
+  if (!id || !password) throw new HttpError('Email dan password wajib diisi.');
   if (!env.jwtSecret) throw new HttpError('Server belum dikonfigurasi (JWT_SECRET kosong).', 500);
 
   const [rows] = await pool.query(
-    'SELECT * FROM users WHERE LOWER(email) = ? OR nis = ? LIMIT 1',
-    [id, str(identifier, 30)]
+    'SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1',
+    [id]
   );
   const user = rows[0];
   const now = Date.now();
@@ -62,7 +55,7 @@ const login = async (req, identifier, password) => {
       }
     }
     await audit(req, 'login_failed', id, null, user ? user.id : null);
-    throw new HttpError('Email/NIS atau password salah.', 401);
+    throw new HttpError('Email atau password salah.', 401);
   }
 
   if (!user.is_active) throw new HttpError('Akun dinonaktifkan. Hubungi admin sekolah.', 403);
@@ -77,13 +70,13 @@ const login = async (req, identifier, password) => {
   return {
     message: 'Login berhasil',
     token: issueToken(user, sid),
-    user: publicUser(user, await classNameOf(user.class_id)),
+    user: publicUser(user),
   };
 };
 
 const register = async (req, name, email, password) => {
   if (!env.allowRegister) {
-    throw new HttpError('Pendaftaran mandiri dinonaktifkan. Minta akun ke admin / wali kelas sekolahmu.', 403);
+    throw new HttpError('Pendaftaran mandiri dinonaktifkan. Minta akun ke admin.', 403);
   }
   const cleanName = str(name, 100);
   const cleanEmail = str(email, 150).toLowerCase();
@@ -105,7 +98,7 @@ const register = async (req, name, email, password) => {
 
 const me = async (user) => {
   const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [user.id]);
-  return { user: publicUser(rows[0], await classNameOf(rows[0].class_id)) };
+  return { user: publicUser(rows[0]) };
 };
 
 const changePassword = async (req, user, oldPassword, newPassword) => {

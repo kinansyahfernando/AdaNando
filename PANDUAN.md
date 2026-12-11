@@ -23,16 +23,16 @@ yang bisa dipakai di iPhone, laptop Windows, dan Chromebook tanpa instal apa pun
 - **Jawaban tersimpan otomatis** ke server (HP mati/ browser tertutup → lanjut dari titik terakhir).
 - **Nol toleransi (bawaan):** pindah tab/aplikasi, jendela kehilangan fokus, atau keluar layar penuh **langsung mengakhiri & mengumpulkan ujian**; tidak ada peringatan dan jumlah kesempatan tidak ditampilkan ke siswa. Copy-paste, klik kanan, PrintScreen, F12 dicatat. Guru bisa menaikkan batas per ujian di panel (angka 1 = langsung diakhiri, 0 = hanya dicatat).
 - **Kunci aplikasi:** Android memakai *screen pinning* (Home/Recent tidak bisa dipakai keluar); web/Chrome memakai layar penuh + penguncian tombol Esc. iPhone/Safari tidak bisa dikunci oleh browser, sehingga pelanggaran tetap diakhiri langsung.
-- **Layar ditutup (blur) saat jendela kehilangan fokus** (menyulitkan alat screenshot/Snipping Tool), **tanda air nama + NIS** di atas soal (foto layar bisa dilacak), layar HP tidak mati selama ujian, Android memblokir screenshot (FLAG_SECURE).
+- **Layar ditutup (blur) saat jendela kehilangan fokus** (menyulitkan alat screenshot/Snipping Tool), **tanda air nama + email** di atas soal (foto layar bisa dilacak), layar HP tidak mati selama ujian, Android memblokir screenshot (FLAG_SECURE).
 - **Satu akun = satu perangkat aktif.** Login di perangkat lain mengeluarkan yang lama (cegah joki/berbagi akun).
-- **Token ujian + jadwal buka/tutup + target kelas.** Siswa kelas lain tidak melihat ujiannya. Ujian ditutup tepat waktu.
+- **Token ujian + jadwal buka/tutup.** Ujian ditutup tepat waktu.
 - **Pembahasan terkunci** sampai ujian ditutup (mode bawaan), supaya siswa yang selesai duluan tidak membocorkan jawaban.
 - **Soal "khusus ujian"** tidak pernah muncul di mode Latihan, jadi kuncinya tidak bisa "dipanen" lewat latihan.
 - Kunci akun setelah 5× salah password, batas laju (rate limit) yang dihitung per akun/token — bukan per IP — supaya satu Wi-Fi sekolah dengan ratusan siswa tidak saling memblokir, header keamanan (helmet), CORS terbatas, password bcrypt, wajib ganti password awal, log aktivitas (audit).
 
 **Fitur sekolah yang dulu belum ada**
-- Panel web guru/admin: kelola siswa & kelas, **impor siswa dari CSV** (password acak + kartu login siap cetak), bank soal (**impor CSV**), mapel sekolah sendiri (bukan hanya UTBK), buat ujian terjadwal, **pantau ujian langsung** (siapa mengerjakan / terputus / melanggar), tambah waktu, kumpulkan paksa, izinkan ulang, **hasil + peringkat + ekspor Excel/CSV + analisis butir soal**, log aktivitas.
-- Sesi login tersimpan (tidak login ulang tiap buka), ganti password, login memakai NIS.
+- Panel web guru/admin: kelola siswa, **impor siswa dari CSV/Excel (nama, email)** (password acak + kartu login siap cetak), bank soal (**impor CSV**), mapel sekolah sendiri (bukan hanya UTBK), buat ujian terjadwal, **pantau ujian langsung** (siapa mengerjakan / terputus / melanggar), tambah waktu, kumpulkan paksa, izinkan ulang, **hasil + peringkat + ekspor Excel/CSV + analisis butir soal**, log aktivitas.
+- Sesi login tersimpan (tidak login ulang tiap buka), ganti password, login memakai email (siswa bisa daftar sendiri di aplikasi).
 
 ---
 
@@ -97,8 +97,8 @@ Siswa tanpa perangkat → sekolah menyediakan laptop lab; cukup buka alamat web 
 
 ## 5. Alur hari-H ujian
 
-1. **H-7:** Siswa → *Impor CSV* → unduh/cetak kartu login (NIS + password sementara). Siswa login sekali & ganti password.
-2. **H-3:** Bank Soal → tambah/impor soal, set pemakaian **ujian**. Ujian → *Buat Ujian* → pilih kelas, jadwal, durasi, jumlah soal, batas pelanggaran 1 (disarankan: langsung diakhiri). Cek peringatan bank soal. Klik *Terbitkan*.
+1. **H-7:** Siswa → *Impor CSV* → unduh/cetak kartu login (email + password sementara). Siswa login sekali & ganti password.
+2. **H-3:** Bank Soal → tambah/impor soal, set pemakaian **ujian**. Ujian → *Buat Ujian* → atur jadwal, durasi, jumlah soal, batas pelanggaran 1 (disarankan: langsung diakhiri). Cek peringatan bank soal. Klik *Terbitkan*.
 3. **H-1:** Uji coba dengan 2–3 siswa pada perangkat yang berbeda (laptop, iPhone, Android).
 4. **Hari-H:** Buka *Pantau Ujian*. Bagikan **token** (6 karakter, tertera di daftar ujian) di ruangan. Siswa terputus → otomatis lanjut saat tersambung; bila perlu **+Waktu**.
 5. **Selesai:** *Tutup* ujian (yang belum selesai dikumpulkan paksa, pembahasan terbuka). *Hasil* → **Unduh CSV (Excel)**; periksa *analisis butir soal* untuk soal yang kuncinya mungkin keliru.
@@ -109,7 +109,7 @@ Siswa tanpa perangkat → sekolah menyediakan laptop lab; cukup buka alamat web 
 
 Tidak ada sistem ujian online yang **100% tahan curang**. Yang dilakukan sistem ini: membuat curang **jauh lebih sulit dan tercatat**:
 
-- **Screenshot/foto layar.** Android APK memblokirnya. Di web/iPhone browser **tidak bisa memblokir**; yang ada hanya blur saat fokus hilang, tanda air nama+NIS, dan pelanggaran tercatat. Foto dari HP lain tidak terdeteksi — itu sebabnya soal diacak per siswa dan tanda air dipasang.
+- **Screenshot/foto layar.** Android APK memblokirnya. Di web/iPhone browser **tidak bisa memblokir**; yang ada hanya blur saat fokus hilang, tanda air nama+email, dan pelanggaran tercatat. Foto dari HP lain tidak terdeteksi — itu sebabnya soal diacak per siswa dan tanda air dipasang.
 - **Bantuan orang lain / HP kedua / AI.** Tidak terdeteksi perangkat lunak. Pengawas ruangan tetap perlu. Gunakan jadwal ketat, soal acak, dan batas waktu.
 - **Pelanggaran di iPhone:** iOS menidurkan Safari saat pindah aplikasi; kejadian terlapor begitu siswa kembali (dan tercatat saat itu).
 - **Kode klien bisa dibuka orang yang ahli**, tetapi karena kunci & nilai ada di server, hal terburuk yang bisa dilakukannya adalah mematikan deteksi pelanggaran — bukan mengubah nilai atau mengambil kunci.
@@ -143,7 +143,7 @@ Uji juga langsung di iPhone dan Android sebelum hari-H.
 | **Siswa** | Aplikasi ujian. |
 
 - **Arsip Excel (khusus admin):** menu *Arsip Excel (Admin)* → buat berkas Excel bank soal + kunci jawaban (semua / per mapel) atau naskah + kunci + hasil per ujian. Berkas disimpan di `backend/storage/exports` (di luar folder web), hanya bisa diunduh admin lewat API, dan setiap pembuatan/unduhan tercatat di Log Aktivitas. Excel tidak dienkripsi; hapus dari arsip bila tidak diperlukan. Sertakan `backend/storage` dalam backup.
-- **Beranda** menampilkan daftar langkah awal dengan kemajuan; **Pratinjau** soal dan naskah ujian (dengan kunci) tersedia untuk guru; **soal ganda** dicegah; **peringatan + bunyi** muncul di layar pantau saat peserta melanggar; **rekap per kelas** dan **Berita Acara** siap cetak ada di halaman Hasil.
+- **Beranda** menampilkan daftar langkah awal dengan kemajuan; **Pratinjau** soal dan naskah ujian (dengan kunci) tersedia untuk guru; **soal ganda** dicegah; **peringatan + bunyi** muncul di layar pantau saat peserta melanggar; **rekap peserta** dan **Berita Acara** siap cetak ada di halaman Hasil.
 - **Rumus matematika:** tulis di soal/pilihan/pembahasan dengan tanda dolar, mis. `$\frac{a}{b}$`, `$x^2$`, `$\sqrt{16}$`, atau `$$ ... $$` untuk rumus besar. Pratinjau muncul langsung di form soal; siswa melihat rumus tertata di aplikasi.
 - **Pengumuman** dari guru/admin tampil di beranda aplikasi siswa. **Impor siswa** bisa dari Excel (.xlsx) maupun CSV.
 

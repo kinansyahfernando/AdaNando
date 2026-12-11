@@ -35,7 +35,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Future<void> _open() async {
     final token = DioClient.token;
     // Token dibawa lewat #fragment (tidak dikirim ke server; panel langsung menghapusnya dari URL)
-    final url = (token != null && token.isNotEmpty) ? '$_panelUrl#sso=$token' : _panelUrl;
+    // Alamat aplikasi ini ikut dikirim agar panel tahu ke mana harus kembali saat admin menekan Keluar
+    final app = Uri.base.scheme.startsWith('http')
+        ? '&app=${Uri.encodeComponent(Uri.base.origin)}'
+        : '';
+    final url = (token != null && token.isNotEmpty)
+        ? '$_panelUrl#sso=$token$app'
+        : _panelUrl;
     final ok = await PanelRedirect.go(url);
     if (!ok && mounted) setState(() => _showFallback = true);
   }

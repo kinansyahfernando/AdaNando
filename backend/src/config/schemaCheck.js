@@ -5,12 +5,11 @@ const { pool } = require('./database');
 
 // tabel -> kolom penanda skema v3
 const REQUIRED = {
-  users: ['is_active', 'session_id', 'must_change_password', 'nis', 'logout_at'],
+  users: ['is_active', 'session_id', 'must_change_password', 'logout_at'],
   subtests: ['is_utbk'],
   questions: ['usage_type', 'passage', 'correct_index', 'image_url', 'option_images'],
   exams: ['sections', 'result_mode'],
   exam_attempts: ['plan', 'answers'],
-  classes: ['created_at'],
   practice_results: ['subtest_id'],
   announcements: ['title', 'expires_at'],
   export_files: ['file_id', 'kind'],

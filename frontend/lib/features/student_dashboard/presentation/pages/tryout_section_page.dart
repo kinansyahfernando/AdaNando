@@ -135,9 +135,10 @@ class _TryoutSectionPageState extends State<TryoutSectionPage> {
 
     final auth = context.read<AuthProvider>();
     final subtest = session.subtestFor(index);
+    // Tanda air di atas soal: nama + email, supaya foto layar bisa dilacak.
     final who = [
       auth.userName ?? '',
-      if ((auth.userNis ?? '').isNotEmpty) auth.userNis!,
+      auth.userEmail ?? '',
     ].where((e) => e.isNotEmpty).join(' · ');
 
     return TimedQuizPage(

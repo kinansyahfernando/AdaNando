@@ -142,7 +142,7 @@ class _TryoutStartPageState extends State<TryoutStartPage> {
                 _Rule(
                   icon: Icons.cloud_done_outlined,
                   text:
-                      'Jawabanmu tersimpan otomatis. Nama dan NIS tampil sebagai tanda air.',
+                      'Jawabanmu tersimpan otomatis. Nama dan email tampil sebagai tanda air.',
                 ),
               ],
             ),
@@ -453,7 +453,7 @@ class _Empty extends StatelessWidget {
           Icon(Icons.inbox_outlined, size: 48, color: AppColors.muted),
           SizedBox(height: 10),
           Text(
-            'Belum ada ujian untuk kelasmu',
+            'Belum ada ujian yang tersedia',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
           SizedBox(height: 4),

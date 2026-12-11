@@ -270,12 +270,6 @@ async function startExam(req, user, examId, token) {
       if (a.status === 'running') return buildState(conn, a, exam);
     }
 
-    // Target kelas
-    const [targets] = await conn.query('SELECT class_id FROM exam_classes WHERE exam_id = ?', [exam.id]);
-    if (targets.length && !targets.some((t) => t.class_id === user.classId)) {
-      throw new HttpError('Ujian ini tidak ditujukan untuk kelasmu.', 403);
-    }
-
     const now = Date.now();
     if (exam.startAt != null && now < exam.startAt) throw new HttpError('Ujian belum dimulai. Tunggu sesuai jadwal.', 409);
     if (exam.endAt != null && now >= exam.endAt) throw new HttpError('Waktu ujian sudah berakhir.', 409);

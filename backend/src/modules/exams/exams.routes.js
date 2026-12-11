@@ -39,17 +39,11 @@ const loadExam = async (id) => {
   return parseExam(rows[0]);
 };
 
-const classIdsOf = async (examId) => {
-  const [rows] = await pool.query('SELECT class_id FROM exam_classes WHERE exam_id = ?', [examId]);
-  return rows.map((r) => r.class_id);
-};
-
 const examOut = async (exam) => ({
   id: exam.id, title: exam.title, description: exam.description, kind: exam.kind, status: exam.status,
   sections: exam.sections, startAt: exam.startAt, endAt: exam.endAt, accessToken: exam.accessToken,
   maxAttempts: exam.maxAttempts, maxViolations: exam.maxViolations,
   shuffleQuestions: exam.shuffleQuestions, shuffleOptions: exam.shuffleOptions, resultMode: exam.resultMode,
-  classIds: await classIdsOf(exam.id),
   totalQuestions: totalQuestions(exam), totalSeconds: totalSeconds(exam),
 });
 
@@ -76,13 +70,8 @@ async function readBody(body, { existing = null } = {}) {
     sections = n.sections;
     warnings = n.warnings;
   }
-  const classIds = Array.isArray(b.classIds) ? [...new Set(b.classIds.map((x) => toInt(x, 0)).filter(Boolean))] : [];
-  if (classIds.length) {
-    const [found] = await pool.query('SELECT id FROM classes WHERE id IN (?)', [classIds]);
-    if (found.length !== classIds.length) throw new HttpError('Ada kelas target yang tidak ditemukan.');
-  }
   return {
-    title, sections, warnings, startAt, endAt, resultMode, classIds,
+    title, sections, warnings, startAt, endAt, resultMode,
     description: str(b.description, 2000) || null,
     maxAttempts: clampInt(b.maxAttempts, 0, 20, 1),
     maxViolations: clampInt(b.maxViolations, 0, 50, 1),
@@ -91,11 +80,6 @@ async function readBody(body, { existing = null } = {}) {
     useToken: b.useToken !== false,
   };
 }
-
-const setClasses = async (examId, classIds) => {
-  await pool.query('DELETE FROM exam_classes WHERE exam_id = ?', [examId]);
-  for (const c of classIds) await pool.query('INSERT INTO exam_classes (exam_id, class_id) VALUES (?, ?)', [examId, c]);
-};
 
 // ---------------------------------------------------------------- daftar & detail
 
@@ -131,7 +115,6 @@ router.post('/', wrap(async (req, res) => {
     [v.title, v.description, JSON.stringify(v.sections), v.startAt, v.endAt, v.useToken ? makeToken() : null,
       v.maxAttempts, v.maxViolations, v.shuffleQuestions, v.shuffleOptions, v.resultMode, req.user.id, Date.now()]
   );
-  await setClasses(r.insertId, v.classIds);
   await audit(req, 'exam_create', String(r.insertId), v.title);
   res.status(201).json({ id: r.insertId, warnings: v.warnings });
 }));
@@ -157,7 +140,6 @@ router.put('/:id', wrap(async (req, res) => {
     [v.title, v.description, JSON.stringify(v.sections), v.startAt, v.endAt, token, v.maxAttempts, v.maxViolations,
       v.shuffleQuestions, v.shuffleOptions, v.resultMode, Date.now(), exam.id]
   );
-  await setClasses(exam.id, v.classIds);
   await audit(req, 'exam_update', String(exam.id), v.title);
   res.json({ message: 'Tersimpan.', warnings: v.warnings, sectionsLocked: n > 0 });
 }));
@@ -216,7 +198,6 @@ router.delete('/:id', wrap(async (req, res) => {
       await conn.query('DELETE FROM practice_results WHERE attempt_id IN (?)', [ids]); // riwayat Potensi dari ujian ini
       await conn.query('DELETE FROM exam_attempts WHERE id IN (?)', [ids]);
     }
-    await conn.query('DELETE FROM exam_classes WHERE exam_id = ?', [exam.id]);
     await conn.query('DELETE FROM exams WHERE id = ?', [exam.id]);
   });
   await audit(req, 'exam_delete', String(exam.id), `${exam.title} (${n} percobaan siswa ikut dihapus)`);
@@ -229,8 +210,8 @@ router.get('/:id/monitor', wrap(async (req, res) => {
   const exam = await loadExam(req.params.id);
   const now = Date.now();
   const [rows] = await pool.query(
-    `SELECT a.*, u.name, u.nis, c.name AS class_name
-       FROM exam_attempts a JOIN users u ON u.id = a.user_id LEFT JOIN classes c ON c.id = u.class_id
+    `SELECT a.*, u.name
+       FROM exam_attempts a JOIN users u ON u.id = a.user_id
       WHERE a.exam_id = ? AND COALESCE(a.end_reason,'') <> 'reset' ORDER BY a.id DESC`, [exam.id]
   );
   // pelanggaran terakhir tiap peserta (untuk peringatan langsung di layar pantau)
@@ -252,7 +233,7 @@ router.get('/:id/monitor', wrap(async (req, res) => {
     const lastSeen = a.last_seen_at == null ? null : Number(a.last_seen_at);
     seen.add(a.user_id);
     items.push({
-      attemptId: a.id, userId: a.user_id, name: a.name, nis: a.nis, className: a.class_name,
+      attemptId: a.id, userId: a.user_id, name: a.name,
       status: a.status, endReason: a.end_reason,
       section: a.current_section + 1, sectionCount: exam.sections.length,
       answered, sectionQuestions: (planSecs[a.current_section] || { items: [] }).items.length,
@@ -263,15 +244,8 @@ router.get('/:id/monitor', wrap(async (req, res) => {
   }
 
   // Siswa target yang belum membuka ujian
-  const classIds = await classIdsOf(exam.id);
-  const where = ["u.role = 'siswa'", 'u.is_active = 1'];
-  const args = [];
-  if (classIds.length) { where.push('u.class_id IN (?)'); args.push(classIds); }
-  const [students] = await pool.query(
-    `SELECT u.id, u.name, u.nis, c.name AS class_name FROM users u LEFT JOIN classes c ON c.id = u.class_id
-      WHERE ${where.join(' AND ')} ORDER BY u.name`, args
-  );
-  const notStarted = students.filter((s) => !seen.has(s.id)).map((s) => ({ userId: s.id, name: s.name, nis: s.nis, className: s.class_name }));
+  const [students] = await pool.query(`SELECT id, name FROM users WHERE role = 'siswa' AND is_active = 1 ORDER BY name`);
+  const notStarted = students.filter((s) => !seen.has(s.id)).map((s) => ({ userId: s.id, name: s.name }));
 
   res.json({
     exam: { id: exam.id, title: exam.title, status: exam.status },
@@ -333,12 +307,12 @@ router.get('/:id/attempts/:attemptId/violations', wrap(async (req, res) => {
 async function buildResults(exam) {
   const [rows] = await pool.query(
     `SELECT a.id, a.user_id, a.status, a.end_reason, a.violations, a.started_at, a.finished_at, a.total_questions,
-            u.name, u.nis, c.name AS class_name,
+            u.name,
             COALESCE(SUM(s.correct),0) AS correct, COALESCE(SUM(s.wrong),0) AS wrong, COALESCE(SUM(s.points),0) AS points
-       FROM exam_attempts a JOIN users u ON u.id = a.user_id LEFT JOIN classes c ON c.id = u.class_id
+       FROM exam_attempts a JOIN users u ON u.id = a.user_id
        LEFT JOIN attempt_sections s ON s.attempt_id = a.id
       WHERE a.exam_id = ? AND COALESCE(a.end_reason,'') <> 'reset'
-      GROUP BY a.id, a.user_id, a.status, a.end_reason, a.violations, a.started_at, a.finished_at, a.total_questions, u.name, u.nis, c.name`,
+      GROUP BY a.id, a.user_id, a.status, a.end_reason, a.violations, a.started_at, a.finished_at, a.total_questions, u.name`,
     [exam.id]
   );
   const total = totalQuestions(exam);
@@ -353,7 +327,7 @@ async function buildResults(exam) {
     const wrong = Number(r.wrong);
     const tq = Number(r.total_questions) || total; // jumlah soal yang diterima siswa tsb
     return {
-      attemptId: r.id, name: r.name, nis: r.nis, className: r.class_name, status: r.status, endReason: r.end_reason,
+      attemptId: r.id, name: r.name, status: r.status, endReason: r.end_reason,
       correct, wrong, blank: tq - correct - wrong, points: Number(r.points),
       score: tq ? Math.round((correct / tq) * 1000) / 10 : 0,
       violations: r.violations,
@@ -386,9 +360,9 @@ const REASONS = { done: 'Selesai', timeout: 'Waktu habis', violation: 'Pelanggar
 router.get('/:id/results.csv', wrap(async (req, res) => {
   const exam = await loadExam(req.params.id);
   const items = await buildResults(exam);
-  const rows = [['Peringkat', 'Nama', 'NIS', 'Kelas', 'Benar', 'Salah', 'Kosong', 'Poin', 'Nilai (0-100)', 'Pelanggaran', 'Status', 'Durasi (menit)']];
+  const rows = [['Peringkat', 'Nama', 'Benar', 'Salah', 'Kosong', 'Poin', 'Nilai (0-100)', 'Pelanggaran', 'Status', 'Durasi (menit)']];
   items.forEach((i) => rows.push([
-    i.rank, i.name, i.nis || '', i.className || '', i.correct, i.wrong, i.blank, i.points, i.score, i.violations,
+    i.rank, i.name, i.correct, i.wrong, i.blank, i.points, i.score, i.violations,
     i.status === 'running' ? 'Sedang mengerjakan' : REASONS[i.endReason] || i.endReason || '',
     i.durationSec == null ? '' : Math.round(i.durationSec / 6) / 10,
   ]));
@@ -398,32 +372,18 @@ router.get('/:id/results.csv', wrap(async (req, res) => {
   res.send(toCsv(rows));
 }));
 
-// Rekap per kelas
-router.get('/:id/class-summary', wrap(async (req, res) => {
+// Rekap keseluruhan peserta (satu baris)
+router.get('/:id/summary', wrap(async (req, res) => {
   const exam = await loadExam(req.params.id);
   const items = await buildResults(exam);
-  const classIds = await classIdsOf(exam.id);
-  const where = ["role = 'siswa'", 'is_active = 1'];
-  const args = [];
-  if (classIds.length) { where.push('class_id IN (?)'); args.push(classIds); }
-  const [targets] = await pool.query(
-    `SELECT c.name AS class_name, COUNT(*) AS n FROM users u LEFT JOIN classes c ON c.id = u.class_id WHERE ${where.map((w) => 'u.' + w).join(' AND ')} GROUP BY c.name`, args
-  );
-  const map = new Map();
-  targets.forEach((t) => map.set(t.class_name || '(tanpa kelas)', { className: t.class_name || '(tanpa kelas)', students: Number(t.n), participants: 0, finished: 0, scores: [], violations: 0 }));
-  items.forEach((i) => {
-    const k = i.className || '(tanpa kelas)';
-    const e = map.get(k) || { className: k, students: 0, participants: 0, finished: 0, scores: [], violations: 0 };
-    e.participants++; e.violations += i.violations || 0;
-    if (i.status === 'finished') { e.finished++; e.scores.push(i.score); }
-    map.set(k, e);
-  });
-  const avg = (a) => (a.length ? Math.round((a.reduce((n, x) => n + x, 0) / a.length) * 10) / 10 : 0);
+  const [[{ n }]] = await pool.query("SELECT COUNT(*) AS n FROM users WHERE role = 'siswa' AND is_active = 1");
+  const done = items.filter((i) => i.status === 'finished');
+  const scores = done.map((i) => i.score);
+  const avg = scores.length ? Math.round((scores.reduce((t, x) => t + x, 0) / scores.length) * 10) / 10 : 0;
   res.json({
-    items: [...map.values()].map((e) => ({
-      className: e.className, students: e.students, participants: e.participants, finished: e.finished, absent: Math.max(0, e.students - e.participants),
-      average: avg(e.scores), highest: e.scores.length ? Math.max(...e.scores) : 0, lowest: e.scores.length ? Math.min(...e.scores) : 0, violations: e.violations,
-    })).sort((a, b) => a.className.localeCompare(b.className)),
+    students: Number(n), participants: items.length, finished: done.length, absent: Math.max(0, Number(n) - items.length),
+    average: avg, highest: scores.length ? Math.max(...scores) : 0, lowest: scores.length ? Math.min(...scores) : 0,
+    violations: items.reduce((t, i) => t + (i.violations || 0), 0),
   });
 }));
 

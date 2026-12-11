@@ -482,9 +482,12 @@ router.get('/', wrap(async (req, res) => {
   const clause = 'WHERE ' + where.join(' AND ');
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM questions ${clause}`, args);
   const [rows] = await pool.query(
-    `SELECT * FROM questions ${clause} ORDER BY id DESC LIMIT ? OFFSET ?`, [...args, limit, (page - 1) * limit]
+    // Nomor urut = posisi soal di antara semua soal aktif (1 = soal paling awal). Soal baru otomatis dapat nomor terakhir.
+    `SELECT q.*, (SELECT COUNT(*) FROM questions n WHERE n.is_active = 1 AND n.id <= q.id) AS num
+       FROM questions q ${clause.replace(/\b(is_active|subtest_id|usage_type|text|passage)\b/g, 'q.$1')}
+       ORDER BY q.id ASC LIMIT ? OFFSET ?`, [...args, limit, (page - 1) * limit]
   );
-  res.json({ items: rows.map(out), total, page, limit });
+  res.json({ items: rows.map((r) => ({ ...out(r), number: Number(r.num) })), total, page, limit });
 }));
 
 router.get('/:id', wrap(async (req, res) => {

@@ -64,8 +64,8 @@ const SUBTESTS = [
 // Tabel dengan nama sama tapi struktur lama / berbeda (mis. sisa percobaan sebelumnya) tidak boleh
 // merusak migrasi: ganti namanya menjadi old_<nama>, lalu buat tabel baru yang benar.
 const EXPECTED = {
-  classes: 'created_at', subtests: 'is_utbk', questions: 'usage_type', exams: 'sections',
-  exam_classes: 'class_id', exam_attempts: 'plan', attempt_sections: 'section_idx',
+  subtests: 'is_utbk', questions: 'usage_type', exams: 'sections',
+  exam_attempts: 'plan', attempt_sections: 'section_idx',
   violation_logs: 'counted', audit_logs: 'actor_id',
 };
 const tableExists = async (name) => {
@@ -99,8 +99,6 @@ const quarantineOldTables = async () => {
       await pool.query("ALTER TABLE users MODIFY role VARCHAR(10) NOT NULL DEFAULT 'siswa'");
       console.log('   ~ users.role diubah dari ENUM menjadi VARCHAR (agar role "guru" bisa dipakai)');
     }
-    await addColumn('users', 'nis', 'VARCHAR(30) NULL');
-    await addColumn('users', 'class_id', 'INT NULL');
     await addColumn('users', 'is_active', 'TINYINT(1) NOT NULL DEFAULT 1');
     await addColumn('users', 'must_change_password', 'TINYINT(1) NOT NULL DEFAULT 0');
     await addColumn('users', 'failed_logins', 'INT NOT NULL DEFAULT 0');
@@ -109,12 +107,6 @@ const quarantineOldTables = async () => {
     await addColumn('users', 'last_login_at', 'BIGINT NULL');
     await addColumn('users', 'created_ms', 'BIGINT NULL');
     await addColumn('users', 'logout_at', 'BIGINT NULL');
-    if (!(await indexExists('users', 'uq_users_nis'))) {
-      await pool.query('ALTER TABLE users ADD UNIQUE KEY uq_users_nis (nis)');
-    }
-    if (!(await indexExists('users', 'idx_users_class'))) {
-      await pool.query('ALTER TABLE users ADD KEY idx_users_class (class_id)');
-    }
 
     await addColumn('exam_attempts', 'total_questions', 'INT NULL');
     await addColumn('questions', 'image_url', 'VARCHAR(255) NULL');
@@ -204,18 +196,16 @@ const quarantineOldTables = async () => {
     }
 
     if (demo) {
-      await pool.query("INSERT IGNORE INTO classes (name, created_at) VALUES ('XII IPA 1', ?)", [Date.now()]);
-      const [[cls]] = await pool.query("SELECT id FROM classes WHERE name = 'XII IPA 1'");
       const accounts = [
-        ['Guru Demo', 'guru@adanando.com', 'Guru12345', 'guru', null, null],
-        ['Siswa Demo', 'siswa@adanando.com', 'Siswa12345', 'siswa', '1001', cls.id],
+        ['Guru Demo', 'guru@adanando.com', 'Guru12345', 'guru'],
+        ['Siswa Demo', 'siswa@adanando.com', 'Siswa12345', 'siswa'],
       ];
-      for (const [name, email, pass, r, nis, classId] of accounts) {
+      for (const [name, email, pass, r] of accounts) {
         await pool.query(
-          `INSERT INTO users (name, email, password, role, nis, class_id, created_ms) VALUES (?, ?, ?, ?, ?, ?, ?)
-           ON DUPLICATE KEY UPDATE password = VALUES(password), role = VALUES(role), class_id = VALUES(class_id),
+          `INSERT INTO users (name, email, password, role, created_ms) VALUES (?, ?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE password = VALUES(password), role = VALUES(role),
              must_change_password = 0, failed_logins = 0, locked_until = NULL`,
-          [name, email, await bcrypt.hash(pass, 10), r, nis, classId, Date.now()]
+          [name, email, await bcrypt.hash(pass, 10), r, Date.now()]
         );
         console.log(`   + akun demo ${r}: ${email} / ${pass}`);
       }

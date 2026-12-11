@@ -27,7 +27,6 @@ examsRouter.use(authenticate, requirePasswordChanged, requireRole('siswa'));
 examsRouter.get('/', wrap(async (req, res) => {
   const user = req.user;
   const [exams] = await pool.query("SELECT * FROM exams WHERE status IN ('published','closed') ORDER BY (kind = 'tryout') DESC, COALESCE(start_at, created_at) DESC");
-  const [targets] = await pool.query('SELECT exam_id, class_id FROM exam_classes');
   const [attempts] = await pool.query(
     "SELECT id, exam_id, status, end_reason, started_at FROM exam_attempts WHERE user_id = ? AND COALESCE(end_reason,'') <> 'reset' ORDER BY id DESC", [user.id]
   );
@@ -43,8 +42,6 @@ examsRouter.get('/', wrap(async (req, res) => {
   const items = [];
   for (const row of exams) {
     const exam = parseExam(row);
-    const cls = targets.filter((t) => t.exam_id === exam.id).map((t) => t.class_id);
-    if (cls.length && !cls.includes(user.classId)) continue;
     const mine = attempts.filter((a) => a.exam_id === exam.id);
     const running = mine.find((a) => a.status === 'running');
     const last = mine[0] || null;

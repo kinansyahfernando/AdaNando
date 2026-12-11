@@ -28,8 +28,7 @@ class AuthProvider extends ChangeNotifier {
   int? userId;
   String? userRole; // 'admin' / 'guru' / 'siswa'
   String? userName;
-  String? userNis;
-  String? className;
+  String? userEmail;
   bool mustChangePassword = false;
 
   /// True sekali setelah login baru: admin / guru langsung dibawa ke panel web.
@@ -66,8 +65,7 @@ class AuthProvider extends ChangeNotifier {
     userId = user['id'] as int?;
     userRole = user['role']?.toString();
     userName = user['name']?.toString();
-    userNis = user['nis']?.toString();
-    className = user['className']?.toString();
+    userEmail = user['email']?.toString();
     mustChangePassword = user['mustChangePassword'] == true;
   }
 
@@ -158,8 +156,7 @@ class AuthProvider extends ChangeNotifier {
     userId = null;
     userRole = null;
     userName = null;
-    userNis = null;
-    className = null;
+    userEmail = null;
     mustChangePassword = false;
     autoOpenPanel = false;
     // Tutup semua halaman yang masih terbuka (ujian, hasil, dll)

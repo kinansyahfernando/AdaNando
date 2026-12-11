@@ -19,7 +19,7 @@ const authenticate = wrap(async (req, res, next) => {
   }
 
   const [rows] = await pool.query(
-    'SELECT id, name, email, role, nis, class_id, is_active, must_change_password, session_id, logout_at FROM users WHERE id = ?',
+    'SELECT id, name, email, role, is_active, must_change_password, session_id, logout_at FROM users WHERE id = ?',
     [payload.id]
   );
   const user = rows[0];
@@ -38,7 +38,7 @@ const authenticate = wrap(async (req, res, next) => {
 
   req.user = {
     id: user.id, name: user.name, email: user.email, role: user.role,
-    nis: user.nis, classId: user.class_id, mustChangePassword: !!user.must_change_password,
+    mustChangePassword: !!user.must_change_password,
   };
   next();
 });

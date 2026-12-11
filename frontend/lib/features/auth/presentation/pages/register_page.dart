@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../providers/auth_provider.dart';
+import 'login_page.dart' show AuthBrandPanel, AuthLogo;
+
+/// Layar daftar akun siswa. Tampilan senada dengan layar login:
+/// layar lebar = dua kolom (panel merek + form), HP = logo di atas kartu form.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
@@ -13,91 +18,257 @@ class _RegisterPageState extends State<RegisterPage> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
+  bool _hide = true;
+  String? _error;
 
-  void _handleRegister() async {
-    final provider = Provider.of<AuthProvider>(context, listen: false);
-    
-    // Kita panggil fungsi register di provider (nanti kita buat)
-    final success = await provider.register(
-      _nameController.text.trim(),
-      _emailController.text.trim(),
-      _passwordController.text.trim(),
-    );
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
 
+  /// Aturan sama dengan server: email valid, password 8-72 karakter, ada huruf dan angka.
+  String? _validate(String name, String email, String password, String confirm) {
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+      return 'Nama, email, dan password wajib diisi.';
+    }
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+      return 'Format email tidak valid.';
+    }
+    if (password.length < 8) return 'Password minimal 8 karakter.';
+    if (!RegExp(r'[A-Za-z]').hasMatch(password) || !RegExp(r'\d').hasMatch(password)) {
+      return 'Password harus memuat huruf dan angka.';
+    }
+    if (password != confirm) return 'Konfirmasi password tidak sama.';
+    return null;
+  }
+
+  Future<void> _handleRegister() async {
+    final provider = context.read<AuthProvider>();
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    final problem = _validate(name, email, password, _confirmController.text);
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    setState(() => _error = null);
+
+    final registered = await provider.register(name, email, password);
     if (!mounted) return;
+    if (!registered) {
+      setState(() => _error = provider.errorMessage ?? 'Pendaftaran gagal.');
+      return;
+    }
 
-    if (success) {
+    // Akun jadi: langsung masuk supaya tidak perlu mengetik ulang.
+    final loggedIn = await provider.login(email, password);
+    if (!mounted) return;
+    if (!loggedIn) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pendaftaran Berhasil! Silakan Login.'), backgroundColor: Colors.green),
-      );
-      Navigator.of(context).pop();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(provider.errorMessage ?? 'Pendaftaran Gagal'), backgroundColor: Colors.red),
+        const SnackBar(
+          content: Text('Pendaftaran berhasil! Silakan masuk.'),
+          backgroundColor: AppColors.success,
+        ),
       );
     }
+    Navigator.of(context).pop(); // AuthGate sudah menampilkan beranda bila login berhasil
+  }
+
+  InputDecoration _decoration(String label, IconData icon, {Widget? suffix, String? helper}) {
+    return InputDecoration(
+      labelText: label,
+      helperText: helper,
+      prefixIcon: Icon(icon),
+      suffixIcon: suffix,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+    );
+  }
+
+  Widget _form(AuthProvider auth, {required bool showBrand}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showBrand) ...[
+          const Center(child: AuthLogo(size: 120)),
+          const SizedBox(height: 10),
+        ],
+        const Text(
+          'Buat akun baru ✨',
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Daftar gratis dan mulai latihan soal',
+          style: TextStyle(color: AppColors.muted),
+        ),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(12),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                  child: _error == null
+                      ? const SizedBox(width: double.infinity)
+                      : Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.dangerSoft,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.info_outline, color: AppColors.danger),
+                                const SizedBox(width: 10),
+                                Expanded(child: Text(_error!)),
+                              ],
+                            ),
+                          ),
+                        ),
+                ),
+                TextField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
+                  decoration: _decoration('Nama lengkap', Icons.person_outline),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: _decoration('Email', Icons.mail_outline),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: _hide,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.newPassword],
+                  decoration: _decoration(
+                    'Password',
+                    Icons.lock_outline,
+                    helper: 'Minimal 8 karakter, memuat huruf dan angka',
+                    suffix: IconButton(
+                      icon: Icon(_hide ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () => setState(() => _hide = !_hide),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _confirmController,
+                  obscureText: _hide,
+                  onSubmitted: (_) => _handleRegister(),
+                  autofillHints: const [AutofillHints.newPassword],
+                  decoration: _decoration('Ulangi password', Icons.lock_reset_outlined),
+                ),
+                const SizedBox(height: 20),
+                auth.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : FilledButton(
+                        onPressed: _handleRegister,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 52),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: const Text(
+                          'DAFTAR',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Sudah punya akun? Masuk'),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = Provider.of<AuthProvider>(context);
+    final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Daftar Akun')),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Nama Lengkap',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.person),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.email),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Password',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.lock),
-                ),
-              ),
-              const SizedBox(height: 24),
-              authProvider.isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ElevatedButton(
-                      onPressed: _handleRegister,
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        backgroundColor: Colors.blue,
-                        foregroundColor: Colors.white,
+      backgroundColor: AppColors.background,
+      body: LayoutBuilder(
+        builder: (context, c) {
+          final wide = c.maxWidth >= 860;
+          if (wide) {
+            return Row(
+              children: [
+                const Expanded(flex: 5, child: AuthBrandPanel()),
+                Expanded(
+                  flex: 4,
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(32),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: _form(auth, showBrand: false),
                       ),
-                      child: const Text('DAFTAR', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                     ),
-            ],
-              ),
+                  ),
+                ),
+              ],
+            );
+          }
+          return SafeArea(
+            child: Stack(
+              children: [
+                Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: _form(auth, showBrand: true),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 4,
+                  top: 4,
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

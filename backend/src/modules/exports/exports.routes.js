@@ -123,8 +123,8 @@ async function buildExam(examId) {
   addKeySheet(wb, keySections);
   const results = await require('../exams/exams.routes').buildResults(exam);
   const hs = wb.addWorksheet('Hasil Siswa');
-  hs.columns = ['Peringkat', 'Nama', 'NIS', 'Kelas', 'Benar', 'Salah', 'Kosong', 'Poin', 'Nilai', 'Pelanggaran', 'Status'].map((h, k) => ({ header: h, key: String(k), width: k === 1 ? 30 : 12 }));
-  results.forEach((r) => hs.addRow([r.rank, r.name, r.nis || '', r.className || '', r.correct, r.wrong, r.blank, r.points, r.score, r.violations, r.endReason || r.status]));
+  hs.columns = ['Peringkat', 'Nama', 'Benar', 'Salah', 'Kosong', 'Poin', 'Nilai', 'Pelanggaran', 'Status'].map((h, k) => ({ header: h, key: String(k), width: k === 1 ? 30 : 12 }));
+  results.forEach((r) => hs.addRow([r.rank, r.name, r.correct, r.wrong, r.blank, r.points, r.score, r.violations, r.endReason || r.status]));
   header(hs);
   return { wb, count: total, title: exam.title };
 }

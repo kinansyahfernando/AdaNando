@@ -25,11 +25,7 @@ class AccountPage extends StatelessWidget {
         ? 'Admin'
         : auth.userRole == 'guru'
         ? 'Guru'
-        : [
-            'Siswa',
-            if ((auth.className ?? '').isNotEmpty) auth.className!,
-            if ((auth.userNis ?? '').isNotEmpty) 'NIS ${auth.userNis}',
-          ].join(' · ');
+        : 'Siswa';
     final initial = name.substring(0, 1).toUpperCase();
 
     return SafeArea(

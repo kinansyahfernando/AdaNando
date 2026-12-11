@@ -103,7 +103,7 @@ class TimedQuizPage extends StatefulWidget {
   )?
   onViolationEvent;
 
-  /// Teks tanda air di atas soal (nama + NIS) supaya foto layar bisa dilacak.
+  /// Teks tanda air di atas soal (nama + email) supaya foto layar bisa dilacak.
   final String? watermark;
 
   @override
@@ -1120,7 +1120,7 @@ class _BottomBar extends StatelessWidget {
 
 // ───────────────────────── Tanda air ─────────────────────────
 
-/// Tulisan nama + NIS yang diulang miring di atas soal. Tidak menghalangi sentuhan.
+/// Tulisan nama + email yang diulang miring di atas soal. Tidak menghalangi sentuhan.
 class _Watermark extends StatelessWidget {
   const _Watermark({required this.text});
 

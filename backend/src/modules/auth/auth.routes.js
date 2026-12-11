@@ -9,7 +9,7 @@ const router = express.Router();
 
 // Pengaturan publik yang dibutuhkan layar login
 router.get('/config', (req, res) => {
-  res.json({ allowRegister: env.allowRegister, appName: 'AdaNando' });
+  res.json({ allowRegister: env.allowRegister, appName: 'AdaNando', appUrl: env.appUrl || (req.app.locals.webServed ? '/' : null) });
 });
 
 router.post("/login", loginLimiter, wrap(async (req, res) => {
