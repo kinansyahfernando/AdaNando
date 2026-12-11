@@ -3,33 +3,33 @@ const mysql = require('mysql2/promise');
 require('dotenv').config();
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || '127.0.0.1',
+  host: process.env.DB_HOST || '127.0.0.1', // 127.0.0.1, bukan 'localhost' (hindari masalah IPv6)
   port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'db_utbk',
   waitForConnections: true,
   connectionLimit: Number(process.env.DB_POOL) || 20,
-  connectTimeout: 5000,
+  connectTimeout: Number(process.env.DB_CONNECT_TIMEOUT) || 10000,
   charset: 'utf8mb4',
+  // BIGINT (waktu epoch ms) dikembalikan sebagai angka, bukan string
   supportBigNumbers: true,
   bigNumberStrings: false,
-  // TAMBAHKAN BAGIAN INI UNTUK TIDB CLOUD
-  ssl: {
-    minVersion: 'TLSv1.2',
-    rejectUnauthorized: true
-  }
+  // TiDB Cloud / database cloud lain mewajibkan SSL: isi DB_SSL=true di .env (atau Variables Railway)
+  ...(String(process.env.DB_SSL).toLowerCase() === 'true'
+    ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }
+    : {}),
 });
 
 async function testConnection() {
   try {
     const conn = await pool.getConnection();
-    console.log('✅ MySQL terhubung ke Cloud (TiDB)');
+    console.log('✅ MySQL terhubung');
     conn.release();
     return true;
   } catch (err) {
     console.error('❌ Gagal konek MySQL:', err.message);
-    console.error('   Pastikan kredensial di file .env sudah benar dan menggunakan SSL.');
+    console.error('   Pastikan MySQL menyala dan DB_* di file .env benar.');
     return false;
   }
 }
@@ -37,6 +37,11 @@ async function testConnection() {
 const RETRYABLE = new Set(['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Jalankan fn(conn) di dalam satu transaksi. Commit bila sukses, rollback bila error.
+ * Bila terjadi deadlock (wajar saat ratusan siswa menekan "Mulai" bersamaan) transaksi
+ * diulang otomatis, sehingga siswa tidak melihat error. fn harus aman diulang.
+ */
 async function withTransaction(fn) {
   for (let attempt = 1; ; attempt++) {
     const conn = await pool.getConnection();

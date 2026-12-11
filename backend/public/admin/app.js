@@ -176,6 +176,8 @@ const NAV = [
   ['archive', 'Arsip Excel (Admin)', ['admin']],
   ['audit', 'Log Aktivitas', ['admin']],
 ];
+// Menu bawah di HP: 4 menu terpenting + "Lainnya" (membuka daftar menu lengkap)
+const BOTTOM = [['dashboard', 'Beranda', '🏠'], ['monitor', 'Pantau', '📡'], ['exams', 'Ujian', '📝'], ['questions', 'Soal', '📚']];
 const VIEWS = {};
 let main;
 
@@ -185,11 +187,22 @@ function shell(route) {
   main.append(h('div', { class: 'topbar noprint' },
     h('span', { class: 'who-chip' }, `${me.name} · ${me.role}`),
     h('button', { class: 'logout', onclick: () => confirmBox('Keluar dari panel? Kamu akan kembali ke halaman login.', async () => { logout(); }, 'Ya, keluar') }, 'Keluar ⎋')));
-  $app.append(h('div', { class: 'layout' },
+  // Layar kecil: sidebar menjadi laci yang dibuka tombol ☰ (CSS menyembunyikan bar ini di layar lebar)
+  const layout = h('div', { class: 'layout' },
+    h('div', { class: 'mbar noprint' },
+      h('img', { src: 'favicon.png', alt: '' }), h('b', { class: 'grow' }, 'AdaNando'),
+      h('button', { class: 'mlogout', onclick: () => confirmBox('Keluar dari panel?', async () => { logout(); }, 'Ya, keluar') }, 'Keluar ⎋')),
+    h('div', { class: 'scrim', onclick: () => layout.classList.remove('navopen') }),
     h('nav', { class: 'side' }, h('div', { class: 'brand' }, h('img', { src: 'favicon.png', alt: '' }), 'AdaNando'),
-      ...NAV.filter((n) => n[2].includes(me.role)).map(([k, label]) => h('a', { class: k === route.name ? 'on' : '', href: '#/' + k }, label)),
+      ...NAV.filter((n) => n[2].includes(me.role)).map(([k, label]) => h('a', { class: k === route.name ? 'on' : '', href: '#/' + k, onclick: () => layout.classList.remove('navopen') }, label)),
       h('div', { class: 'who' }, h('div', {}, me.name), h('div', {}, me.role))),
-    main));
+    h('nav', { class: 'bnav noprint' },
+      ...BOTTOM.filter(([k]) => NAV.some((n) => n[0] === k && n[2].includes(me.role))).map(([k, label, ico]) =>
+        h('a', { class: k === route.name ? 'on' : '', href: '#/' + k }, h('span', { class: 'ico' }, ico), label)),
+      h('button', { class: BOTTOM.some(([k]) => k === route.name) ? '' : 'on', onclick: () => layout.classList.toggle('navopen') },
+        h('span', { class: 'ico' }, '☰'), 'Lainnya')),
+    main);
+  $app.append(layout);
 }
 
 function parseRoute() {

@@ -45,7 +45,6 @@ label{display:block;font-weight:600;margin:10px 0 4px}label.inline{display:inlin
 .pill{display:inline-block;background:#eff6ff;color:#1e40af;border-radius:6px;padding:1px 7px;font-size:12px;margin:2px 2px 0 0}
 .token{font:700 20px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;background:#eff6ff;padding:4px 12px;border-radius:8px}
 .bar-pct{height:8px;border-radius:99px;background:#e2e8f0;overflow:hidden;min-width:80px}.bar-pct i{display:block;height:100%;background:var(--primary)}
-@media(max-width:800px){.layout{flex-direction:column}.side{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;gap:4px;padding:8px}.side .brand{padding:6px 10px}.side .who{display:none}.main{padding:14px}}
 @media print{.side,.noprint{display:none!important}.main{padding:0}}
 
 .thumb{max-height:110px;max-width:100%;border-radius:8px;border:1px solid var(--line);display:block;margin:4px 0;background:#fff}
@@ -73,3 +72,63 @@ button.logout{background:#fff;color:var(--bad);border-color:#fecaca;font-weight:
 .login h1,.login .muted{text-align:center}
 
 .side{overflow-y:auto}
+
+/* ===== Responsive: HP, tablet, laptop, layar lebar ===== */
+html{-webkit-text-size-adjust:100%}
+img,video,svg{max-width:100%}
+.main{overflow-wrap:anywhere}
+.mbar,.scrim,.bnav{display:none}
+.side{height:100vh;height:100dvh}
+
+/* Tablet landscape / laptop kecil: sidebar lebih ramping */
+@media(min-width:901px) and (max-width:1100px){.side{width:200px}.main{padding:18px}}
+
+/* Tablet & HP: sidebar jadi laci (drawer) yang dibuka dengan tombol ☰ */
+@media(max-width:900px){
+  .layout{display:block}
+  .mbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:40;background:#0f172a;color:#fff;padding:8px 14px;font-size:17px}
+  .mbar .grow{flex:1}
+  .mbar img{width:30px;height:30px;border-radius:8px;background:#fff}
+  .mbar .mlogout{background:transparent;color:#fecaca;border:1px solid #7f1d1d;font-size:13px;padding:5px 10px}
+  .topbar{display:none}
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 18px rgba(15,23,42,.08)}
+  .bnav a,.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--muted);text-decoration:none;background:none;border:0;border-radius:12px;padding:4px 2px;min-height:50px;cursor:pointer}
+  .bnav .ico{font-size:20px;line-height:1}
+  .bnav a.on,.bnav button.on{color:var(--primary);font-weight:700;background:#eff6ff}
+  .side{position:fixed;top:0;left:0;bottom:0;width:270px;max-width:84vw;z-index:60;transform:translateX(-102%);transition:transform .25s ease;visibility:hidden}
+  .layout.navopen .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(0,0,0,.45)}
+  .layout.navopen .scrim{display:block;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:55}
+  .side .who{display:block}
+  .main{padding:14px 14px calc(88px + env(safe-area-inset-bottom,0px));max-width:none}
+  .toast{bottom:84px}
+}
+
+/* HP */
+@media(max-width:640px){
+  h1{font-size:19px}h2{font-size:16px}
+  .main{padding:12px 12px calc(88px + env(safe-area-inset-bottom,0px))}
+  .card{padding:12px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .stat{padding:12px}.stat b{font-size:22px}
+  .head{gap:8px}.head .grow{flex-basis:100%}
+  .bar input,.bar select{flex:1 1 140px;min-width:0}
+  .row>*{min-width:100%}
+  th,td{padding:8px}
+  .topbar .who-chip{max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .modalbg{padding:0}
+  .modal,.modal.wide{border-radius:0;max-width:none;min-height:100%;padding:16px}
+  .modal .foot{flex-wrap:wrap}.modal .foot button{flex:1 1 auto}
+  .toast{left:12px;right:12px;max-width:none}
+  .token{font-size:16px;letter-spacing:.12em}
+  .login{margin:6vh auto}
+}
+
+/* Layar sentuh: target sentuh lebih besar, tanpa zoom otomatis iOS saat mengetik */
+@media(pointer:coarse){
+  button,.btn{min-height:38px}button.sm{min-height:32px}
+  .side a{padding:12px}
+  input,select,textarea{font-size:16px}
+}
+
+/* Layar sangat lebar: konten tidak melar berlebihan */
+@media(min-width:1700px){.main{max-width:1500px}}
