@@ -76,7 +76,7 @@ button.logout{background:#fff;color:var(--bad);border-color:#fecaca;font-weight:
 /* ===== Responsive: HP, tablet, laptop, layar lebar ===== */
 html{-webkit-text-size-adjust:100%}
 img,video,svg{max-width:100%}
-.main{overflow-wrap:anywhere}
+.main{overflow-wrap:break-word}
 .mbar,.scrim,.bnav{display:none}
 .side{height:100vh;height:100dvh}
 
@@ -121,6 +121,23 @@ img,video,svg{max-width:100%}
   .toast{left:12px;right:12px;max-width:none}
   .token{font-size:16px;letter-spacing:.12em}
   .login{margin:6vh auto}
+}
+
+/* Tablet: tabel tetap tabel, digeser ke samping bila sempit */
+@media(min-width:641px) and (max-width:900px){.tablewrap table{min-width:620px}}
+
+/* HP: tabel menjadi daftar kartu (tiap baris = satu kartu, tiap sel = label + isi) */
+@media(max-width:640px){
+  .tablewrap{border:0;background:transparent;overflow:visible;border-radius:0}
+  .tablewrap table,.tablewrap tbody,.tablewrap tr,.tablewrap td{display:block;width:100%;background:transparent}
+  .tablewrap thead{display:none}
+  .tablewrap tr{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;padding:6px 14px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+  .tablewrap td{border-bottom:1px dashed var(--line);padding:9px 0;text-align:left;word-break:normal;overflow-wrap:break-word}
+  .tablewrap td:last-child{border-bottom:0}
+  .tablewrap td[data-label]:not([data-label=""])::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+  .tablewrap td[data-label=""]{display:flex;flex-wrap:wrap;gap:6px}
+  .tablewrap td[colspan]{text-align:center;padding:18px 0}
+  .tablewrap tr:has(td[colspan]){padding:0 14px}
 }
 
 /* Layar sentuh: target sentuh lebih besar, tanpa zoom otomatis iOS saat mengetik */

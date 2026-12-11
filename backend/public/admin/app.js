@@ -228,7 +228,12 @@ async function boot() {
 }
 
 const pageHead = (title, sub, ...actions) => h('div', { class: 'head' }, h('div', { class: 'grow' }, h('h1', {}, title), sub ? h('div', { class: 'muted' }, sub) : null), ...actions);
-const table = (heads, rows) => h('div', { class: 'tablewrap' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map((x) => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, 'Belum ada data.')))));
+const table = (heads, rows) => {
+  const wrap = h('div', { class: 'tablewrap' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map((x) => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, 'Belum ada data.')))));
+  // Di HP tabel tampil sebagai kartu: tiap sel diberi label kolomnya (CSS memakai data-label)
+  wrap.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (!td.hasAttribute('colspan')) td.setAttribute('data-label', heads[i] || ''); }));
+  return wrap;
+};
 
 // ---------------------------------------------------------------- Beranda
 VIEWS.dashboard = async () => {
