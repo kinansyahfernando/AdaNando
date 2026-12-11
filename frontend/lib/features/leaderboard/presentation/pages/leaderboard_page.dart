@@ -39,7 +39,7 @@ class LeaderboardPage extends StatelessWidget {
 
                   return Card(
                     elevation: isCurrentUser ? 4 : 1,
-                    color: isCurrentUser ? Colors.blue.withValues(alpha: 0.1) : Colors.white,
+                    color: isCurrentUser ? Colors.blue.withOpacity(0.1) : Colors.white,
                     shape: RoundedRectangleBorder(
                       side: BorderSide(
                         color: isCurrentUser ? Colors.blue : Colors.transparent,

@@ -240,6 +240,19 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     assert.equal(r.json.attempt.status, 'finished'); assert.equal(r.json.attempt.endReason, 'timeout');
     assert.equal(r.json.result.sections[0].correct, 4); assert.equal(r.json.result.sections[1].correct, 0); ok('waktu habis: subtes terjawab dinilai otomatis, subtes berikutnya kosong');
 
+    console.log('HAPUS UJIAN YANG SUDAH DIKERJAKAN');
+    r = await call('DELETE', `/api/v1/admin/exams/${ex2}`, { token: admin.token });
+    assert.equal(r.status, 409); assert.equal(r.json.code, 'HAS_ATTEMPTS'); ok('tanpa konfirmasi: ditolak dan diberi tahu jumlah percobaan');
+    r = await call('DELETE', `/api/v1/admin/exams/${ex2}?force=1`, { token: guru.token });
+    assert.equal(r.status, 403); ok('guru tidak boleh menghapus ujian yang sudah dikerjakan');
+    const [[before]] = await pool.query('SELECT COUNT(*) n FROM practice_results WHERE attempt_id = ?', [att2]); assert.ok(before.n > 0);
+    r = await call('DELETE', `/api/v1/admin/exams/${ex2}?force=1`, { token: admin.token });
+    assert.equal(r.status, 200); assert.ok(r.json.attemptsDeleted >= 1); ok('admin + konfirmasi: ujian terhapus');
+    const [[left]] = await pool.query('SELECT (SELECT COUNT(*) FROM exams WHERE id = ?) e, (SELECT COUNT(*) FROM exam_attempts WHERE exam_id = ?) a, (SELECT COUNT(*) FROM attempt_sections WHERE attempt_id = ?) s, (SELECT COUNT(*) FROM practice_results WHERE attempt_id = ?) p', [ex2, ex2, att2, att2]);
+    assert.deepEqual([left.e, left.a, left.s, left.p], [0, 0, 0, 0]); ok('ujian, percobaan, nilai bagian, dan riwayat Potensi-nya ikut bersih');
+    r = await call('GET', '/api/v1/auth/me', { token: tokB }); assert.equal(r.status, 200); ok('siswa dan akunnya tidak ikut terhapus');
+
+
     console.log('TRY OUT MANDIRI: ACAK PER PERANGKAT & NOL TOLERANSI');
     const [[{ id: tryId }]] = await pool.query("SELECT id FROM exams WHERE kind = 'tryout'");
     r = await call('GET', '/api/v1/exams', { token: tokB });
@@ -469,6 +482,81 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     assert.ok(wbE.getWorksheet('Hasil Siswa') && wbE.getWorksheet('Kunci Jawaban')); ok('arsip per ujian memuat naskah, kunci, dan hasil siswa');
     r = await call('DELETE', `/api/v1/admin/exports/${exBank.id}`, { token: admin.token }); assert.equal(r.status, 200);
     assert.ok(!require('fs').existsSync(require('path').join(__dirname, '..', 'storage', 'exports', efile.file_id + '.xlsx'))); ok('hapus arsip menghapus berkas dari disk');
+
+    console.log('EKSPOR & IMPOR BANK SOAL (BOLAK-BALIK)');
+    const tag = 'RT' + stamp;
+    const getF = (path, token) => fetch(base + path, { headers: { Authorization: 'Bearer ' + token } });
+    const mkQ = async (i) => (await call('POST', '/api/v1/admin/questions', { token: admin.token, body: { subtestId: 'pk', text: `Soal ${tag} nomor ${i}, dengan koma`, options: ['satu, koma', 'dua', 'tiga', 'empat'], correctIndex: i % 4, usage: i % 2 ? 'latihan' : 'ujian', explanation: `pembahasan ${i}`, difficulty: 3 } })).json.id;
+    const rq1 = await mkQ(0); const rq2 = await mkQ(1);
+    const rqImg = await mp('POST', '/api/v1/admin/questions/multipart', admin.token, { subtestId: 'pk', text: `Soal ${tag} bergambar`, options: ['A1', '', 'C1'], correctIndex: 1, usage: 'ujian', difficulty: 2 }, { questionImage: { buf: PNG, name: 's.png' }, optionImage1: { buf: PNG, name: 'b.png' } });
+    assert.equal(rqImg.status, 201);
+
+    for (const [who, tk] of [['guru', guru.token], ['siswa', tokB], ['pengawas', pengawas.token]]) {
+      for (const f of ['xlsx', 'csv', 'zip']) assert.equal((await getF(`/api/v1/admin/questions/export.${f}?q=${tag}`, tk)).status, 403, `${who} ${f}`);
+    }
+    assert.equal((await fetch(base + '/api/v1/admin/questions/export.xlsx')).status, 401); ok('ekspor bank soal DITOLAK untuk guru, siswa, pengawas, dan tanpa login (berisi kunci)');
+
+    const xr = await getF(`/api/v1/admin/questions/export.xlsx?q=${tag}`, admin.token);
+    assert.equal(xr.status, 200);
+    const wbE2 = new ExcelJS.Workbook(); await wbE2.xlsx.load(Buffer.from(await xr.arrayBuffer()));
+    const wsE2 = wbE2.getWorksheet('Soal'); const heads = wsE2.getRow(1).values.slice(1);
+    assert.ok(['mapel', 'soal', 'a', 'b', 'kunci', 'pemakaian', 'tingkat', 'gambar_soal'].every((h) => heads.includes(h))); assert.equal(wsE2.rowCount, 4);
+    ok('admin: ekspor Excel memakai kolom yang sama dengan impor (3 soal)');
+    const zr = await getF(`/api/v1/admin/questions/export.zip?q=${tag}`, admin.token);
+    const zbuf = Buffer.from(await zr.arrayBuffer()); const zx = new AdmZip(zbuf);
+    const zn = zx.getEntries().map((e) => e.entryName);
+    assert.ok(zn.includes('soal.xlsx')); assert.equal(zn.filter((n) => n.startsWith('gambar/')).length, 2); ok('ekspor ZIP berisi soal.xlsx + 2 gambar');
+
+    for (const id of [rq1, rq2, rqImg.json.id]) await call('DELETE', '/api/v1/admin/questions/' + id, { token: admin.token });
+    const doImport = async (xbuf, zipBuf) => {
+      const fd = new FormData(); fd.append('excel', new Blob([xbuf]), 'soal.xlsx'); if (zipBuf) fd.append('images', new Blob([zipBuf]), 'gambar.zip');
+      return (await fetch(base + '/api/v1/admin/questions/import-excel', { method: 'POST', headers: { Authorization: 'Bearer ' + admin.token }, body: fd })).json();
+    };
+    let ir = await doImport(zx.getEntry('soal.xlsx').getData(), zbuf);
+    assert.equal(ir.created, 3, JSON.stringify(ir)); assert.equal(ir.errors.length, 0); assert.equal(ir.images, 2); ok('hasil ekspor diimpor ulang utuh: 3 soal + 2 gambar');
+    const back = (await call('GET', `/api/v1/admin/questions?q=${tag}`, { token: admin.token })).json.items;
+    const bImg = back.find((q) => q.text.endsWith('bergambar')); const b1 = back.find((q) => q.text.includes('nomor 1,'));
+    assert.ok(bImg.imageUrl && bImg.optionImages[1] && !bImg.optionImages[0] && bImg.correctIndex === 1 && bImg.options[1] === '');
+    assert.equal(b1.usage, 'latihan'); assert.equal(b1.difficulty, 3); assert.equal(b1.explanation, 'pembahasan 1'); assert.equal(b1.options[0], 'satu, koma'); assert.equal(b1.correctIndex, 1);
+    ok('gambar, kunci, tingkat, pemakaian, pembahasan, dan koma di teks kembali persis sama');
+    ir = await doImport(zx.getEntry('soal.xlsx').getData(), zbuf);
+    assert.equal(ir.created, 0); assert.equal(ir.errors.length, 3); assert.ok(ir.errors.every((e) => /sudah ada/.test(e.message))); ok('impor ulang yang sama: semua dilewati sebagai soal ganda (tidak menggandakan)');
+
+    {
+      const wbN = new ExcelJS.Workbook(); const wsN = wbN.addWorksheet('Soal');
+      wsN.addRow(['Mapel', 'Soal', 'Pilihan A', 'Pilihan B', 'KUNCI', 'Tingkat']); wsN.addRow(['Penalaran Umum', `Nama mapel ${tag}`, 'x1', 'x2', 'A', 'sulit']); wsN.addRow(['Mapel Ngawur', `Mapel salah ${tag}`, 'x1', 'x2', 'A', '']);
+      const r3 = await doImport(Buffer.from(await wbN.xlsx.writeBuffer()), null);
+      assert.equal(r3.created, 1); assert.equal(r3.errors.length, 1); assert.ok(/tidak dikenal/.test(r3.errors[0].message));
+      const got = (await call('GET', `/api/v1/admin/questions?q=${encodeURIComponent('Nama mapel ' + tag)}`, { token: admin.token })).json.items[0];
+      assert.equal(got.subtestId, 'pu'); assert.equal(got.difficulty, 3); ok('mapel bisa ditulis dengan nama ("Penalaran Umum"); mapel salah dilaporkan jelas');
+    }
+
+    const cr = await getF(`/api/v1/admin/questions/export.csv?q=${tag}`, admin.token);
+    const cbytes = new Uint8Array(await cr.arrayBuffer()); assert.deepEqual([...cbytes.slice(0, 3)], [0xEF, 0xBB, 0xBF]);
+    const parseCsv = (t) => { const rows = []; let row = []; let cur = ''; let q = false; for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; } else if (c === '"') q = true; else if (c === ',') { row.push(cur); cur = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += c; } if (cur || row.length) { row.push(cur); rows.push(row); } return rows.filter((x) => x.some((y) => y !== '')); };
+    const csv = parseCsv(Buffer.from(cbytes.slice(3)).toString('utf8')); const ch = csv[0];
+    assert.equal(csv.length, 5); ok('ekspor CSV (UTF-8 BOM) terbaca benar termasuk teks yang memuat koma');
+    for (const q of back) await call('DELETE', '/api/v1/admin/questions/' + q.id, { token: admin.token });
+    await pool.query('UPDATE questions SET is_active = 0 WHERE text LIKE ?', [`%Nama mapel ${tag}%`]);
+    const letters = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const fromCsv = csv.slice(1).map((r) => { const o = Object.fromEntries(ch.map((h, i) => [h, r[i]])); let last = -1; letters.forEach((k, i) => { if ((o[k] || '').trim()) last = i; });
+      return { subtestId: o.mapel, text: o.soal, options: letters.slice(0, last + 1).map((k) => o[k] || ''), correctIndex: 'ABCDEF'.indexOf(o.kunci), explanation: o.pembahasan, usage: o.pemakaian, difficulty: Number(o.tingkat) }; });
+    ir = (await call('POST', '/api/v1/admin/questions/import', { token: admin.token, body: { questions: fromCsv } })).json;
+    assert.equal(ir.created, 3); assert.equal(ir.errors.length, 1); assert.ok(/Pilihan B kosong/.test(ir.errors[0].message)); ok('impor CSV: pilihan kosong di tengah ditolak (tidak menggeser kunci), sisanya masuk');
+
+    // kecepatan: ribuan soal harus masuk dalam hitungan detik (bukan menit)
+    let t0 = Date.now();
+    const many = Array.from({ length: 900 }, (_, i) => ({ subtestId: 'pk', text: `Massal ${tag} ${i}`, options: ['a', 'b', 'c', 'd'], correctIndex: i % 4, usage: 'latihan', difficulty: 2, explanation: 'x' }));
+    ir = (await call('POST', '/api/v1/admin/questions/import', { token: admin.token, body: { questions: many } })).json;
+    assert.equal(ir.created, 900); const tJson = Date.now() - t0; assert.ok(tJson < 10000, 'JSON ' + tJson + ' ms');
+    t0 = Date.now();
+    const wbM = new ExcelJS.Workbook(); const wsM = wbM.addWorksheet('Soal'); wsM.addRow(['mapel', 'soal', 'a', 'b', 'c', 'kunci', 'pemakaian']);
+    for (let i = 0; i < 1200; i++) wsM.addRow(['pk', `Excel massal ${tag} ${i}`, 'p', 'q', 'r', 'ABC'[i % 3], 'latihan']);
+    ir = await doImport(Buffer.from(await wbM.xlsx.writeBuffer()), null);
+    assert.equal(ir.created, 1200); const tXl = Date.now() - t0; assert.ok(tXl < 20000, 'Excel ' + tXl + ' ms');
+    ok(`impor massal cepat: 900 soal (JSON) ${(tJson / 1000).toFixed(1)} dtk, 1200 soal (Excel) ${(tXl / 1000).toFixed(1)} dtk`);
+    await pool.query('UPDATE questions SET is_active = 0 WHERE text LIKE ?', [`%${tag}%`]);
+    const [[adt]] = await pool.query("SELECT COUNT(*) n FROM audit_logs WHERE action = 'export_questions'"); assert.ok(adt.n >= 3); ok('setiap ekspor bank soal tercatat di Log Aktivitas');
 
     console.log('LOGOUT MENCABUT SEMUA SESI');
     const lg1 = await mkUser('Logout Uji', 'logout@x.id', 'guru');

@@ -7,6 +7,7 @@
 //  POST /import-excel      impor massal: Excel (.xlsx) + ZIP gambar (opsional)
 //  GET  /template.xlsx     templat Excel untuk impor
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const ExcelJS = require('exceljs');
@@ -15,7 +16,8 @@ const { pool, withTransaction } = require('../../config/database');
 const { HttpError, wrap, toInt, clampInt, str, parseJson } = require('../../utils/http');
 const { audit } = require('../../utils/audit');
 const { requireRole } = require('../../middlewares/auth');
-const { saveImage, removeImage, isOwnUrl, sniffImage, MAX_IMAGE_BYTES } = require('../../utils/uploads');
+const { saveImage, removeImage, isOwnUrl, sniffImage, MAX_IMAGE_BYTES, UPLOAD_ROOT } = require('../../utils/uploads');
+const { toCsv } = require('../../utils/csv');
 
 const router = express.Router();
 router.use(requireRole('admin', 'guru'));
@@ -40,7 +42,7 @@ const out = (q) => {
 };
 
 /** Validasi + rapikan. Gambar sudah berupa URL milik server (hasil saveImage). */
-async function validate(body, { imageUrl = null, optionImages = [] } = {}) {
+async function validate(body, { imageUrl = null, optionImages = [] } = {}, ctx = null) {
   const b = body || {};
   const text = str(b.text, 5000);
   if (!text) throw new HttpError('Teks soal wajib diisi.');
@@ -58,8 +60,12 @@ async function validate(body, { imageUrl = null, optionImages = [] } = {}) {
   const correctIndex = toInt(b.correctIndex, -1);
   if (correctIndex < 0 || correctIndex >= options.length) throw new HttpError('Kunci jawaban tidak valid.');
   const subtestId = str(b.subtestId, 20);
-  const [s] = await pool.query('SELECT id FROM subtests WHERE id = ?', [subtestId]);
-  if (!s.length) throw new HttpError('Mapel / subtes tidak ditemukan.');
+  if (ctx) {
+    if (!ctx.subjects.has(subtestId)) throw new HttpError(`Mapel "${subtestId}" tidak ditemukan.`);
+  } else {
+    const [s] = await pool.query('SELECT id FROM subtests WHERE id = ?', [subtestId]);
+    if (!s.length) throw new HttpError('Mapel / subtes tidak ditemukan.');
+  }
 
   return {
     subtestId, text, options, correctIndex,
@@ -196,13 +202,55 @@ router.put('/:id/multipart', imageFields, wrap(async (req, res) => {
   }
 }));
 
-// ------------------------------------------------------------------ impor Excel + ZIP gambar
+// ------------------------------------------------------------------ impor massal & ekspor
+
+const adminOnly = requireRole('admin');
+const keyOf = (subtestId, text) => `${subtestId}\u0001${text}`;
+
+/** Mapel dikenali dari ID, singkatan, atau namanya (supaya berkas hasil ekspor / arsip bisa diimpor ulang). */
+async function loadCtx() {
+  const [subs] = await pool.query('SELECT id, code, name FROM subtests');
+  const alias = new Map();
+  subs.forEach((x) => { [x.id, x.code, x.name].forEach((v) => alias.set(String(v).trim().toLowerCase(), x.id)); });
+  return { subjects: new Set(subs.map((x) => x.id)), resolve: (v) => alias.get(String(v || '').trim().toLowerCase()) || null };
+}
+
+/** Kunci (mapel + teks) semua soal aktif: dipakai mendeteksi soal ganda tanpa query per baris. */
+async function existingKeys() {
+  const [rows] = await pool.query('SELECT subtest_id, text FROM questions WHERE is_active = 1');
+  return new Set(rows.map((r) => keyOf(r.subtest_id, r.text)));
+}
+
+const parseLevel = (v) => {
+  const t = String(v == null ? '' : v).trim().toLowerCase();
+  if (['1', 'mudah', 'easy'].includes(t)) return 1;
+  if (['3', 'sulit', 'hard'].includes(t)) return 3;
+  return 2;
+};
+
+/** Simpan banyak soal sekaligus dalam SATU transaksi (INSERT per 200 baris): ribuan soal dalam hitungan detik. */
+async function bulkInsert(items, userId) {
+  if (!items.length) return 0;
+  await withTransaction(async (conn) => {
+    for (let i = 0; i < items.length; i += 200) {
+      const now = Date.now();
+      const chunk = items.slice(i, i + 200).map((v) => [v.subtestId, v.passage, v.text, v.imageUrl, JSON.stringify(v.options),
+        hasAnyImage(v) ? JSON.stringify(v.optionImages) : null, v.correctIndex, v.explanation, v.difficulty, v.usage, userId, now]);
+      await conn.query(
+        'INSERT INTO questions (subtest_id, passage, text, image_url, options, option_images, correct_index, explanation, difficulty, usage_type, created_by, created_at) VALUES ?',
+        [chunk]
+      );
+    }
+  });
+  return items.length;
+}
 
 const HEADER_ALIASES = {
   mapel: ['mapel', 'subtes', 'subtest'], soal: ['soal', 'pertanyaan'], kunci: ['kunci', 'jawaban'],
   pembahasan: ['pembahasan', 'penjelasan'], wacana: ['wacana', 'bacaan'], pemakaian: ['pemakaian', 'status'],
+  tingkat: ['tingkat', 'kesulitan', 'difficulty'],
   gambar_soal: ['gambar_soal', 'gambar soal', 'gambar'],
-  ...Object.fromEntries(LABELS.flatMap((L) => [[L.toLowerCase(), [L.toLowerCase()]], [`gambar_${L.toLowerCase()}`, [`gambar_${L.toLowerCase()}`, `gambar ${L.toLowerCase()}`]]])),
+  ...Object.fromEntries(LABELS.flatMap((L) => { const l = L.toLowerCase(); return [[l, [l, `pilihan ${l}`, `opsi ${l}`]], [`gambar_${l}`, [`gambar_${l}`, `gambar ${l}`]]]; })),
 };
 
 function indexHeaders(row) {
@@ -219,9 +267,9 @@ function openZip(buffer) {
   let zip;
   try { zip = new AdmZip(buffer); } catch (_) { throw new HttpError('Berkas ZIP rusak / bukan ZIP.'); }
   const entries = zip.getEntries().filter((e) => !e.isDirectory);
-  if (entries.length > 3000) throw new HttpError('ZIP berisi terlalu banyak berkas (maks. 3000).');
+  if (entries.length > 20000) throw new HttpError('ZIP berisi terlalu banyak berkas (maks. 20000).');
   const total = entries.reduce((n, e) => n + e.header.size, 0);
-  if (total > 300 * 1024 * 1024) throw new HttpError('Isi ZIP terlalu besar setelah diekstrak (maks. 300 MB).');
+  if (total > 800 * 1024 * 1024) throw new HttpError('Isi ZIP terlalu besar setelah diekstrak (maks. 800 MB).');
   const map = new Map();
   for (const e of entries) {
     const base = path.basename(e.entryName.replace(/\\/g, '/')).toLowerCase();
@@ -229,29 +277,33 @@ function openZip(buffer) {
     if (!/\.(png|jpe?g|gif|webp)$/.test(base)) continue;
     if (!map.has(base)) map.set(base, e);
   }
-  return map;
+  return { zip, map };
 }
 
 router.post('/import-excel', importFields, wrap(async (req, res) => {
   const excelFile = req.files && req.files.excel && req.files.excel[0];
   if (!excelFile) throw new HttpError('Berkas Excel (.xlsx) wajib diunggah (field "excel").');
-  if (excelFile.size > 5 * 1024 * 1024) throw new HttpError('Berkas Excel terlalu besar (maks. 5 MB).');
+  if (excelFile.size > 20 * 1024 * 1024) throw new HttpError('Berkas Excel terlalu besar (maks. 20 MB).');
   if (excelFile.buffer.slice(0, 2).toString('latin1') !== 'PK') throw new HttpError('Berkas harus berformat .xlsx (bukan .xls / CSV).');
 
   const zipFile = req.files.images && req.files.images[0];
-  const zipMap = zipFile ? openZip(zipFile.buffer) : new Map();
+  const zipMap = zipFile ? openZip(zipFile.buffer).map : new Map();
 
   const wb = new ExcelJS.Workbook();
   try { await wb.xlsx.load(excelFile.buffer); } catch (_) { throw new HttpError('Berkas Excel tidak bisa dibaca.'); }
-  const ws = wb.worksheets[0];
+  const ws = wb.getWorksheet('Soal') || wb.worksheets[0];
   if (!ws) throw new HttpError('Excel tidak memiliki lembar kerja.');
   const col = indexHeaders(ws.getRow(1));
   if (!col.soal || !col.mapel) throw new HttpError('Baris pertama harus berisi header minimal: mapel, soal, a, b, kunci.');
 
+  const ctx = await loadCtx();
+  const seen = await existingKeys();
   const cache = new Map(); // nama file -> URL (satu gambar yang dipakai banyak soal disimpan sekali)
   const saved = [];
   const resolveImage = async (name) => {
     if (!name) return null;
+    // Berkas hasil ekspor di server yang sama: gambarnya sudah ada, pakai langsung
+    if (isOwnUrl(name) && fs.existsSync(path.join(UPLOAD_ROOT, ...name.slice('/uploads/'.length).split('/')))) return name;
     const key = path.basename(String(name).replace(/\\/g, '/')).toLowerCase();
     if (cache.has(key)) return cache.get(key);
     const entry = zipMap.get(key);
@@ -265,32 +317,122 @@ router.post('/import-excel', importFields, wrap(async (req, res) => {
   };
 
   const cell = (row, key) => (col[key] ? String(row.getCell(col[key]).text || '').trim() : '');
-  let created = 0;
+  const items = [];
   const errors = [];
   for (let r = 2; r <= ws.rowCount; r++) {
     const row = ws.getRow(r);
     if (!row.hasValues) continue;
     try {
+      const mapelRaw = cell(row, 'mapel');
+      const subtestId = ctx.resolve(mapelRaw);
+      if (!subtestId) throw new Error(`mapel "${mapelRaw}" tidak dikenal (pakai ID, singkatan, atau nama mapel)`);
+      const text = str(cell(row, 'soal'), 5000);
+      if (seen.has(keyOf(subtestId, text))) throw new Error('soal yang sama sudah ada (dilewati)'); // sebelum menyimpan gambar apa pun
+
       const options = []; const optionImages = [];
-      for (const L of LABELS.map((x) => x.toLowerCase())) {
-        const t = cell(row, L); const g = cell(row, `gambar_${L}`);
-        if (!t && !g) continue; // pilihan tidak dipakai
+      for (const l of LABELS.map((x) => x.toLowerCase())) {
+        const t = cell(row, l); const g = cell(row, `gambar_${l}`);
+        if (!t && !g) { options.push(null); optionImages.push(null); continue; }
         options.push(t); optionImages.push(await resolveImage(g));
       }
+      while (options.length && options[options.length - 1] === null) { options.pop(); optionImages.pop(); } // buang pilihan kosong di ujung
+      const opts = options.map((o) => (o === null ? '' : o)); // pilihan kosong di TENGAH tetap kosong -> ditolak validasi (tidak menggeser kunci)
       const keyLetter = cell(row, 'kunci').toUpperCase();
       const v = await validate({
-        subtestId: cell(row, 'mapel').toLowerCase(), text: cell(row, 'soal'), options, correctIndex: LABELS.indexOf(keyLetter),
+        subtestId, text, options: opts, correctIndex: LABELS.indexOf(keyLetter), difficulty: parseLevel(cell(row, 'tingkat')),
         explanation: cell(row, 'pembahasan'), passage: cell(row, 'wacana'), usage: cell(row, 'pemakaian').toLowerCase() || 'ujian',
-      }, { imageUrl: await resolveImage(cell(row, 'gambar_soal')), optionImages });
-      await assertNotDuplicate(v);
-      await withTransaction((conn) => insertQuestion(conn, v, req.user.id));
-      created++;
+      }, { imageUrl: await resolveImage(cell(row, 'gambar_soal')), optionImages }, ctx);
+      seen.add(keyOf(subtestId, v.text));
+      items.push(v);
     } catch (err) {
       errors.push({ row: r, message: err.message });
     }
   }
-  await audit(req, 'question_import_excel', `${created} soal`, `${errors.length} gagal, ${saved.length} gambar`);
+  const created = await bulkInsert(items, req.user.id);
+  await audit(req, 'question_import_excel', `${created} soal`, `${errors.length} dilewati/gagal, ${saved.length} gambar`);
   res.json({ created, errors, images: saved.length });
+}));
+
+// ---- ekspor (KHUSUS ADMIN: berkas berisi kunci jawaban). Kolomnya sama dengan impor, jadi bisa diimpor ulang.
+const EXPORT_HEADERS = ['mapel', 'soal', 'gambar_soal', ...LABELS.flatMap((L) => [L.toLowerCase(), `gambar_${L.toLowerCase()}`]), 'kunci', 'pembahasan', 'wacana', 'pemakaian', 'tingkat', 'kode', 'id'];
+const baseName = (u) => (u ? String(u).split('/').pop() : '');
+
+async function exportRows(req) {
+  const where = ['is_active = 1']; const args = [];
+  if (req.query.subtestId) { where.push('subtest_id = ?'); args.push(str(req.query.subtestId, 20)); }
+  if (USAGES.includes(req.query.usage)) { where.push('usage_type = ?'); args.push(req.query.usage); }
+  if (req.query.q) {
+    where.push('(text LIKE ? OR passage LIKE ?)');
+    const like = `%${str(req.query.q, 80).replace(/[%_]/g, '')}%`; args.push(like, like);
+  }
+  const [rows] = await pool.query(`SELECT * FROM questions WHERE ${where.join(' AND ')} ORDER BY subtest_id, id LIMIT 30000`, args);
+  return rows;
+}
+
+function sheetRow(q) {
+  const opts = parseJson(q.options, []); const imgs = imagesOf(q, opts.length);
+  const row = { mapel: q.subtest_id, soal: q.text, gambar_soal: baseName(q.image_url), kunci: LABELS[q.correct_index], pembahasan: q.explanation || '',
+    wacana: q.passage || '', pemakaian: q.usage_type, tingkat: q.difficulty, kode: q.code || '', id: q.id };
+  LABELS.forEach((L, i) => { const l = L.toLowerCase(); row[l] = opts[i] || ''; row[`gambar_${l}`] = baseName(imgs[i]); });
+  return row;
+}
+
+async function buildXlsx(rows) {
+  const wb = new ExcelJS.Workbook(); wb.creator = 'AdaNando'; wb.created = new Date();
+  const ws = wb.addWorksheet('Soal');
+  ws.columns = EXPORT_HEADERS.map((h) => ({ header: h, key: h, width: ['soal', 'wacana', 'pembahasan'].includes(h) ? 50 : (h.length <= 2 ? 22 : 14) }));
+  rows.forEach((q) => ws.addRow(sheetRow(q)));
+  ws.getRow(1).font = { bold: true };
+  ws.views = [{ state: 'frozen', ySplit: 1 }];
+  const help = wb.addWorksheet('Petunjuk');
+  ['BERKAS BANK SOAL — RAHASIA (berisi kunci jawaban)', '',
+    'Berkas ini memakai kolom yang sama dengan menu Impor Excel, jadi bisa diimpor ulang (di server ini atau server lain).',
+    'Kolom kode dan id hanya informasi dan diabaikan saat impor. Soal yang sama dengan yang sudah ada otomatis dilewati.',
+    'Kolom gambar_* berisi NAMA FILE gambar. Untuk memindahkan gambar, ekspor dengan format "Excel + ZIP" lalu unggah keduanya saat impor.',
+    'tingkat: 1 = mudah, 2 = sedang, 3 = sulit. pemakaian: ujian / latihan / semua. kunci: huruf A-F.'].forEach((t) => help.addRow([t]));
+  help.getColumn(1).width = 120;
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+const stamp = () => new Date().toISOString().slice(0, 10);
+
+router.get('/export.xlsx', adminOnly, wrap(async (req, res) => {
+  const rows = await exportRows(req);
+  const buf = await buildXlsx(rows);
+  await audit(req, 'export_questions', 'xlsx', `${rows.length} soal`);
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="bank-soal-${stamp()}.xlsx"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(buf);
+}));
+
+router.get('/export.csv', adminOnly, wrap(async (req, res) => {
+  const rows = await exportRows(req);
+  const out = [EXPORT_HEADERS, ...rows.map((q) => { const r = sheetRow(q); return EXPORT_HEADERS.map((h) => r[h]); })];
+  await audit(req, 'export_questions', 'csv', `${rows.length} soal`);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="bank-soal-${stamp()}.csv"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(toCsv(out));
+}));
+
+router.get('/export.zip', adminOnly, wrap(async (req, res) => {
+  const rows = await exportRows(req);
+  const zip = new AdmZip();
+  zip.addFile('soal.xlsx', await buildXlsx(rows));
+  const done = new Set(); let images = 0;
+  const addImage = (url) => {
+    if (!isOwnUrl(url) || done.has(url)) return;
+    done.add(url);
+    const file = path.join(UPLOAD_ROOT, ...url.slice('/uploads/'.length).split('/'));
+    if (fs.existsSync(file)) { zip.addFile(`gambar/${baseName(url)}`, fs.readFileSync(file)); images++; }
+  };
+  rows.forEach((q) => { addImage(q.image_url); imagesOf(q, parseJson(q.options, []).length).forEach(addImage); });
+  await audit(req, 'export_questions', 'zip', `${rows.length} soal, ${images} gambar`);
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename="bank-soal-${stamp()}.zip"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(zip.toBuffer());
 }));
 
 router.get('/template.xlsx', wrap(async (req, res) => {
@@ -299,21 +441,23 @@ router.get('/template.xlsx', wrap(async (req, res) => {
   ws.columns = [
     { header: 'mapel', key: 'mapel', width: 10 }, { header: 'soal', key: 'soal', width: 48 }, { header: 'gambar_soal', key: 'gs', width: 16 },
     ...LABELS.slice(0, 5).flatMap((L) => [{ header: L.toLowerCase(), key: L, width: 18 }, { header: `gambar_${L.toLowerCase()}`, key: `g${L}`, width: 14 }]),
-    { header: 'kunci', key: 'kunci', width: 8 }, { header: 'pembahasan', key: 'p', width: 36 }, { header: 'wacana', key: 'w', width: 30 }, { header: 'pemakaian', key: 'u', width: 12 },
+    { header: 'kunci', key: 'kunci', width: 8 }, { header: 'pembahasan', key: 'p', width: 36 }, { header: 'wacana', key: 'w', width: 30 },
+    { header: 'pemakaian', key: 'u', width: 12 }, { header: 'tingkat', key: 't', width: 9 },
   ];
   ws.getRow(1).font = { bold: true };
-  ws.addRow({ mapel: 'pu', soal: 'Berapakah 2 + 2 ?', a: '3', b: '4', c: '5', d: '6', e: '7', kunci: 'B', p: 'Dua tambah dua sama dengan empat.', u: 'ujian' });
-  ws.addRow({ mapel: 'pu', soal: 'Perhatikan gambar. Bangun apakah ini?', gs: 'segitiga.png', a: 'Lingkaran', b: 'Segitiga', c: 'Persegi', d: 'Trapesium', e: 'Jajargenjang', kunci: 'B', p: 'Memiliki tiga sisi.', u: 'ujian' });
-  ws.addRow({ mapel: 'pu', soal: 'Manakah gambar yang merupakan kubus?', ga: 'opsi-a.png', gb: 'opsi-b.png', gc: 'opsi-c.png', gd: 'opsi-d.png', kunci: 'C', u: 'ujian' });
+  ws.addRow({ mapel: 'pu', soal: 'Berapakah 2 + 2 ?', a: '3', b: '4', c: '5', d: '6', e: '7', kunci: 'B', p: 'Dua tambah dua sama dengan empat.', u: 'ujian', t: 2 });
+  ws.addRow({ mapel: 'pu', soal: 'Perhatikan gambar. Bangun apakah ini?', gs: 'segitiga.png', a: 'Lingkaran', b: 'Segitiga', c: 'Persegi', d: 'Trapesium', e: 'Jajargenjang', kunci: 'B', p: 'Memiliki tiga sisi.', u: 'ujian', t: 2 });
+  ws.addRow({ mapel: 'pu', soal: 'Manakah gambar yang merupakan kubus?', ga: 'opsi-a.png', gb: 'opsi-b.png', gc: 'opsi-c.png', gd: 'opsi-d.png', kunci: 'C', u: 'ujian', t: 3 });
   const help = wb.addWorksheet('Petunjuk');
   [
     'PETUNJUK IMPOR SOAL', '',
-    '1. Baris pertama adalah header. Jangan diubah namanya.', '2. mapel = ID mapel (mis. pu, ppu, pbm, pk, lbi, lbe, pm, atau mapel sekolah buatanmu).',
-    '3. Isi pilihan a..e (teks) dan/atau gambar_a..gambar_e (NAMA FILE gambar). Pilihan boleh berisi gambar saja.',
+    '1. Baris pertama adalah header. Jangan diubah namanya.',
+    '2. mapel = ID, singkatan, atau nama mapel (mis. pu, PU, atau Penalaran Umum).',
+    '3. Isi pilihan a..e (teks) dan/atau gambar_a..gambar_e (NAMA FILE gambar). Pilihan boleh berisi gambar saja. Pilihan kosong di tengah ditolak.',
     '4. gambar_soal = nama file gambar untuk pertanyaan (opsional).', '5. kunci = huruf jawaban benar (A-E).',
-    '6. pemakaian = ujian / latihan / semua. Soal ujian sungguhan sebaiknya "ujian".',
-    '7. Semua gambar dimasukkan ke SATU berkas .zip, lalu unggah bersama file Excel ini. Nama file di Excel harus sama persis dengan nama file di dalam ZIP (huruf besar/kecil tidak dibedakan).',
-    '8. Format gambar: PNG, JPG, GIF, WEBP. Maksimal 3 MB per gambar.',
+    '6. pemakaian = ujian / latihan / semua. Soal ujian sungguhan sebaiknya "ujian".', '7. tingkat = 1 (mudah), 2 (sedang), 3 (sulit); kosong = sedang.',
+    '8. Semua gambar dimasukkan ke SATU berkas .zip, lalu unggah bersama file Excel ini. Nama file harus sama persis (huruf besar/kecil tidak dibedakan).',
+    '9. Format gambar: PNG, JPG, GIF, WEBP. Maksimal 3 MB per gambar. Soal yang sama dengan yang sudah ada dilewati otomatis.',
   ].forEach((t) => help.addRow([t]));
   help.getColumn(1).width = 110;
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -390,23 +534,28 @@ router.delete('/:id', wrap(async (req, res) => {
   res.json({ message: 'Terhapus.' });
 }));
 
-// Impor massal (JSON, tanpa gambar)
+// Impor massal (JSON, tanpa gambar). Panel membagi berkas besar menjadi beberapa permintaan.
 router.post('/import', wrap(async (req, res) => {
   const list = Array.isArray(req.body && req.body.questions) ? req.body.questions : [];
   if (!list.length) throw new HttpError('Tidak ada soal untuk diimpor.');
-  if (list.length > 500) throw new HttpError('Maksimal 500 soal per impor.');
-  let created = 0;
-  const errors = [];
+  if (list.length > 1000) throw new HttpError('Maksimal 1000 soal per permintaan.');
+  const ctx = await loadCtx();
+  const seen = await existingKeys();
+  const items = []; const errors = [];
   for (let i = 0; i < list.length; i++) {
     try {
-      const v = await validate(list[i]);
-      await withTransaction((conn) => insertQuestion(conn, v, req.user.id));
-      created++;
+      const raw = list[i] || {};
+      const subtestId = ctx.resolve(raw.subtestId) || str(raw.subtestId, 20);
+      const v = await validate({ ...raw, subtestId }, {}, ctx);
+      if (seen.has(keyOf(v.subtestId, v.text))) throw new HttpError('Soal yang sama sudah ada (dilewati).');
+      seen.add(keyOf(v.subtestId, v.text));
+      items.push(v);
     } catch (err) {
       errors.push({ row: i + 1, message: err.message });
     }
   }
-  await audit(req, 'question_import', `${created} soal`, `${errors.length} gagal`);
+  const created = await bulkInsert(items, req.user.id);
+  await audit(req, 'question_import', `${created} soal`, `${errors.length} dilewati/gagal`);
   res.json({ created, errors });
 }));
 

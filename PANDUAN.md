@@ -172,3 +172,13 @@ Uji juga langsung di iPhone dan Android sebelum hari-H.
 - **Try Out Mandiri kini penuh 160 soal** (bank soal 243 butir).
 
 **Belum bisa dibuktikan tanpa perangkat asli** (uji sendiri sebelum hari-H): kunci aplikasi Android (*screen pinning*), getar 10 detik terakhir, layar penuh + blur di laptop, tampilan di iPhone/Safari, dan tampilan visual animasi/confetti. Manifest Android kini memuat izin INTERNET (tanpa itu APK rilis tidak bisa login) dan mengizinkan HTTP agar server di jaringan lokal bisa dipakai; untuk server publik gunakan HTTPS.
+
+---
+
+## 12. Ekspor & impor bank soal
+
+- **Ekspor (khusus admin):** Bank Soal → **⬇ Ekspor**. Pilih soal (sesuai filter atau semua) dan format: **Excel + ZIP gambar** (lengkap, disarankan), Excel saja, atau CSV. Berkas berisi kunci jawaban dan pembahasan, jadi rahasia; setiap ekspor tercatat di Log Aktivitas. Guru, pengawas, dan siswa ditolak oleh server.
+- **Impor:** *Impor Excel + ZIP* atau *Impor CSV*. Berkas hasil ekspor memakai kolom yang sama dengan impor, jadi bisa **diimpor ulang** (di server ini atau server lain): unggah `soal.xlsx` dan ZIP gambarnya.
+- Kolom: `mapel, soal, gambar_soal, a, gambar_a … f, gambar_f, kunci, pembahasan, wacana, pemakaian, tingkat` (kolom `kode` dan `id` diabaikan). `mapel` boleh ID, singkatan, atau nama mapel. `tingkat`: 1 mudah, 2 sedang, 3 sulit. Berkas dari menu *Arsip Excel* juga bisa diimpor.
+- Soal yang sama dengan yang sudah ada **dilewati otomatis**, jadi mengimpor berkas yang sama dua kali tidak menggandakan soal. Pilihan kosong di tengah ditolak (kunci tidak ikut bergeser). Setelah impor muncul laporan baris yang gagal beserta alasannya, dan bisa diunduh sebagai CSV.
+- **Cepat:** soal dimasukkan massal dalam satu transaksi (1.200 soal Excel sekitar 0,3 detik di mesin uji). CSV besar dikirim bertahap 400 baris, tanpa batas 500 soal seperti sebelumnya.

@@ -56,7 +56,11 @@ const guard = (fn) => async (...a) => { try { return await fn(...a); } catch (e)
 
 async function download(path, filename) {
   const res = await fetch('/api/v1' + path, { headers: { Authorization: 'Bearer ' + token } });
-  if (!res.ok) throw new Error('Gagal mengunduh');
+  if (!res.ok) {
+    let msg = 'Gagal mengunduh';
+    try { msg = (await res.json()).message || msg; } catch (_) { /* bukan JSON */ }
+    throw new Error(msg);
+  }
   saveBlob(await res.blob(), filename);
 }
 const saveBlob = (blob, filename) => {
@@ -173,7 +177,7 @@ function shell(route) {
   $app.append(h('div', { class: 'layout' },
     h('nav', { class: 'side' }, h('div', { class: 'brand' }, h('img', { src: 'favicon.png', alt: '' }), 'AdaNando'),
       ...NAV.filter((n) => n[2].includes(me.role)).map(([k, label]) => h('a', { class: k === route.name ? 'on' : '', href: '#/' + k }, label)),
-      h('div', { class: 'who' }, h('div', {}, me.name), h('div', {}, me.role), h('a', { href: '#', style: 'padding:6px 0;color:#93c5fd', onclick: (e) => { e.preventDefault(); logout(); } }, 'Keluar'))),
+      h('div', { class: 'who' }, h('div', {}, me.name), h('div', {}, me.role))),
     main));
 }
 
@@ -374,6 +378,22 @@ const previewExam = guard(async (e) => {
     { wide: true, buttons: [{ label: 'Tutup', primary: true, onclick: (c) => c() }] });
 });
 
+const TINGKAT = ['', 'mudah', 'sedang', 'sulit'];
+
+/** Hasil impor: jumlah masuk, daftar baris yang dilewati / gagal (maks. 200 ditampilkan) + laporan CSV lengkap. */
+function showImportReport(res) {
+  const errs = res.errors || [];
+  const body = h('div', {},
+    h('p', {}, h('b', {}, `${res.created} soal berhasil masuk`), res.images ? `, ${res.images} gambar tersimpan` : '', errs.length ? `, ${errs.length} baris dilewati / gagal.` : '.'),
+    errs.length ? h('div', {}, h('p', { class: 'muted' }, 'Soal yang sama dengan yang sudah ada dilewati otomatis. Perbaiki baris yang gagal di berkasmu lalu impor ulang.'),
+      h('div', { style: 'max-height:40vh;overflow:auto' }, h('ul', {}, errs.slice(0, 200).map((e) => h('li', { class: 'err' }, `Baris ${e.row}: ${e.message}`)))),
+      errs.length > 200 ? h('p', { class: 'muted' }, `…dan ${errs.length - 200} lainnya (lengkap di laporan CSV).`) : null) : null);
+  modal('Hasil impor', body, { wide: true, buttons: [
+    errs.length ? { label: 'Unduh laporan galat (CSV)', onclick: () => { downloadCsv([['baris', 'alasan'], ...errs.map((e) => [e.row, e.message])], 'laporan-galat-impor.csv'); return false; } } : null,
+    { label: 'Tutup', primary: true, onclick: (c) => c() },
+  ].filter(Boolean) });
+}
+
 const LABEL = 'ABCDEF';
 VIEWS.questions = async () => {
   const subs = (await api('GET', '/admin/subjects')).items;
@@ -384,12 +404,13 @@ VIEWS.questions = async () => {
     ['subtestId', 'usage', 'q'].forEach((k) => state[k] && qs.set(k, state[k]));
     const r = await api('GET', '/admin/questions?' + qs);
     clear(box);
-    box.append(table(['#', 'Mapel', 'Soal', 'Kunci', 'Status', ''], r.items.map((q) => h('tr', {},
-      h('td', {}, q.id), h('td', {}, q.subtestId.toUpperCase()), h('td', { style: 'max-width:480px' }, (q.passage ? '📖 ' : '') + (q.imageUrl || (q.optionImages || []).some(Boolean) ? '🖼️ ' : '') + q.text.slice(0, 120) + (q.text.length > 120 ? '…' : '')),
-      h('td', {}, LABEL[q.correctIndex]), h('td', {}, h('span', { class: 'tag ' + (q.usage === 'ujian' ? 'warn' : q.usage === 'latihan' ? 'info' : '') }, q.usage)),
+    box.append(table(['#', 'Mapel', 'Soal', 'Kunci', 'Tingkat', 'Status', ''], r.items.map((q) => h('tr', {},
+      h('td', {}, q.id), h('td', {}, q.subtestId.toUpperCase()), h('td', { style: 'max-width:520px' }, h('div', {}, (q.imageUrl || (q.optionImages || []).some(Boolean) ? '🖼️ ' : '') + q.text.slice(0, 140) + (q.text.length > 140 ? '…' : '')),
+        q.passage ? h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, '📖 ' + q.passage.slice(0, 110) + (q.passage.length > 110 ? '…' : '')) : null),
+      h('td', {}, LABEL[q.correctIndex]), h('td', {}, TINGKAT[q.difficulty] || ''), h('td', {}, h('span', { class: 'tag ' + (q.usage === 'ujian' ? 'warn' : q.usage === 'latihan' ? 'info' : '') }, q.usage)),
       h('td', { class: 'right nowrap' }, h('button', { class: 'sm', onclick: () => previewQuestion(q) }, 'Lihat'), ' ',
         (me.role === 'admin' || q.createdBy === me.id) ? [h('button', { class: 'sm', onclick: () => form(q) }, 'Ubah'), ' ', h('button', { class: 'sm danger', onclick: () => confirmBox('Hapus soal ini?', async () => { await api('DELETE', '/admin/questions/' + q.id); load(); }) }, 'Hapus')] : h('span', { class: 'muted', title: 'Soal milik guru lain / bawaan: hanya pembuat atau admin yang boleh mengubah' }, '🔒'))))),
-      h('div', { class: 'muted mt' }, `${r.total} soal · halaman ${r.page}`),
+      h('div', { class: 'muted mt' }, `${r.total} soal · halaman ${r.page} dari ${Math.max(1, Math.ceil(r.total / r.limit))}`),
       h('div', { class: 'bar mt' }, h('button', { disabled: state.page <= 1, onclick: () => { state.page--; load(); } }, '‹'), h('button', { disabled: r.page * r.limit >= r.total, onclick: () => { state.page++; load(); } }, '›')));
   });
 
@@ -469,29 +490,56 @@ VIEWS.questions = async () => {
         if (!xl.files[0]) { toast('Pilih berkas Excel dulu', true); return false; }
         const fd = new FormData(); fd.append('excel', xl.files[0]); if (zp.files[0]) fd.append('images', zp.files[0]);
         const res = await api('POST', '/admin/questions/import-excel', fd); x();
-        toast(`${res.created} soal masuk, ${res.images} gambar tersimpan` + (res.errors.length ? `, ${res.errors.length} baris gagal` : ''), res.errors.length > 0);
-        if (res.errors.length) modal('Baris yang gagal', h('ul', {}, res.errors.map((e) => h('li', { class: 'err' }, `Baris ${e.row}: ${e.message}`))), { buttons: [{ label: 'Tutup', primary: true, onclick: (c) => c() }] });
-        load();
+        showImportReport(res);
+        render();
       } }] });
   };
 
   const importer = () => {
     const file = h('input', { type: 'file', accept: '.csv,text/csv' });
-    modal('Impor Soal dari CSV', h('div', {}, h('p', {}, 'Kolom: ', h('b', {}, 'mapel, soal, a, b, c, d, e, kunci, pembahasan, wacana, pemakaian'), '. Kunci berisi huruf A–E. Pemakaian: ujian / latihan / semua. "mapel" = ID mapel (mis. pu, mtk-xi).'),
-      h('button', { onclick: () => downloadCsv([['mapel', 'soal', 'a', 'b', 'c', 'd', 'e', 'kunci', 'pembahasan', 'wacana', 'pemakaian'], ['pu', 'Contoh soal 2 + 2 = …', '3', '4', '5', '6', '7', 'B', 'Dua tambah dua sama dengan empat.', '', 'ujian']], 'template-soal.csv') }, 'Unduh template'), h('label', {}, 'Berkas CSV'), file),
+    modal('Impor Soal dari CSV', h('div', {}, h('p', {}, 'Kolom: ', h('b', {}, 'mapel, soal, a, b, c, d, e, kunci, pembahasan, wacana, pemakaian, tingkat'), '. Kunci berisi huruf A–F. Pemakaian: ujian / latihan / semua. Tingkat: 1–3 (mudah/sedang/sulit). "mapel" boleh ID, singkatan, atau nama mapel. Berkas hasil ekspor CSV bisa langsung diimpor ulang.'),
+      h('button', { onclick: () => downloadCsv([['mapel', 'soal', 'a', 'b', 'c', 'd', 'e', 'kunci', 'pembahasan', 'wacana', 'pemakaian', 'tingkat'], ['pu', 'Contoh soal 2 + 2 = …', '3', '4', '5', '6', '7', 'B', 'Dua tambah dua sama dengan empat.', '', 'ujian', '2']], 'template-soal.csv') }, 'Unduh template'), h('label', {}, 'Berkas CSV'), file),
       { buttons: [{ label: 'Batal', onclick: (x) => x() }, { label: 'Impor', primary: true, onclick: async (x) => {
         if (!file.files[0]) { toast('Pilih berkas dulu', true); return false; }
         const rows = csvToObjects(await readFile(file.files[0]));
-        const questions = rows.map((r) => ({ subtestId: r.mapel, text: r.soal, options: ['a', 'b', 'c', 'd', 'e'].map((k) => r[k]).filter(Boolean), correctIndex: 'ABCDE'.indexOf((r.kunci || '').toUpperCase()), explanation: r.pembahasan, passage: r.wacana, usage: r.pemakaian || 'ujian' }));
-        const res = await api('POST', '/admin/questions/import', { questions }); x();
-        toast(`${res.created} soal masuk` + (res.errors.length ? `, ${res.errors.length} gagal` : ''), res.errors.length > 0);
-        if (res.errors.length) modal('Baris gagal', h('ul', {}, res.errors.map((e) => h('li', {}, `Baris ${e.row}: ${e.message}`))), { buttons: [{ label: 'Tutup', primary: true, onclick: (c) => c() }] });
-        load();
+        if (!rows.length) { toast('Berkas kosong / tanpa header', true); return false; }
+        const letters = ['a', 'b', 'c', 'd', 'e', 'f'];
+        const level = (v) => { const t = String(v || '').trim().toLowerCase(); return ['1', 'mudah'].includes(t) ? 1 : ['3', 'sulit'].includes(t) ? 3 : 2; };
+        const questions = rows.map((r) => {
+          let last = -1; letters.forEach((k, i) => { if ((r[k] || '').trim()) last = i; });
+          return { subtestId: r.mapel, text: r.soal, options: letters.slice(0, last + 1).map((k) => r[k] || ''), correctIndex: 'ABCDEF'.indexOf((r.kunci || '').trim().toUpperCase()),
+            explanation: r.pembahasan, passage: r.wacana, usage: (r.pemakaian || 'ujian').toLowerCase(), difficulty: level(r.tingkat) };
+        });
+        let created = 0; const errors = [];
+        for (let i = 0; i < questions.length; i += 400) {
+          toast(`Mengimpor ${Math.min(i + 400, questions.length)} / ${questions.length} soal…`);
+          const res = await api('POST', '/admin/questions/import', { questions: questions.slice(i, i + 400) });
+          created += res.created; res.errors.forEach((e) => errors.push({ row: e.row + i + 1, message: e.message })); // +1: baris header
+        }
+        x(); showImportReport({ created, errors, images: 0 }); render();
       } }] });
   };
 
-  main.append(pageHead('Bank Soal', 'Kunci jawaban hanya tersimpan di server', h('button', { onclick: importer }, 'Impor CSV'), h('button', { onclick: importExcel }, 'Impor Excel + ZIP'), h('button', { class: 'primary', onclick: () => form() }, '+ Soal')),
-    h('div', { class: 'bar' }, h('input', { placeholder: 'Cari teks soal', onkeydown: (e) => { if (e.key === 'Enter') { state.q = e.target.value; state.page = 1; load(); } } }),
+  // Ekspor (khusus admin: berkas berisi kunci jawaban)
+  const exporter = () => {
+    const filtered = !!(state.subtestId || state.usage || state.q);
+    const scope = h('select', {}, h('option', { value: filtered ? 'filter' : 'all' }, filtered ? 'Sesuai filter saat ini' : 'Semua soal'), filtered ? h('option', { value: 'all' }, 'Semua soal (abaikan filter)') : null);
+    const fmt = h('select', {}, [['zip', 'Excel + ZIP gambar (lengkap, siap diimpor ulang)'], ['xlsx', 'Excel (.xlsx), tanpa berkas gambar'], ['csv', 'CSV, tanpa gambar']].map(([v, l]) => h('option', { value: v }, l)));
+    modal('Ekspor Bank Soal', h('div', {}, h('p', {}, '🔒 Berkas berisi ', h('b', {}, 'kunci jawaban dan pembahasan'), ', jadi RAHASIA. Hanya admin yang bisa mengekspor, dan setiap ekspor tercatat di Log Aktivitas. Kolomnya sama dengan menu impor, jadi berkas ini bisa diimpor ulang.'),
+      h('label', {}, 'Soal yang diekspor'), scope, h('label', {}, 'Format'), fmt),
+      { buttons: [{ label: 'Batal', onclick: (c) => c() }, { label: 'Ekspor', primary: true, onclick: async (c) => {
+        const qs = new URLSearchParams();
+        if (scope.value === 'filter') ['subtestId', 'usage', 'q'].forEach((k) => state[k] && qs.set(k, state[k]));
+        await download(`/admin/questions/export.${fmt.value}?${qs}`, `bank-soal-${new Date().toISOString().slice(0, 10)}.${fmt.value}`);
+        toast('Ekspor selesai'); c();
+      } }] });
+  };
+
+  const search = h('input', { placeholder: 'Cari teks soal / bacaan', onkeydown: (e) => { if (e.key === 'Enter') { state.q = e.target.value; state.page = 1; load(); } } });
+  main.append(pageHead('Bank Soal', 'Kunci jawaban hanya tersimpan di server',
+      me.role === 'admin' ? h('button', { onclick: exporter }, '⬇ Ekspor') : null,
+      h('button', { onclick: importer }, 'Impor CSV'), h('button', { onclick: importExcel }, 'Impor Excel + ZIP'), h('button', { class: 'primary', onclick: () => form() }, '+ Soal')),
+    h('div', { class: 'bar' }, search, h('button', { onclick: () => { state.q = search.value; state.page = 1; load(); } }, 'Cari'),
       h('select', { onchange: (e) => { state.subtestId = e.target.value; state.page = 1; load(); } }, h('option', { value: '' }, 'Semua mapel'), subs.map((s) => h('option', { value: s.id }, `${s.code} (${s.questions})`))),
       h('select', { onchange: (e) => { state.usage = e.target.value; state.page = 1; load(); } }, h('option', { value: '' }, 'Semua pemakaian'), ['ujian', 'latihan', 'semua'].map((u) => h('option', { value: u }, u)))), box);
   load();
@@ -529,7 +577,9 @@ VIEWS.exams = async (arg) => {
           h('button', { class: 'sm', onclick: () => { location.hash = '#/exams/edit-' + e.id; } }, 'Ubah'), ' ',
           e.status === 'published' ? h('button', { class: 'sm danger', onclick: () => confirmBox('Tutup ujian? Siswa yang masih mengerjakan akan dikumpulkan paksa.', async () => { await api('POST', `/admin/exams/${e.id}/status`, { status: 'closed' }); render(); }, 'Tutup ujian') }, 'Tutup')
             : e.status === 'draft' ? h('button', { class: 'sm primary', onclick: guard(async () => { await api('POST', `/admin/exams/${e.id}/status`, { status: 'published' }); toast('Ujian diterbitkan'); render(); }) }, 'Terbitkan') : null,
-          ' ', h('button', { class: 'sm danger', onclick: () => confirmBox(`Hapus ujian "${e.title}"?`, async () => { await api('DELETE', '/admin/exams/' + e.id); render(); }) }, 'Hapus')])))));
+          ' ', h('button', { class: 'sm danger', onclick: () => confirmBox(
+            e.attempts > 0 ? `Ujian "${e.title}" sudah dikerjakan ${e.attempts} kali. Menghapus akan MENGHAPUS PERMANEN semua jawaban, nilai, dan catatan pelanggaran siswa untuk ujian ini. Unduh arsip Excel hasilnya dulu bila perlu. Lanjutkan?` : `Hapus ujian "${e.title}"?`,
+            async () => { await api('DELETE', '/admin/exams/' + e.id + (e.attempts > 0 ? '?force=1' : '')); render(); }, 'Hapus permanen') }, 'Hapus')])))));
 };
 
 async function examForm(id) {

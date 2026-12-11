@@ -1,7 +1,7 @@
 // src/modules/exams/exams.routes.js  ->  /api/v1/admin/exams  (admin & guru)
 // Membuat ujian, mengatur jadwal, memantau langsung, hasil, analisis butir soal, ekspor CSV.
 const express = require('express');
-const { pool } = require('../../config/database');
+const { pool, withTransaction } = require('../../config/database');
 const { HttpError, wrap, toInt, clampInt, str, parseJson } = require('../../utils/http');
 const { audit } = require('../../utils/audit');
 const { toCsv } = require('../../utils/csv');
@@ -198,11 +198,29 @@ router.delete('/:id', wrap(async (req, res) => {
   const exam = await loadExam(req.params.id);
   if (exam.kind === 'tryout') throw new HttpError('Try Out Mandiri tidak bisa dihapus.', 409);
   const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM exam_attempts WHERE exam_id = ?', [exam.id]);
-  if (n > 0) throw new HttpError('Ujian sudah dikerjakan siswa, tidak bisa dihapus. Tutup saja ujiannya.', 409);
-  await pool.query('DELETE FROM exam_classes WHERE exam_id = ?', [exam.id]);
-  await pool.query('DELETE FROM exams WHERE id = ?', [exam.id]);
-  await audit(req, 'exam_delete', String(exam.id), exam.title);
-  res.json({ message: 'Terhapus.' });
+
+  if (n > 0) {
+    // Ujian yang sudah dikerjakan: hanya admin, dan harus dikonfirmasi (?force=1). Semua datanya ikut terhapus.
+    if (req.query.force !== '1') {
+      throw new HttpError(`Ujian ini sudah dikerjakan ${n} kali. Hapus permanen beserta semua nilai siswa? (tambahkan konfirmasi)`, 409, { code: 'HAS_ATTEMPTS', attempts: n });
+    }
+    if (req.user.role !== 'admin') throw new HttpError('Hanya admin yang boleh menghapus ujian yang sudah dikerjakan siswa.', 403);
+  }
+
+  await withTransaction(async (conn) => {
+    const [atts] = await conn.query('SELECT id FROM exam_attempts WHERE exam_id = ?', [exam.id]);
+    const ids = atts.map((a) => a.id);
+    if (ids.length) {
+      await conn.query('DELETE FROM violation_logs WHERE attempt_id IN (?)', [ids]);
+      await conn.query('DELETE FROM attempt_sections WHERE attempt_id IN (?)', [ids]);
+      await conn.query('DELETE FROM practice_results WHERE attempt_id IN (?)', [ids]); // riwayat Potensi dari ujian ini
+      await conn.query('DELETE FROM exam_attempts WHERE id IN (?)', [ids]);
+    }
+    await conn.query('DELETE FROM exam_classes WHERE exam_id = ?', [exam.id]);
+    await conn.query('DELETE FROM exams WHERE id = ?', [exam.id]);
+  });
+  await audit(req, 'exam_delete', String(exam.id), `${exam.title} (${n} percobaan siswa ikut dihapus)`);
+  res.json({ message: 'Terhapus.', attemptsDeleted: n });
 }));
 
 // ---------------------------------------------------------------- pemantauan langsung

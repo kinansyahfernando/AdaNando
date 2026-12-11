@@ -114,9 +114,9 @@ class _StudyProgressCardState extends State<StudyProgressCard> {
           const SizedBox(height: 14),
           Row(
             children: [
-              const Text(
+              Text(
                 'Target hari ini',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.ink),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.ink),
               ),
               const Spacer(),
               Text(
