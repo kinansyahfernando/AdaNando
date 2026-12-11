@@ -19,25 +19,21 @@ class DioClient {
   static void Function(String message)? onUnauthorized;
 
   static String get baseUrl {
-    // 1. Prioritas Utama: Baca dari --dart-define (digunakan saat build di Vercel)
-    // Nilai default diberikan URL Railway agar jika --dart-define gagal, tetap jalan.
-    const envApiUrl = String.fromEnvironment(
-      'API_BASE_URL',
-      defaultValue: 'https://adanando-production.up.railway.app/api/v1',
-    );
-    
-    if (envApiUrl.isNotEmpty) return envApiUrl;
+    // 1. JIKA DI WEB (VERCEL), LANGSUNG TEMBAK KE RAILWAY
+    // Ini memaksa Vercel mengabaikan cache lama dan langsung ke API yang benar.
+    if (kIsWeb) {
+      return 'https://adanando-production.up.railway.app/api/v1';
+    }
 
-    // 2. Cadangan (Localhost/Development): pakai .env bila diisi
+    // 2. JIKA DI ANDROID (APK), PAKAI .env SEPERTI BIASA (Aman, tidak merusak APK)
     if (dotenv.isInitialized) {
       final fromEnv = dotenv.maybeGet('API_BASE_URL');
       if (fromEnv != null && fromEnv.trim().isNotEmpty) return fromEnv.trim();
     }
 
-    // 3. Cadangan terakhir jika semua gagal (biasanya untuk lokal)
-    if (kIsWeb) return 'http://127.0.0.1:3000/api/v1';
+    // 3. Cadangan untuk Emulator Android / Localhost
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:3000/api/v1'; // Android Emulator
+      return 'http://10.0.2.2:3000/api/v1'; 
     }
     return 'http://127.0.0.1:3000/api/v1';
   }
