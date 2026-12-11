@@ -23,11 +23,20 @@ app.use(compression());
 // ---------- CORS ----------
 // Aplikasi & API satu alamat (same-origin) tidak butuh CORS. Origin lain harus didaftarkan di CORS_ORIGINS.
 // Saat development, localhost / 127.0.0.1 diizinkan.
+// CORS_ORIGINS boleh memakai bintang untuk satu bagian alamat, mis. https://adanando-*-ada-nando.vercel.app
+// (alamat preview Vercel berganti tiap deploy). Bintang hanya cocok untuk huruf/angka/strip, bukan titik atau garis miring.
+const originPatterns = env.corsOrigins.map((p) =>
+  p.includes('*')
+    ? new RegExp('^' + p.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[a-z0-9-]+') + '$', 'i')
+    : p
+);
+const originAllowed = (origin) => originPatterns.some((p) => (typeof p === 'string' ? p === origin : p.test(origin)));
+
 const corsOptions = {
   origin: (origin, cb) => {
     if (!origin) return cb(null, true);
     const dev = !env.isProd && (/^https?:\/\/localhost(:\d+)?$/.test(origin) || /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin));
-    if (dev || env.corsOrigins.includes(origin)) return cb(null, true);
+    if (dev || originAllowed(origin)) return cb(null, true);
     return cb(null, false);
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
