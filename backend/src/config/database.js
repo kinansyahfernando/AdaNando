@@ -3,7 +3,7 @@ const mysql = require('mysql2/promise');
 require('dotenv').config();
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || '127.0.0.1', // 127.0.0.1, bukan 'localhost' (hindari masalah IPv6)
+  host: process.env.DB_HOST || '127.0.0.1',
   port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
@@ -12,20 +12,24 @@ const pool = mysql.createPool({
   connectionLimit: Number(process.env.DB_POOL) || 20,
   connectTimeout: 5000,
   charset: 'utf8mb4',
-  // BIGINT (waktu epoch ms) dikembalikan sebagai angka, bukan string
   supportBigNumbers: true,
   bigNumberStrings: false,
+  // TAMBAHKAN BAGIAN INI UNTUK TIDB CLOUD
+  ssl: {
+    minVersion: 'TLSv1.2',
+    rejectUnauthorized: true
+  }
 });
 
 async function testConnection() {
   try {
     const conn = await pool.getConnection();
-    console.log('✅ MySQL terhubung');
+    console.log('✅ MySQL terhubung ke Cloud (TiDB)');
     conn.release();
     return true;
   } catch (err) {
     console.error('❌ Gagal konek MySQL:', err.message);
-    console.error('   Pastikan MySQL menyala dan DB_* di file .env benar.');
+    console.error('   Pastikan kredensial di file .env sudah benar dan menggunakan SSL.');
     return false;
   }
 }
@@ -33,11 +37,6 @@ async function testConnection() {
 const RETRYABLE = new Set(['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/**
- * Jalankan fn(conn) di dalam satu transaksi. Commit bila sukses, rollback bila error.
- * Bila terjadi deadlock (wajar saat ratusan siswa menekan "Mulai" bersamaan) transaksi
- * diulang otomatis, sehingga siswa tidak melihat error. fn harus aman diulang.
- */
 async function withTransaction(fn) {
   for (let attempt = 1; ; attempt++) {
     const conn = await pool.getConnection();

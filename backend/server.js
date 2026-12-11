@@ -17,7 +17,8 @@ if (problems.length) {
   process.exit(1);
 }
 
-const server = app.listen(env.port, env.host, () => {
+// Paksa listen di 0.0.0.0 agar bisa diakses publik oleh Railway
+const server = app.listen(env.port, '0.0.0.0', () => {
   console.log('==============================================');
   console.log(`✅ AdaNando API berjalan di http://127.0.0.1:${env.port}  (${env.nodeEnv})`);
   console.log(`   Panel guru/admin : http://127.0.0.1:${env.port}/admin`);
