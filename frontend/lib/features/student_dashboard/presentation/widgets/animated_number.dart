@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/motion.dart';
+
 /// Angka yang menghitung naik dari 0 sampai [value] (untuk skor / poin).
 class AnimatedNumber extends StatelessWidget {
   const AnimatedNumber({
@@ -19,6 +21,10 @@ class AnimatedNumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Bilangan bulat: angka berputar seperti odometer. Desimal: hitung naik biasa.
+    if (decimals == 0) {
+      return RollingNumber(value: value.round(), style: style, suffix: suffix, duration: duration);
+    }
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: value.toDouble()),
       duration: duration,

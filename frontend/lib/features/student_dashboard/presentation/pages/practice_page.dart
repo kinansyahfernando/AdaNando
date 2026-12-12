@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/motion/motion.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../data/models/question.dart';
@@ -133,11 +134,30 @@ class _PracticeViewState extends State<_PracticeView> {
               }
             },
           ),
-          title: Text(
-            p.subtest.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          title: Row(
+            children: [
+              Hero(
+                tag: 'subtest-${p.subtest.id}',
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: p.subtest.color.withAlpha(28),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(p.subtest.icon, color: p.subtest.color, size: 20),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  p.subtest.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
           ),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(4),
@@ -149,14 +169,22 @@ class _PracticeViewState extends State<_PracticeView> {
             ),
           ),
         ),
-        body: _buildBody(p),
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 380),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          child: KeyedSubtree(
+            key: ValueKey<int>(p.isLoading ? 0 : (p.errorMessage != null ? 1 : 2)),
+            child: _buildBody(p),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildBody(PracticeProvider p) {
     if (p.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonList();
     }
     if (p.errorMessage != null) {
       return _MessageState(

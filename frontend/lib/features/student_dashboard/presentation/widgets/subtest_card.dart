@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/motion.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/models/subtest.dart';
 
@@ -12,7 +13,8 @@ class SubtestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return PressScale(
+      child: Material(
       color: AppColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
@@ -25,14 +27,17 @@ class SubtestCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: subtest.color.withAlpha(28),
-                  borderRadius: BorderRadius.circular(12),
+              Hero(
+                tag: 'subtest-${subtest.id}',
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: subtest.color.withAlpha(28),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(subtest.icon, color: subtest.color),
                 ),
-                child: Icon(subtest.icon, color: subtest.color),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -80,6 +85,7 @@ class SubtestCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

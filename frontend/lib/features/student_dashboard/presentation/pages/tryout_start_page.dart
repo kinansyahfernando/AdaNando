@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/security/exam_guard.dart';
+import '../../../../core/motion/motion.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/utils/secure_screen.dart';
@@ -246,7 +247,7 @@ class _TryoutStartPageState extends State<TryoutStartPage> {
         ),
       );
     } else if (_exams == null) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const SkeletonList();
     } else {
       final exams = _exams!;
       final running = exams.where((e) => e.isRunning).length;

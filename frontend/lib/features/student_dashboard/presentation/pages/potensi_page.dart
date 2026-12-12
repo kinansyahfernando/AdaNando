@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/motion.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../data/bank_lookup.dart';
@@ -86,10 +87,7 @@ class _PotensiPageState extends State<PotensiPage> {
 
     Widget content;
     if (_loading) {
-      content = const Padding(
-        padding: EdgeInsets.only(top: 80),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      content = const SkeletonList(count: 4, padding: EdgeInsets.only(top: 8));
     } else if (_error != null) {
       content = _MessageBox(
         icon: Icons.wifi_off_rounded,

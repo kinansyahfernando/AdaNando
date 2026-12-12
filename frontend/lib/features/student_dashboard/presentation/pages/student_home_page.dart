@@ -14,6 +14,7 @@ import '../widgets/fade_slide_in.dart';
 import '../widgets/study_progress_card.dart';
 import '../widgets/logout_dialog.dart';
 import '../../data/study_stats.dart';
+import '../../../../core/motion/motion.dart';
 
 /// Beranda siswa: pilih subtes yang ingin dilatih.
 class StudentHomePage extends StatelessWidget {
@@ -271,10 +272,13 @@ class _CategorySection extends StatelessWidget {
               ),
               itemBuilder: (context, index) {
                 final subtest = category.subtests[index];
-                return SubtestCard(
-                  subtest: subtest,
-                  onTap: () =>
-                      Navigator.of(context).push(PracticePage.route(subtest)),
+                return StaggerIn(
+                  index: index,
+                  child: SubtestCard(
+                    subtest: subtest,
+                    onTap: () =>
+                        Navigator.of(context).push(PracticePage.route(subtest)),
+                  ),
                 );
               },
             );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/motion.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/responsive.dart';
 import 'account_page.dart';
@@ -27,13 +28,17 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
     final width = MediaQuery.sizeOf(context).width;
     final useRail = width >= Breakpoints.compact;
 
-    final pages = IndexedStack(
-      index: _index,
+    // Semua tab tetap hidup; yang aktif memudar masuk, yang lama memudar keluar (TabPane)
+    final tabs = <Widget>[
+      StudentHomePage(onOpenBelajarBareng: () => _goTo(1)),
+      const BelajarBarengPage(),
+      PotensiPage(active: _index == 2),
+      const AccountPage(),
+    ];
+    final pages = Stack(
+      fit: StackFit.expand,
       children: [
-        StudentHomePage(onOpenBelajarBareng: () => _goTo(1)),
-        const BelajarBarengPage(),
-        PotensiPage(active: _index == 2),
-        const AccountPage(),
+        for (var i = 0; i < tabs.length; i++) TabPane(active: _index == i, child: tabs[i]),
       ],
     );
 
@@ -97,31 +102,14 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
 
     return Scaffold(
       body: pages,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: LiquidGlassNavBar(
         selectedIndex: _index,
-        onDestinationSelected: _goTo,
-        backgroundColor: AppColors.surface,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Beranda',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
-            label: 'Bareng',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Potensi',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Akun',
-          ),
+        onSelected: _goTo,
+        items: const [
+          GlassNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Beranda'),
+          GlassNavItem(icon: Icons.groups_outlined, selectedIcon: Icons.groups, label: 'Bareng'),
+          GlassNavItem(icon: Icons.insights_outlined, selectedIcon: Icons.insights, label: 'Potensi'),
+          GlassNavItem(icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Akun'),
         ],
       ),
     );

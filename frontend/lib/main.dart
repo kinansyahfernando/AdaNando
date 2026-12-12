@@ -1,5 +1,3 @@
-import 'dart:ui' show PointerDeviceKind;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +11,7 @@ import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/dashboard/admin/presentation/pages/admin_dashboard_page.dart';
 import 'features/student_dashboard/presentation/pages/student_dashboard_page.dart';
 import 'features/student_dashboard/presentation/providers/room_provider.dart';
+import 'core/motion/motion.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,14 +50,7 @@ class MyApp extends StatelessWidget {
         return MediaQuery(
           data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 0.85, maxScaleFactor: 1.3)),
           child: ScrollConfiguration(
-            behavior: const MaterialScrollBehavior().copyWith(
-              dragDevices: {
-                PointerDeviceKind.touch,
-                PointerDeviceKind.mouse,
-                PointerDeviceKind.trackpad,
-                PointerDeviceKind.stylus,
-              },
-            ),
+            behavior: const SmoothScrollBehavior(),
             child: child ?? const SizedBox.shrink(),
           ),
         );
