@@ -133,20 +133,22 @@ const quarantineOldTables = async () => {
       console.log(`   + ${bank.length} soal contoh dimasukkan ke bank soal`);
     }
 
-    // Bank soal tambahan (idempotent: soal dengan kode yang sama dilewati)
-    const extraFile = path.join(__dirname, '..', 'data', 'extra-questions.json');
-    if (fs.existsSync(extraFile)) {
+    // Bank soal tambahan (idempotent: soal dengan kode yang sama dilewati, soal lama tidak diubah/dihapus)
+    for (const fname of ['extra-questions.json', 'bank-questions.json']) {
+      const extraFile = path.join(__dirname, '..', 'data', fname);
+      if (!fs.existsSync(extraFile)) continue;
       const extra = JSON.parse(fs.readFileSync(extraFile, 'utf8'));
       let added = 0;
-      for (const q of extra) {
+      const now = Date.now();
+      for (let i = 0; i < extra.length; i += 200) { // dimasukkan per 200 soal supaya cepat, juga ke database cloud
+        const rows = extra.slice(i, i + 200).map((q) => [q.code, q.subtestId, q.passage, q.text, JSON.stringify(q.options), q.correctIndex, q.explanation, q.difficulty || 2, 'semua', now]);
         const [r] = await pool.query(
-          `INSERT IGNORE INTO questions (code, subtest_id, passage, text, options, correct_index, explanation, usage_type, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'semua', ?)`,
-          [q.code, q.subtestId, q.passage, q.text, JSON.stringify(q.options), q.correctIndex, q.explanation, Date.now()]
+          'INSERT IGNORE INTO questions (code, subtest_id, passage, text, options, correct_index, explanation, difficulty, usage_type, created_at) VALUES ?',
+          [rows]
         );
         added += r.affectedRows;
       }
-      if (added) console.log(`   + ${added} soal tambahan (PU/PK/PM/PPU/PBM/LBI/LBE) dimasukkan`);
+      if (added) console.log(`   + ${added} soal dari ${fname} dimasukkan ke bank soal`);
     }
 
     const [mandiri] = await pool.query("SELECT id FROM exams WHERE kind = 'tryout' LIMIT 1");

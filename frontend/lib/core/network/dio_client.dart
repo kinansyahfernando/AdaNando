@@ -19,23 +19,31 @@ class DioClient {
   static void Function(String message)? onUnauthorized;
 
   static String get baseUrl {
-    // 1. JIKA DI WEB (VERCEL), LANGSUNG TEMBAK KE RAILWAY
-    // Ini memaksa Vercel mengabaikan cache lama dan langsung ke API yang benar.
-    if (kIsWeb) {
+    // 1. JIKA DI WEB (PRODUCTION / VERCEL)
+    // kReleaseMode bernilai true jika di-build oleh Vercel.
+    if (kIsWeb && kReleaseMode) {
       return 'https://adanando-production.up.railway.app/api/v1';
     }
 
-    // 2. JIKA DI ANDROID (APK), PAKAI .env SEPERTI BIASA (Aman, tidak merusak APK)
+    // 2. JIKA DI WEB (DEBUG / flutter run -d chrome)
+    // Saat ngoding di laptop, otomatis nembak ke backend lokal.
+    if (kIsWeb) {
+      return 'http://127.0.0.1:8080/api/v1'; // Sesuaikan 8080 dengan port backend lokal Anda
+    }
+
+    // 3. JIKA DI ANDROID (APK), PAKAI .env
     if (dotenv.isInitialized) {
       final fromEnv = dotenv.maybeGet('API_BASE_URL');
       if (fromEnv != null && fromEnv.trim().isNotEmpty) return fromEnv.trim();
     }
 
-    // 3. Cadangan untuk Emulator Android / Localhost
+    // 4. Cadangan untuk Emulator Android
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:3000/api/v1'; 
+      return 'http://10.0.2.2:8080/api/v1'; 
     }
-    return 'http://127.0.0.1:3000/api/v1';
+    
+    // 5. Fallback
+    return 'http://127.0.0.1:8080/api/v1';
   }
 
   /// Alamat lengkap untuk berkas milik server (gambar soal, mis. /uploads/…).
