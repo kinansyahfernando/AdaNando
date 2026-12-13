@@ -149,3 +149,56 @@ img,video,svg{max-width:100%}
 
 /* Layar sangat lebar: konten tidak melar berlebihan */
 @media(min-width:1700px){.main{max-width:1500px}}
+
+/* ===== Tampilan modern: gerak halus, skeleton, kaca cair ===== */
+body{background:radial-gradient(520px 320px at 0% 100%,rgba(37,99,235,.10),transparent 70%),radial-gradient(460px 280px at 100% 78%,rgba(139,92,246,.09),transparent 70%),var(--bg);background-attachment:fixed}
+:root{--r:16px;--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+html{scroll-behavior:smooth}
+
+/* masuk berurutan (stagger) */
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.main>*{animation:rise .55s var(--ease) backwards}
+.main>*:nth-child(2){animation-delay:.04s}.main>*:nth-child(3){animation-delay:.09s}.main>*:nth-child(4){animation-delay:.14s}
+.main>*:nth-child(5){animation-delay:.19s}.main>*:nth-child(6){animation-delay:.24s}.main>*:nth-child(n+7){animation-delay:.28s}
+.grid>*{animation:rise .55s var(--ease) backwards}
+.grid>*:nth-child(1){animation-delay:.05s}.grid>*:nth-child(2){animation-delay:.1s}.grid>*:nth-child(3){animation-delay:.15s}
+.grid>*:nth-child(4){animation-delay:.2s}.grid>*:nth-child(5){animation-delay:.25s}.grid>*:nth-child(n+6){animation-delay:.3s}
+tbody tr{animation:fadein .5s backwards}
+tbody tr:nth-child(2){animation-delay:.04s}tbody tr:nth-child(3){animation-delay:.08s}tbody tr:nth-child(4){animation-delay:.12s}
+tbody tr:nth-child(5){animation-delay:.16s}tbody tr:nth-child(n+6){animation-delay:.2s}
+.main.leaving{opacity:0;transform:translateY(-6px);transition:opacity .11s ease,transform .11s ease}
+
+/* skeleton */
+@keyframes shim{from{background-position:200% 0}to{background-position:-200% 0}}
+.skelwrap{animation:fadein .25s .15s backwards}
+.skel{background:linear-gradient(90deg,#e6eaf1 25%,#f7f9fc 50%,#e6eaf1 75%);background-size:200% 100%;animation:shim 1.4s linear infinite;border-radius:14px}
+
+/* kartu & tombol */
+.card,.stat{border-radius:var(--r);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(30,58,138,.05);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+@media(hover:hover){.card:hover,.stat:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,42,.05),0 16px 34px rgba(30,58,138,.10)}}
+.stat{position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--primary),#8b5cf6)}
+.stat b{font-variant-numeric:tabular-nums}
+button{transition:transform .35s var(--spring),background-color .2s,box-shadow .2s}
+button:active{transform:scale(.95)}
+.side{background:linear-gradient(180deg,#0f172a,#14214a)}
+.side a{transition:background-color .2s,transform .3s var(--spring)}
+.side a:hover{transform:translateX(3px)}
+.side a.on{background:linear-gradient(135deg,#3b82f6,#2563eb);box-shadow:0 8px 18px rgba(37,99,235,.35)}
+
+/* menu bawah HP: kaca cair + penanda yang bergeser dan meregang */
+@media(max-width:900px){
+  .bnav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border-radius:28px;padding:6px;border:1.2px solid rgba(255,255,255,.85);background:linear-gradient(135deg,rgba(255,255,255,.80),rgba(255,255,255,.50));-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 14px 34px rgba(30,58,138,.20),0 2px 8px rgba(0,0,0,.06)}
+  .bnav a,.bnav button{position:relative;z-index:1;background:none!important;transition:color .25s}
+  .bnav a .ico,.bnav button .ico{transition:transform .5s var(--spring)}
+  .bnav a.on .ico,.bnav button.on .ico{transform:scale(1.18) translateY(-1px)}
+  .bnav .ind{position:absolute;top:6px;bottom:6px;z-index:0;border-radius:22px;background:linear-gradient(135deg,rgba(37,99,235,.24),rgba(37,99,235,.08));border:1px solid rgba(255,255,255,.85);box-shadow:0 5px 16px rgba(37,99,235,.20);transition:left .55s var(--spring),width .55s var(--spring),transform .26s ease,opacity .2s}
+  .bnav .ind.moving{transform:scale(1.1,.86)}
+  .main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:104px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

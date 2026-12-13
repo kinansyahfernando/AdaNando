@@ -178,6 +178,7 @@ const NAV = [
 ];
 // Menu bawah di HP: 4 menu terpenting + "Lainnya" (membuka daftar menu lengkap)
 const BOTTOM = [['dashboard', 'Beranda', '🏠'], ['monitor', 'Pantau', '📡'], ['exams', 'Ujian', '📝'], ['questions', 'Soal', '📚']];
+const IND = { l: null, w: null }; // posisi terakhir penanda menu bawah, agar bergeser mulus antar halaman
 const VIEWS = {};
 let main;
 
@@ -197,25 +198,65 @@ function shell(route) {
       ...NAV.filter((n) => n[2].includes(me.role)).map(([k, label]) => h('a', { class: k === route.name ? 'on' : '', href: '#/' + k, onclick: () => layout.classList.remove('navopen') }, label)),
       h('div', { class: 'who' }, h('div', {}, me.name), h('div', {}, me.role))),
     h('nav', { class: 'bnav noprint' },
+      h('span', { class: 'ind', style: IND.l === null ? 'opacity:0' : `left:${IND.l}px;width:${IND.w}px` }),
       ...BOTTOM.filter(([k]) => NAV.some((n) => n[0] === k && n[2].includes(me.role))).map(([k, label, ico]) =>
         h('a', { class: k === route.name ? 'on' : '', href: '#/' + k }, h('span', { class: 'ico' }, ico), label)),
       h('button', { class: BOTTOM.some(([k]) => k === route.name) ? '' : 'on', onclick: () => layout.classList.toggle('navopen') },
         h('span', { class: 'ico' }, '☰'), 'Lainnya')),
     main);
   $app.append(layout);
+  requestAnimationFrame(() => {
+    const ind = layout.querySelector('.ind'), on = layout.querySelector('.bnav .on');
+    if (!ind || !on) return;
+    const moved = IND.l !== null && IND.l !== on.offsetLeft;
+    if (moved) { ind.classList.add('moving'); setTimeout(() => ind.classList.remove('moving'), 260); }
+    ind.style.opacity = '1'; ind.style.left = on.offsetLeft + 'px'; ind.style.width = on.offsetWidth + 'px';
+    IND.l = on.offsetLeft; IND.w = on.offsetWidth;
+  });
 }
 
 function parseRoute() {
   const parts = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
   return { name: parts[0], arg: parts[1] };
 }
+let renderTok = 0;
+const skeleton = () => h('div', { class: 'skelwrap' },
+  h('div', { class: 'skel', style: 'height:26px;width:180px;margin-bottom:10px' }),
+  h('div', { class: 'skel', style: 'height:14px;width:260px;margin-bottom:22px' }),
+  h('div', { class: 'grid' }, [0, 1, 2, 3].map(() => h('div', { class: 'skel', style: 'height:84px' }))),
+  h('div', { class: 'skel', style: 'height:180px;margin-top:16px' }));
+// angka pada kartu statistik berhitung naik (easing), bukan muncul tiba-tiba
+function countUp(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('.stat b').forEach((el) => {
+    const t = el.textContent.trim();
+    if (!/^\d+$/.test(t)) return;
+    const to = Number(t); if (to === 0) return;
+    const t0 = performance.now(), dur = 900;
+    const tick = (now) => { const k = Math.min(1, (now - t0) / dur); el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+}
 async function render() {
   if (!me) return;
+  const tok = ++renderTok;
   stopTimers();
+  // exit animation: halaman lama memudar keluar sebentar sebelum diganti
+  if (main && main.isConnected && main.children.length) {
+    main.classList.add('leaving');
+    await new Promise((r) => setTimeout(r, 110));
+    if (tok !== renderTok) return;
+  }
   const route = parseRoute();
   const view = VIEWS[route.name] || VIEWS.dashboard;
   shell(VIEWS[route.name] ? route : { name: 'dashboard' });
+  // skeleton tampil selama data dimuat, hilang begitu isi halaman masuk
+  const sk = skeleton(); main.append(sk);
+  const mo = new MutationObserver(() => { if (main.children.length > 2) { sk.remove(); mo.disconnect(); } });
+  mo.observe(main, { childList: true });
   try { await view(route.arg); } catch (e) { if (e.message !== 'Sesi berakhir') main.append(h('div', { class: 'card err' }, e.message)); }
+  sk.remove(); mo.disconnect();
+  if (tok === renderTok) countUp(main);
 }
 window.addEventListener('hashchange', render);
 

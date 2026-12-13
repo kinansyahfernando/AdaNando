@@ -33,7 +33,7 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
       StudentHomePage(onOpenBelajarBareng: () => _goTo(1)),
       const BelajarBarengPage(),
       PotensiPage(active: _index == 2),
-      const AccountPage(),
+      AccountPage(onOpenPotensi: () => _goTo(2)),
     ];
     final pages = Stack(
       fit: StackFit.expand,
