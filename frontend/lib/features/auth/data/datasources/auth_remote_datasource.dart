@@ -32,6 +32,11 @@ class AuthRemoteDataSource {
     return _handle(response);
   }
 
+  Future<Map<String, dynamic>> updateName(String name) async {
+    final response = await _dio.patch('/auth/me', data: {'name': name});
+    return _handle(response);
+  }
+
   Future<Map<String, dynamic>> changePassword(String oldPassword, String newPassword) async {
     final response = await _dio.post('/auth/change-password', data: {
       'oldPassword': oldPassword,

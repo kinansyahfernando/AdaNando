@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../core/motion/motion.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../onboarding/onboarding_guide.dart';
+import '../../data/study_reminder.dart';
+import '../../data/study_stats.dart';
 import 'account_page.dart';
 import 'belajar_bareng_page.dart';
 import 'potensi_page.dart';
@@ -20,6 +25,33 @@ class StudentDashboardPage extends StatefulWidget {
 
 class _StudentDashboardPageState extends State<StudentDashboardPage> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    studyDataVersion.addListener(_syncReminder);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncReminder();
+      _maybeShowGuide();
+    });
+  }
+
+  @override
+  void dispose() {
+    studyDataVersion.removeListener(_syncReminder);
+    super.dispose();
+  }
+
+  // Jadwalkan ulang pengingat 18.00 WIB (dilewati hari ini bila sudah belajar)
+  void _syncReminder() => StudyReminder.syncIfEnabled();
+
+  // Panduan penggunaan: hanya untuk akun yang baru saja mendaftar, sekali saja
+  Future<void> _maybeShowGuide() async {
+    final email = context.read<AuthProvider>().userEmail;
+    if (email == null || email.isEmpty) return;
+    final isNew = await OnboardingStore.takePending(email);
+    if (isNew && mounted) await showOnboardingGuide(context);
+  }
 
   void _goTo(int index) => setState(() => _index = index);
 

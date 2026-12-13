@@ -119,6 +119,25 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Ubah nama tampilan. Nama baru langsung dipakai di seluruh aplikasi.
+  Future<bool> updateName(String name) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      final res = await _authDataSource.updateName(name);
+      _applyUser(res['user'] as Map<String, dynamic>);
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      isLoading = false;
+      errorMessage = _readableError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
   /// Ganti password (wajib untuk akun baru). Sesi diperbarui dengan token baru.
   Future<bool> changePassword(String oldPassword, String newPassword) async {
     isLoading = true;

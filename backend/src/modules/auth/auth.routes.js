@@ -24,6 +24,8 @@ router.post("/register", loginLimiter, wrap(async (req, res) => {
 
 router.get('/me', authenticate, wrap(async (req, res) => res.json(await service.me(req.user))));
 
+router.patch('/me', authenticate, wrap(async (req, res) => res.json(await service.updateProfile(req, req.user, (req.body || {}).name))));
+
 router.post('/change-password', authenticate, wrap(async (req, res) => {
   const { oldPassword, newPassword } = req.body || {};
   res.json(await service.changePassword(req, req.user, oldPassword, newPassword));

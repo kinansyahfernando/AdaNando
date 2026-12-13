@@ -6,12 +6,13 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../auth/presentation/pages/change_password_page.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../onboarding/onboarding_guide.dart';
 import '../../data/bank_lookup.dart';
 import '../../data/models/result_entry.dart';
 import '../../data/results_repository.dart';
+import '../../data/study_reminder.dart';
 import '../../data/study_stats.dart';
 import '../widgets/logout_dialog.dart';
-import '../widgets/soon_chip.dart';
 import 'potensi_page.dart';
 
 /// Halaman akun siswa: profil, ringkasan belajar, capaian belajar (LO), menu pengaturan, dan keluar.
@@ -50,18 +51,14 @@ class _AccountData {
   final List<_LoItem> items;
   final bool sample;
 
-  /// Contoh rapi untuk siswa baru / offline.
-  static const _AccountData demo = _AccountData(
-    total: 145,
-    avgPct: 82,
-    streak: 7,
-    loPct: 68,
-    sample: true,
-    items: [
-      _LoItem('Penalaran Matematika', 'Akurasi 86% · 48 soal', true, true),
-      _LoItem('Pengetahuan Kuantitatif', 'Akurasi 64% · 32 soal', false, true),
-      _LoItem('Literasi Bahasa Inggris', 'Akurasi 58% · 20 soal', false, true),
-    ],
+  /// Akun baru / belum ada riwayat: semua nol.
+  static const _AccountData empty = _AccountData(
+    total: 0,
+    avgPct: 0,
+    streak: 0,
+    loPct: 0,
+    sample: false,
+    items: [],
   );
 }
 
@@ -69,10 +66,14 @@ class _AccountPageState extends State<AccountPage> {
   final _repo = ResultsRepository();
   _AccountData? _data;
   bool _loading = true;
+  bool _reminderOn = false;
 
   @override
   void initState() {
     super.initState();
+    StudyReminder.isEnabled().then((v) {
+      if (mounted) setState(() => _reminderOn = v);
+    });
     studyDataVersion.addListener(_load);
     _load();
   }
@@ -94,7 +95,7 @@ class _AccountPageState extends State<AccountPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _data = _AccountData.demo;
+        _data = _AccountData.empty;
         _loading = false;
       });
     }
@@ -102,8 +103,6 @@ class _AccountPageState extends State<AccountPage> {
 
   _AccountData _compute(List<ResultEntry> history) {
     final stats = StudyStats.compute(history);
-    if (stats.totalQuestions == 0) return _AccountData.demo;
-
     final perTotal = <String, int>{};
     final perCorrect = <String, int>{};
     for (final e in history) {
@@ -136,7 +135,7 @@ class _AccountPageState extends State<AccountPage> {
     final shown = <_LoItem>[
       ...done.take(1),
       ...doing.take(2),
-      ...notYet.take(1),
+      ...notYet.take(3),
     ].take(3).toList();
 
     return _AccountData(
@@ -149,10 +148,43 @@ class _AccountPageState extends State<AccountPage> {
     );
   }
 
-  void _soon(String what) {
+  void _snack(String msg) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$what akan segera hadir.')));
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _editName(String current) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (_) => _EditNameSheet(initial: current),
+    );
+    if (saved == true) _snack('Nama berhasil diperbarui.');
+  }
+
+  Future<void> _toggleReminder(bool on) async {
+    if (!StudyReminder.supported) {
+      _snack('Pengingat belajar hanya tersedia di aplikasi Android.');
+      return;
+    }
+    if (on) {
+      final ok = await StudyReminder.enable();
+      if (!mounted) return;
+      if (!ok) {
+        _snack('Izin notifikasi ditolak. Aktifkan lewat Pengaturan HP agar pengingat bisa muncul.');
+        return;
+      }
+      setState(() => _reminderOn = true);
+      _snack('Pengingat aktif: setiap hari pukul 18.00 WIB.');
+    } else {
+      await StudyReminder.disable();
+      if (!mounted) return;
+      setState(() => _reminderOn = false);
+      _snack('Pengingat belajar dimatikan.');
+    }
   }
 
   void _openHistory() {
@@ -205,9 +237,8 @@ class _AccountPageState extends State<AccountPage> {
                   _MenuRow(
                     icon: Icons.person_outline_rounded,
                     title: 'Edit Profil',
-                    subtitle: 'Ubah nama, foto, dan jenjang',
-                    trailing: const SoonChip(),
-                    onTap: () => _soon('Edit profil'),
+                    subtitle: 'Ubah nama tampilanmu',
+                    onTap: () => _editName(name),
                   ),
                   _MenuRow(
                     icon: Icons.history_rounded,
@@ -224,9 +255,21 @@ class _AccountPageState extends State<AccountPage> {
                   _MenuRow(
                     icon: Icons.notifications_none_rounded,
                     title: 'Pengingat Belajar',
-                    subtitle: 'Notifikasi latihan harian',
-                    trailing: const SoonChip(),
-                    onTap: () => _soon('Pengingat belajar'),
+                    subtitle: StudyReminder.supported
+                        ? 'Notifikasi setiap hari pukul 18.00 WIB'
+                        : 'Tersedia di aplikasi Android',
+                    trailing: Switch(
+                      value: _reminderOn,
+                      onChanged: StudyReminder.supported ? _toggleReminder : null,
+                    ),
+                    showChevron: false,
+                    onTap: () => _toggleReminder(!_reminderOn),
+                  ),
+                  _MenuRow(
+                    icon: Icons.menu_book_rounded,
+                    title: 'Panduan Penggunaan',
+                    subtitle: 'Kenali semua fitur AdaNando',
+                    onTap: () => showOnboardingGuide(context),
                   ),
                 ]),
               ),
@@ -235,14 +278,6 @@ class _AccountPageState extends State<AccountPage> {
                 index: 4,
                 child: _LogoutButton(onTap: () => confirmAndLogout(context)),
               ),
-              if (_data?.sample == true) ...[
-                const SizedBox(height: 14),
-                const Text(
-                  'Angka di atas masih contoh. Mulai latihan soal agar statistikmu terisi.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AppColors.muted),
-                ),
-              ],
               const SizedBox(height: 24),
             ],
           ),
@@ -479,6 +514,11 @@ class _LoCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (d.items.isEmpty)
+                  const Text(
+                    'Mulai latihan soal untuk melihat capaian belajarmu di sini.',
+                    style: TextStyle(fontSize: 13, color: AppColors.muted),
+                  ),
                 for (var i = 0; i < d.items.length; i++) ...[
                   if (i > 0) const SizedBox(height: 12),
                   _LoRow(item: d.items[i]),
@@ -560,11 +600,12 @@ class _LoRow extends StatelessWidget {
 
 // ------------------------------------------------------------------ menu pengaturan
 class _MenuRow {
-  const _MenuRow({required this.icon, required this.title, required this.subtitle, required this.onTap, this.trailing});
+  const _MenuRow({required this.icon, required this.title, required this.subtitle, required this.onTap, this.trailing, this.showChevron = true});
   final IconData icon;
   final String title;
   final String subtitle;
   final Widget? trailing;
+  final bool showChevron;
   final VoidCallback onTap;
 }
 
@@ -617,8 +658,8 @@ class _MenuCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (rows[i].trailing != null) ...[rows[i].trailing!, const SizedBox(width: 6)],
-                    const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                    if (rows[i].trailing != null) rows[i].trailing!,
+                    if (rows[i].showChevron) ...[const SizedBox(width: 6), const Icon(Icons.chevron_right_rounded, color: AppColors.muted)],
                   ],
                 ),
               ),
@@ -661,6 +702,85 @@ class _LogoutButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ edit nama
+class _EditNameSheet extends StatefulWidget {
+  const _EditNameSheet({required this.initial});
+  final String initial;
+
+  @override
+  State<_EditNameSheet> createState() => _EditNameSheetState();
+}
+
+class _EditNameSheetState extends State<_EditNameSheet> {
+  late final TextEditingController _c = TextEditingController(text: widget.initial == 'Siswa' ? '' : widget.initial);
+  String? _error;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final name = _c.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (name.length < 2) {
+      setState(() => _error = 'Nama minimal 2 karakter.');
+      return;
+    }
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.updateName(name);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() => _error = auth.errorMessage ?? 'Gagal menyimpan nama.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loading = context.watch<AuthProvider>().isLoading;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(22, 4, 22, 22 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Edit Profil', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          const SizedBox(height: 4),
+          const Text('Nama ini tampil di aplikasi dan pada tanda air saat ujian.', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _c,
+            autofocus: true,
+            maxLength: 60,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            decoration: InputDecoration(
+              labelText: 'Nama lengkap',
+              prefixIcon: const Icon(Icons.person_outline_rounded),
+              errorText: _error,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: loading ? null : _save,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            child: loading
+                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                : const Text('Simpan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          ),
+        ],
       ),
     );
   }

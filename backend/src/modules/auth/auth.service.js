@@ -101,6 +101,15 @@ const me = async (user) => {
   return { user: publicUser(rows[0]) };
 };
 
+// Ubah nama tampilan (hanya nama; email dan peran tidak bisa diubah sendiri)
+const updateProfile = async (req, user, name) => {
+  const clean = str(name, 60).replace(/\s+/g, ' ').trim();
+  if (clean.length < 2) throw new HttpError('Nama minimal 2 karakter.');
+  await pool.query('UPDATE users SET name = ? WHERE id = ?', [clean, user.id]);
+  await audit(req, 'update_profile', user.email, null, user.id);
+  return me(user);
+};
+
 const changePassword = async (req, user, oldPassword, newPassword) => {
   const [rows] = await pool.query('SELECT password FROM users WHERE id = ?', [user.id]);
   if (!rows[0] || !(await bcrypt.compare(String(oldPassword || ''), rows[0].password))) {
@@ -124,4 +133,4 @@ const logout = async (req, user) => {
   return { message: 'OK' };
 };
 
-module.exports = { login, register, me, changePassword, logout, checkPasswordPolicy, publicUser };
+module.exports = { login, register, me, updateProfile, changePassword, logout, checkPasswordPolicy, publicUser };

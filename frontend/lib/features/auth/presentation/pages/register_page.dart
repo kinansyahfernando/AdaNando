@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../onboarding/onboarding_guide.dart';
 import '../providers/auth_provider.dart';
 import 'login_page.dart' show AuthBrandPanel, AuthLogo;
 
@@ -66,6 +67,9 @@ class _RegisterPageState extends State<RegisterPage> {
       setState(() => _error = provider.errorMessage ?? 'Pendaftaran gagal.');
       return;
     }
+
+    // Akun baru: panduan penggunaan akan tampil sekali saat pertama masuk.
+    await OnboardingStore.markPending(email);
 
     // Akun jadi: langsung masuk supaya tidak perlu mengetik ulang.
     final loggedIn = await provider.login(email, password);
