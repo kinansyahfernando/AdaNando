@@ -134,7 +134,7 @@ const quarantineOldTables = async () => {
     }
 
     // Bank soal tambahan (idempotent: soal dengan kode yang sama dilewati, soal lama tidak diubah/dihapus)
-    for (const fname of ['extra-questions.json', 'bank-questions.json']) {
+    for (const fname of ['extra-questions.json', 'fixed-questions.json', 'bank-questions.json']) {
       const extraFile = path.join(__dirname, '..', 'data', fname);
       if (!fs.existsSync(extraFile)) continue;
       const extra = JSON.parse(fs.readFileSync(extraFile, 'utf8'));
@@ -150,6 +150,16 @@ const quarantineOldTables = async () => {
       }
       if (added) console.log(`   + ${added} soal dari ${fname} dimasukkan ke bank soal`);
     }
+
+    // Soal lama yang ditemukan bermasalah (kembar / premis keliru / pilihan ambigu) dinonaktifkan, bukan dihapus,
+    // sehingga riwayat ujian siswa tetap utuh. Batch generator versi awal (kode ...-b0001) juga digantikan batch terverifikasi (...-c0001).
+    const retiredFile = path.join(__dirname, '..', 'data', 'retired-codes.json');
+    if (fs.existsSync(retiredFile)) {
+      const codes = JSON.parse(fs.readFileSync(retiredFile, 'utf8'));
+      if (codes.length) await pool.query('UPDATE questions SET is_active = 0 WHERE code IN (?) AND is_active = 1', [codes]);
+    }
+    const [oldBatch] = await pool.query("UPDATE questions SET is_active = 0 WHERE code REGEXP '^[a-z]+-b[0-9]{4}$' AND is_active = 1");
+    if (oldBatch.affectedRows) console.log(`   - ${oldBatch.affectedRows} soal batch lama dinonaktifkan (diganti batch terverifikasi)`);
 
     const [mandiri] = await pool.query("SELECT id FROM exams WHERE kind = 'tryout' LIMIT 1");
     if (mandiri.length === 0) {

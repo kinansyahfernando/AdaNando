@@ -88,11 +88,43 @@ const assertOwner = (req, row) => {
   }
 };
 
-/** Soal dengan teks yang sama persis di mapel yang sama (cegah soal ganda tak sengaja). */
+// ------------------------------------------------------------------ deteksi soal ganda
+/** Teks dinormalkan: huruf kecil, tanpa aksen/spasi/tanda baca. "Berapa 25% dari 80?" == "berapa 25 % dari 80". */
+const normText = (x) => String(x == null ? '' : x).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+/**
+ * Kunci soal = wacana + teks soal + TEKS jawaban yang benar. Urutan pilihan, huruf besar/kecil, spasi, dan tanda baca
+ * tidak berpengaruh. Soal berkalimat tanya sama tetapi isinya berbeda (wacana / jawaban lain) TIDAK dianggap ganda.
+ * null = tidak bisa dibandingkan (mis. soal yang hanya berupa gambar), jadi tidak pernah ditolak.
+ */
+function dupKey(passage, text, options, correctIndex) {
+  const t = normText(text);
+  const a = normText((options || [])[correctIndex]);
+  if (t.length < 3 || !a) return null;
+  return `${normText(passage)}\u0001${t}\u0001${a}`;
+}
+
+/** Peta kunci -> { id, number } untuk semua soal aktif. number = nomor urut di Bank Soal (sama dengan yang tampil di panel). */
+async function dupIndex() {
+  const [rows] = await pool.query('SELECT id, passage, text, options, correct_index FROM questions WHERE is_active = 1 ORDER BY id');
+  const map = new Map();
+  rows.forEach((r, i) => {
+    let opts;
+    try { opts = typeof r.options === 'string' ? JSON.parse(r.options) : r.options; } catch (_) { return; }
+    const k = dupKey(r.passage, r.text, opts, r.correct_index);
+    if (k && !map.has(k)) map.set(k, { id: r.id, number: i + 1 });
+  });
+  return map;
+}
+
 async function assertNotDuplicate(v, { allow = false, ignoreId = 0 } = {}) {
   if (allow) return;
-  const [d] = await pool.query('SELECT id FROM questions WHERE subtest_id = ? AND is_active = 1 AND text = ? AND id <> ? LIMIT 1', [v.subtestId, v.text, ignoreId]);
-  if (d.length) throw new HttpError(`Soal yang sama sudah ada (#${d[0].id}).`, 409, { code: 'DUPLICATE', duplicateId: d[0].id });
+  const k = dupKey(v.passage, v.text, v.options, v.correctIndex);
+  if (!k) return;
+  const hit = (await dupIndex()).get(k);
+  if (hit && hit.id !== ignoreId) {
+    throw new HttpError(`Soal yang sama sudah ada di Bank Soal (nomor ${hit.number}).`, 409, { code: 'DUPLICATE', duplicateId: hit.id, number: hit.number });
+  }
 }
 
 async function insertQuestion(conn, v, userId) {
@@ -205,7 +237,6 @@ router.put('/:id/multipart', imageFields, wrap(async (req, res) => {
 // ------------------------------------------------------------------ impor massal & ekspor
 
 const adminOnly = requireRole('admin');
-const keyOf = (subtestId, text) => `${subtestId}\u0001${text}`;
 
 /** Mapel dikenali dari ID, singkatan, atau namanya (supaya berkas hasil ekspor / arsip bisa diimpor ulang). */
 async function loadCtx() {
@@ -213,12 +244,6 @@ async function loadCtx() {
   const alias = new Map();
   subs.forEach((x) => { [x.id, x.code, x.name].forEach((v) => alias.set(String(v).trim().toLowerCase(), x.id)); });
   return { subjects: new Set(subs.map((x) => x.id)), resolve: (v) => alias.get(String(v || '').trim().toLowerCase()) || null };
-}
-
-/** Kunci (mapel + teks) semua soal aktif: dipakai mendeteksi soal ganda tanpa query per baris. */
-async function existingKeys() {
-  const [rows] = await pool.query('SELECT subtest_id, text FROM questions WHERE is_active = 1');
-  return new Set(rows.map((r) => keyOf(r.subtest_id, r.text)));
 }
 
 const parseLevel = (v) => {
@@ -297,7 +322,7 @@ router.post('/import-excel', importFields, wrap(async (req, res) => {
   if (!col.soal || !col.mapel) throw new HttpError('Baris pertama harus berisi header minimal: mapel, soal, a, b, kunci.');
 
   const ctx = await loadCtx();
-  const seen = await existingKeys();
+  const seen = await dupIndex();
   const cache = new Map(); // nama file -> URL (satu gambar yang dipakai banyak soal disimpan sekali)
   const saved = [];
   const resolveImage = async (name) => {
@@ -327,7 +352,10 @@ router.post('/import-excel', importFields, wrap(async (req, res) => {
       const subtestId = ctx.resolve(mapelRaw);
       if (!subtestId) throw new Error(`mapel "${mapelRaw}" tidak dikenal (pakai ID, singkatan, atau nama mapel)`);
       const text = str(cell(row, 'soal'), 5000);
-      if (seen.has(keyOf(subtestId, text))) throw new Error('soal yang sama sudah ada (dilewati)'); // sebelum menyimpan gambar apa pun
+      // Cek soal ganda SEBELUM menyimpan gambar apa pun: wacana + soal + teks jawaban benar
+      const optTexts = LABELS.map((l) => cell(row, l.toLowerCase()));
+      const dk = dupKey(cell(row, 'wacana'), text, optTexts, LABELS.indexOf(cell(row, 'kunci').toUpperCase()));
+      if (dk && seen.has(dk)) { const h = seen.get(dk); throw new Error(h.number ? `soal yang sama sudah ada di Bank Soal (nomor ${h.number}); dilewati` : `soal kembar dengan baris ${h.row} di berkas ini; dilewati`); }
 
       const options = []; const optionImages = [];
       for (const l of LABELS.map((x) => x.toLowerCase())) {
@@ -342,7 +370,7 @@ router.post('/import-excel', importFields, wrap(async (req, res) => {
         subtestId, text, options: opts, correctIndex: LABELS.indexOf(keyLetter), difficulty: parseLevel(cell(row, 'tingkat')),
         explanation: cell(row, 'pembahasan'), passage: cell(row, 'wacana'), usage: cell(row, 'pemakaian').toLowerCase() || 'ujian',
       }, { imageUrl: await resolveImage(cell(row, 'gambar_soal')), optionImages }, ctx);
-      seen.add(keyOf(subtestId, v.text));
+      if (dk) seen.set(dk, { row: r });
       items.push(v);
     } catch (err) {
       errors.push({ row: r, message: err.message });
@@ -543,15 +571,16 @@ router.post('/import', wrap(async (req, res) => {
   if (!list.length) throw new HttpError('Tidak ada soal untuk diimpor.');
   if (list.length > 1000) throw new HttpError('Maksimal 1000 soal per permintaan.');
   const ctx = await loadCtx();
-  const seen = await existingKeys();
+  const seen = await dupIndex();
   const items = []; const errors = [];
   for (let i = 0; i < list.length; i++) {
     try {
       const raw = list[i] || {};
       const subtestId = ctx.resolve(raw.subtestId) || str(raw.subtestId, 20);
       const v = await validate({ ...raw, subtestId }, {}, ctx);
-      if (seen.has(keyOf(v.subtestId, v.text))) throw new HttpError('Soal yang sama sudah ada (dilewati).');
-      seen.add(keyOf(v.subtestId, v.text));
+      const dk = dupKey(v.passage, v.text, v.options, v.correctIndex);
+      if (dk && seen.has(dk)) { const h = seen.get(dk); throw new HttpError(h.number ? `Soal yang sama sudah ada di Bank Soal (nomor ${h.number}); dilewati.` : `Soal kembar dengan baris ${h.row} di berkas ini; dilewati.`); }
+      if (dk) seen.set(dk, { row: i + 1 });
       items.push(v);
     } catch (err) {
       errors.push({ row: i + 1, message: err.message });
@@ -562,4 +591,5 @@ router.post('/import', wrap(async (req, res) => {
   res.json({ created, errors });
 }));
 
+router._test = { dupKey, normText };
 module.exports = router;

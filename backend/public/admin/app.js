@@ -441,9 +441,10 @@ const TINGKAT = ['', 'mudah', 'sedang', 'sulit'];
 /** Hasil impor: jumlah masuk, daftar baris yang dilewati / gagal (maks. 200 ditampilkan) + laporan CSV lengkap. */
 function showImportReport(res) {
   const errs = res.errors || [];
+  const dups = errs.filter((e) => /sudah ada|kembar/i.test(e.message)).length; // soal ganda yang otomatis dilewati
   const body = h('div', {},
-    h('p', {}, h('b', {}, `${res.created} soal berhasil masuk`), res.images ? `, ${res.images} gambar tersimpan` : '', errs.length ? `, ${errs.length} baris dilewati / gagal.` : '.'),
-    errs.length ? h('div', {}, h('p', { class: 'muted' }, 'Soal yang sama dengan yang sudah ada dilewati otomatis. Perbaiki baris yang gagal di berkasmu lalu impor ulang.'),
+    h('p', {}, h('b', {}, `${res.created} soal berhasil masuk`), res.images ? `, ${res.images} gambar tersimpan` : '', errs.length ? `, ${errs.length} baris dilewati / gagal${dups ? ` (${dups} di antaranya soal ganda)` : ''}.` : '.'),
+    errs.length ? h('div', {}, h('p', { class: 'muted' }, 'Soal yang sama dengan yang sudah ada di Bank Soal (atau kembar di dalam berkas) dilewati otomatis, jadi tidak ada soal dobel. Perbaiki baris lain yang gagal di berkasmu lalu impor ulang.'),
       h('div', { style: 'max-height:40vh;overflow:auto' }, h('ul', {}, errs.slice(0, 200).map((e) => h('li', { class: 'err' }, `Baris ${e.row}: ${e.message}`)))),
       errs.length > 200 ? h('p', { class: 'muted' }, `…dan ${errs.length - 200} lainnya (lengkap di laporan CSV).`) : null) : null);
   modal('Hasil impor', body, { wide: true, buttons: [

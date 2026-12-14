@@ -1,0 +1,194 @@
+[
+ {
+  "code": "pu-y031",
+  "subtestId": "pu",
+  "passage": null,
+  "text": "Perhatikan pernyataan berikut!\nPremis 1: Semua kucing adalah mamalia.\nPremis 2: Tidak ada ikan yang merupakan mamalia.\nKesimpulan yang PASTI benar adalah ...",
+  "options": [
+   "Sebagian ikan adalah kucing",
+   "Semua kucing adalah ikan",
+   "Semua ikan adalah kucing",
+   "Tidak ada ikan yang merupakan kucing",
+   "Sebagian kucing adalah ikan"
+  ],
+  "correctIndex": 3,
+  "explanation": "Semua kucing termasuk mamalia, sedangkan ikan tidak ada yang termasuk mamalia. Karena itu tidak mungkin ada ikan yang merupakan kucing.",
+  "difficulty": 2
+ },
+ {
+  "code": "pu-y032",
+  "subtestId": "pu",
+  "passage": null,
+  "text": "Perhatikan pernyataan berikut!\nPremis 1: Semua elang adalah burung.\nPremis 2: Tidak ada ikan yang merupakan burung.\nKesimpulan yang PASTI benar adalah ...",
+  "options": [
+   "Tidak ada ikan yang merupakan elang",
+   "Sebagian elang adalah ikan",
+   "Sebagian ikan adalah elang",
+   "Semua elang adalah ikan",
+   "Semua ikan adalah elang"
+  ],
+  "correctIndex": 0,
+  "explanation": "Semua elang termasuk burung, sedangkan ikan tidak ada yang termasuk burung. Karena itu tidak mungkin ada ikan yang merupakan elang.",
+  "difficulty": 2
+ },
+ {
+  "code": "pu-y033",
+  "subtestId": "pu",
+  "passage": null,
+  "text": "Perhatikan pernyataan berikut!\nPremis 1: Semua apel adalah buah.\nPremis 2: Tidak ada batu yang merupakan buah.\nKesimpulan yang PASTI benar adalah ...",
+  "options": [
+   "Semua batu adalah apel",
+   "Sebagian apel adalah batu",
+   "Tidak ada batu yang merupakan apel",
+   "Sebagian batu adalah apel",
+   "Semua apel adalah batu"
+  ],
+  "correctIndex": 2,
+  "explanation": "Semua apel termasuk buah, sedangkan batu tidak ada yang termasuk buah. Karena itu tidak mungkin ada batu yang merupakan apel.",
+  "difficulty": 2
+ },
+ {
+  "code": "pu-y034",
+  "subtestId": "pu",
+  "passage": null,
+  "text": "Perhatikan pernyataan berikut!\nPremis 1: Semua segitiga adalah bangun datar.\nPremis 2: Tidak ada bola yang merupakan bangun datar.\nKesimpulan yang PASTI benar adalah ...",
+  "options": [
+   "Sebagian segitiga adalah bola",
+   "Sebagian bola adalah segitiga",
+   "Semua segitiga adalah bola",
+   "Semua bola adalah segitiga",
+   "Tidak ada bola yang merupakan segitiga"
+  ],
+  "correctIndex": 4,
+  "explanation": "Semua segitiga termasuk bangun datar, sedangkan bola tidak ada yang termasuk bangun datar. Karena itu tidak mungkin ada bola yang merupakan segitiga.",
+  "difficulty": 2
+ },
+ {
+  "code": "pu-y035",
+  "subtestId": "pu",
+  "passage": null,
+  "text": "Perhatikan pernyataan berikut!\nPremis 1: Semua besi adalah logam.\nPremis 2: Tidak ada kayu yang merupakan logam.\nKesimpulan yang PASTI benar adalah ...",
+  "options": [
+   "Semua kayu adalah besi",
+   "Semua besi adalah kayu",
+   "Sebagian besi adalah kayu",
+   "Tidak ada kayu yang merupakan besi",
+   "Sebagian kayu adalah besi"
+  ],
+  "correctIndex": 3,
+  "explanation": "Semua besi termasuk logam, sedangkan kayu tidak ada yang termasuk logam. Karena itu tidak mungkin ada kayu yang merupakan besi.",
+  "difficulty": 2
+ },
+ {
+  "code": "pu-y036",
+  "subtestId": "pu",
+  "passage": null,
+  "text": "Perhatikan pernyataan berikut!\nPremis 1: Semua kelipatan 4 adalah bilangan genap.\nPremis 2: Tidak ada bilangan ganjil yang merupakan bilangan genap.\nKesimpulan yang PASTI benar adalah ...",
+  "options": [
+   "Sebagian bilangan ganjil adalah kelipatan 4",
+   "Semua bilangan ganjil adalah kelipatan 4",
+   "Tidak ada bilangan ganjil yang merupakan kelipatan 4",
+   "Semua kelipatan 4 adalah bilangan ganjil",
+   "Sebagian kelipatan 4 adalah bilangan ganjil"
+  ],
+  "correctIndex": 2,
+  "explanation": "Semua kelipatan 4 termasuk bilangan genap, sedangkan bilangan ganjil tidak ada yang termasuk bilangan genap. Karena itu tidak mungkin ada bilangan ganjil yang merupakan kelipatan 4.",
+  "difficulty": 2
+ },
+ {
+  "code": "pu-y037",
+  "subtestId": "pu",
+  "passage": null,
+  "text": "Perhatikan pernyataan berikut!\nPremis 1: Semua hiu adalah ikan.\nPremis 2: Tidak ada mamalia yang merupakan ikan.\nKesimpulan yang PASTI benar adalah ...",
+  "options": [
+   "Semua hiu adalah mamalia",
+   "Tidak ada mamalia yang merupakan hiu",
+   "Sebagian hiu adalah mamalia",
+   "Sebagian mamalia adalah hiu",
+   "Semua mamalia adalah hiu"
+  ],
+  "correctIndex": 1,
+  "explanation": "Semua hiu termasuk ikan, sedangkan mamalia tidak ada yang termasuk ikan. Karena itu tidak mungkin ada mamalia yang merupakan hiu.",
+  "difficulty": 2
+ },
+ {
+  "code": "pu-y038",
+  "subtestId": "pu",
+  "passage": null,
+  "text": "Perhatikan pernyataan berikut!\nPremis 1: Semua ayam adalah unggas.\nPremis 2: Tidak ada mamalia yang merupakan unggas.\nKesimpulan yang PASTI benar adalah ...",
+  "options": [
+   "Tidak ada mamalia yang merupakan ayam",
+   "Sebagian ayam adalah mamalia",
+   "Sebagian mamalia adalah ayam",
+   "Semua mamalia adalah ayam",
+   "Semua ayam adalah mamalia"
+  ],
+  "correctIndex": 0,
+  "explanation": "Semua ayam termasuk unggas, sedangkan mamalia tidak ada yang termasuk unggas. Karena itu tidak mungkin ada mamalia yang merupakan ayam.",
+  "difficulty": 2
+ },
+ {
+  "code": "pu-y039",
+  "subtestId": "pu",
+  "passage": null,
+  "text": "Perhatikan pernyataan berikut!\nPremis 1: Semua mawar adalah tumbuhan.\nPremis 2: Tidak ada batu yang merupakan tumbuhan.\nKesimpulan yang PASTI benar adalah ...",
+  "options": [
+   "Semua batu adalah mawar",
+   "Sebagian batu adalah mawar",
+   "Semua mawar adalah batu",
+   "Sebagian mawar adalah batu",
+   "Tidak ada batu yang merupakan mawar"
+  ],
+  "correctIndex": 4,
+  "explanation": "Semua mawar termasuk tumbuhan, sedangkan batu tidak ada yang termasuk tumbuhan. Karena itu tidak mungkin ada batu yang merupakan mawar.",
+  "difficulty": 2
+ },
+ {
+  "code": "pu-y040",
+  "subtestId": "pu",
+  "passage": null,
+  "text": "Perhatikan pernyataan berikut!\nPremis 1: Semua garpu adalah alat makan.\nPremis 2: Tidak ada mobil yang merupakan alat makan.\nKesimpulan yang PASTI benar adalah ...",
+  "options": [
+   "Tidak ada mobil yang merupakan garpu",
+   "Sebagian garpu adalah mobil",
+   "Semua mobil adalah garpu",
+   "Semua garpu adalah mobil",
+   "Sebagian mobil adalah garpu"
+  ],
+  "correctIndex": 0,
+  "explanation": "Semua garpu termasuk alat makan, sedangkan mobil tidak ada yang termasuk alat makan. Karena itu tidak mungkin ada mobil yang merupakan garpu.",
+  "difficulty": 2
+ },
+ {
+  "code": "pk-y015",
+  "subtestId": "pk",
+  "passage": null,
+  "text": "Hasil dari 1/3 + 4/6 adalah …",
+  "options": [
+   "1",
+   "7/9",
+   "1/3",
+   "3/10",
+   "7/8"
+  ],
+  "correctIndex": 0,
+  "explanation": "1/3 + 4/6 = 2/6 + 4/6 = 6/6 = 1.",
+  "difficulty": 2
+ },
+ {
+  "code": "lbe-y002",
+  "subtestId": "lbe",
+  "passage": null,
+  "text": "If I ___ rich, I would travel the world.",
+  "options": [
+   "am",
+   "being",
+   "were",
+   "had been",
+   "be"
+  ],
+  "correctIndex": 2,
+  "explanation": "Pengandaian yang tidak sesuai kenyataan (second conditional) memakai \"were\" untuk semua subjek: If I were rich, I would travel the world.",
+  "difficulty": 2
+ }
+]

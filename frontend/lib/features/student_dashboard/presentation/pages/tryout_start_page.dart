@@ -143,7 +143,7 @@ class _TryoutStartPageState extends State<TryoutStartPage> {
                 _Rule(
                   icon: Icons.cloud_done_outlined,
                   text:
-                      'Jawabanmu tersimpan otomatis. Nama dan email tampil sebagai tanda air.',
+                      'Jawabanmu tersimpan otomatis. Namamu tampil sebagai tanda air.',
                 ),
               ],
             ),
