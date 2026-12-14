@@ -111,38 +111,68 @@ const confirmBox = (msg, onYes, label = 'Ya, lanjutkan') =>
   modal('Konfirmasi', h('p', {}, msg), { buttons: [{ label: 'Batal', onclick: (c) => c() }, { label, danger: true, onclick: async (c) => { await onYes(); c(); } }] });
 
 // ---------------------------------------------------------------- auth screens
+// Kerangka halaman masuk: panel merek di kiri (laptop), kartu form di kanan / tengah (HP)
+function authShell(...cardKids) {
+  return h('div', { class: 'auth' },
+    h('aside', { class: 'auth-brand' },
+      h('img', { class: 'blogo', src: 'logo.png', alt: 'AdaNando' }),
+      h('h2', {}, 'Kelola ujian dengan lebih mudah'),
+      h('p', {}, 'Panel untuk guru, pengawas, dan admin AdaNando.'),
+      h('ul', {}, [['📝', 'Susun bank soal dan jadwalkan ujian'], ['📡', 'Pantau peserta secara langsung'], ['📊', 'Lihat hasil, peringkat, dan analisis soal'], ['🛡️', 'Ujian aman dengan token dan deteksi pelanggaran']].map(([i, t]) => h('li', {}, h('span', { class: 'bi' }, i), t)))),
+    h('main', { class: 'auth-main' }, h('div', { class: 'auth-card' }, h('img', { class: 'mlogo', src: 'logo.png', alt: 'AdaNando' }), ...cardKids)));
+}
+
 function loginView() {
   stopTimers(); clear($app);
-  const id = h('input', { placeholder: 'Email', autocomplete: 'username' });
+  const id = h('input', { type: 'email', placeholder: 'nama@email.com', autocomplete: 'username', inputmode: 'email' });
   const pw = h('input', { type: 'password', placeholder: 'Password', autocomplete: 'current-password' });
-  const err = h('div', { class: 'err' });
+  const eye = h('button', { type: 'button', class: 'eye', 'aria-label': 'Tampilkan password', onclick: () => { const show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; eye.textContent = show ? 'Sembunyikan' : 'Tampilkan'; } }, 'Tampilkan');
+  const err = h('div', { class: 'autherr', role: 'alert' });
+  const btn = h('button', { class: 'primary authbtn', type: 'button' }, 'Masuk');
+  let card;
+  const busy = (on) => { btn.disabled = on; btn.replaceChildren(...(on ? [h('span', { class: 'spin' }), 'Memeriksa…'] : ['Masuk'])); };
+  const fail = (msg) => { err.textContent = msg; err.classList.add('on'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); };
   const go = async () => {
-    err.textContent = '';
+    err.classList.remove('on');
+    if (!id.value.trim() || !pw.value) { fail('Email dan password wajib diisi.'); return; }
+    busy(true);
     try {
       const r = await api('POST', '/auth/login', { identifier: id.value, password: pw.value });
-      if (!['admin', 'guru', 'pengawas'].includes(r.user.role)) { err.textContent = 'Panel ini hanya untuk guru, pengawas & admin. Siswa memakai aplikasi AdaNando.'; return; }
+      if (!['admin', 'guru', 'pengawas'].includes(r.user.role)) { fail('Panel ini hanya untuk guru, pengawas & admin. Siswa memakai aplikasi AdaNando.'); busy(false); return; }
       token = r.token; me = r.user; sessionStorage.setItem('ada_token', token);
       boot();
-    } catch (e) { err.textContent = e.message; }
+    } catch (e) { fail(e.message); busy(false); }
   };
-  pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-  $app.append(h('div', { class: 'login' },
-    h('img', { class: 'logo', src: 'logo.png', alt: 'AdaNando' }), h('p', { class: 'muted' }, 'Panel Guru, Pengawas & Admin'),
-    h('div', { class: 'card' }, h('label', {}, 'Email'), id, h('label', {}, 'Password'), pw, err,
-      h('button', { class: 'primary mt', style: 'width:100%', onclick: go }, 'Masuk'))));
+  btn.addEventListener('click', go);
+  [id, pw].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); }));
+  const root = authShell(
+    h('h1', {}, 'Selamat datang 👋'), h('p', { class: 'sub' }, 'Masuk ke Panel Guru, Pengawas & Admin'),
+    h('label', { class: 'fl' }, 'Email'), h('div', { class: 'fld' }, h('span', { class: 'ico' }, '✉'), id),
+    h('label', { class: 'fl' }, 'Password'), h('div', { class: 'fld' }, h('span', { class: 'ico' }, '🔒'), pw, eye),
+    err, btn, h('p', { class: 'foot' }, 'Siswa memakai aplikasi AdaNando, bukan panel ini.'));
+  card = root.querySelector('.auth-card');
+  $app.append(root);
   id.focus();
 }
 
 function changePasswordView() {
   clear($app);
-  const o = h('input', { type: 'password' }); const n = h('input', { type: 'password' }); const err = h('div', { class: 'err' });
-  $app.append(h('div', { class: 'login' }, h('h1', {}, 'Ganti Password'),
-    h('p', { class: 'muted' }, 'Demi keamanan, ganti password bawaanmu dulu. Minimal 8 karakter, memuat huruf dan angka.'),
-    h('div', { class: 'card' }, h('label', {}, 'Password lama'), o, h('label', {}, 'Password baru'), n, err,
-      h('button', { class: 'primary mt', style: 'width:100%', onclick: async () => {
-        try { const r = await api('POST', '/auth/change-password', { oldPassword: o.value, newPassword: n.value }); token = r.token; sessionStorage.setItem('ada_token', token); me.mustChangePassword = false; toast('Password diganti'); boot(); }
-        catch (e) { err.textContent = e.message; }
-      } }, 'Simpan'))));
+  const o = h('input', { type: 'password', placeholder: 'Password lama', autocomplete: 'current-password' });
+  const n = h('input', { type: 'password', placeholder: 'Password baru', autocomplete: 'new-password' });
+  const err = h('div', { class: 'autherr', role: 'alert' });
+  const btn = h('button', { class: 'primary authbtn', type: 'button' }, 'Simpan');
+  const go = async () => {
+    err.classList.remove('on'); btn.disabled = true;
+    try { const r = await api('POST', '/auth/change-password', { oldPassword: o.value, newPassword: n.value }); token = r.token; sessionStorage.setItem('ada_token', token); me.mustChangePassword = false; toast('Password diganti'); boot(); }
+    catch (e) { err.textContent = e.message; err.classList.add('on'); btn.disabled = false; }
+  };
+  btn.addEventListener('click', go);
+  n.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  $app.append(authShell(
+    h('h1', {}, 'Ganti Password'), h('p', { class: 'sub' }, 'Demi keamanan, ganti password bawaanmu dulu. Minimal 8 karakter, memuat huruf dan angka.'),
+    h('label', { class: 'fl' }, 'Password lama'), h('div', { class: 'fld' }, h('span', { class: 'ico' }, '🔒'), o),
+    h('label', { class: 'fl' }, 'Password baru'), h('div', { class: 'fld' }, h('span', { class: 'ico' }, '🔑'), n),
+    err, btn));
 }
 
 // Setelah keluar, kembali ke halaman login/daftar aplikasi AdaNando (bukan layar login panel).
@@ -505,22 +535,37 @@ VIEWS.questions = async () => {
     const optFile = opts.map(() => null); const optRemove = new Set();
     let qFile = null; let qRemove = false;
 
-    const optBox = h('div');
-    opts.forEach((o, i) => optBox.append(h('div', { class: 'opt' },
-      h('input', { type: 'radio', name: 'correct', checked: i === correct, onchange: () => { correct = i; } }), h('b', {}, LABEL[i]),
-      h('div', { class: 'optbody' }, h('input', { type: 'text', value: o, placeholder: 'Teks pilihan (boleh kosong bila memakai gambar)', oninput: (e) => { opts[i] = e.target.value; } }),
-        imagePicker(optUrl[i], (c) => { if (c.file) { optFile[i] = c.file; optRemove.delete(i); } else { optFile[i] = null; optRemove.add(i); } })))));
+    // Huruf A–E adalah tombol besar: ketuk untuk menandai jawaban yang BENAR (jelas di HP maupun laptop)
+    const optBox = h('div'); const rows = []; const keys = [];
+    const keyInfo = h('div', { class: 'keyinfo' });
+    const paintKey = () => {
+      rows.forEach((r, i) => r.classList.toggle('right', i === correct));
+      keys.forEach((k, i) => { k.classList.toggle('on', i === correct); k.setAttribute('aria-pressed', String(i === correct)); k.textContent = i === correct ? `${LABEL[i]} ✓` : LABEL[i]; });
+      keyInfo.textContent = `Jawaban benar: pilihan ${LABEL[correct]}`;
+    };
+    opts.forEach((o, i) => {
+      const k = h('button', { type: 'button', class: 'keybtn', title: 'Tandai sebagai jawaban yang benar', onclick: () => { correct = i; paintKey(); } }, LABEL[i]);
+      keys.push(k);
+      const row = h('div', { class: 'opt' }, k,
+        h('div', { class: 'optbody' }, h('input', { type: 'text', value: o, placeholder: 'Teks pilihan (boleh kosong bila memakai gambar)', oninput: (e) => { opts[i] = e.target.value; } }),
+          imagePicker(optUrl[i], (c) => { if (c.file) { optFile[i] = c.file; optRemove.delete(i); } else { optFile[i] = null; optRemove.add(i); } })));
+      rows.push(row); optBox.append(row);
+    });
+    paintKey();
 
     modal(q ? `Ubah Soal #${q.id}` : 'Soal Baru', h('div', {}, h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Mapel'), f.sub), h('div', {}, h('label', {}, 'Pemakaian'), f.usage)),
       h('label', {}, 'Wacana'), f.passage, h('label', {}, 'Pertanyaan'), f.text, mathPreview(f.text),
       h('label', {}, 'Gambar pertanyaan (opsional, PNG/JPG/GIF/WEBP, maks. 3 MB)'),
       imagePicker(q ? q.imageUrl : null, (c) => { if (c.file) { qFile = c.file; qRemove = false; } else { qFile = null; qRemove = true; } }),
-      h('label', {}, 'Pilihan jawaban (pilih bulatan untuk kunci)'), optBox, h('label', {}, 'Pembahasan'), f.exp,
+      h('label', {}, 'Pilihan jawaban — ketuk huruf (A–E) untuk menandai jawaban yang BENAR'), keyInfo, optBox, h('label', {}, 'Pembahasan'), f.exp,
       h('p', { class: 'muted' }, 'Tips: soal yang dipakai untuk ujian sebaiknya berstatus "Khusus ujian" agar kuncinya tidak terbuka lewat mode latihan siswa.')),
       { wide: true, buttons: [{ label: 'Batal', onclick: (x) => x() }, { label: 'Simpan', primary: true, onclick: async (x) => {
         // buang pilihan kosong di ujung (tanpa teks dan tanpa gambar)
         let count = opts.length;
         while (count > 2 && !opts[count - 1].trim() && !optFile[count - 1] && !(optUrl[count - 1] && !optRemove.has(count - 1))) count--;
+        if (correct >= count || (!opts[correct].trim() && !optFile[correct] && !(optUrl[correct] && !optRemove.has(correct)))) {
+          throw new Error(`Pilihan ${LABEL[correct]} ditandai sebagai jawaban benar tetapi masih kosong. Isi teks/gambarnya, atau ketuk huruf pilihan lain.`);
+        }
         const data = { subtestId: f.sub.value, passage: f.passage.value, text: f.text.value, options: opts.slice(0, count), correctIndex: correct, explanation: f.exp.value, usage: f.usage.value,
           removeQuestionImage: qRemove, removeOptionImages: [...optRemove] };
         const fd = new FormData();
