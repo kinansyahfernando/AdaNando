@@ -1,10 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/models/tryout.dart';
 import '../../data/tryout_session.dart';
 import 'timed_quiz_page.dart';
@@ -133,10 +131,7 @@ class _TryoutSectionPageState extends State<TryoutSectionPage> {
       );
     }
 
-    final auth = context.read<AuthProvider>();
     final subtest = session.subtestFor(index);
-    // Tanda air di atas soal: hanya nama, supaya foto layar tetap bisa dilacak tanpa menampilkan email.
-    final who = (auth.userName ?? '').trim();
 
     return TimedQuizPage(
       title:
@@ -145,7 +140,6 @@ class _TryoutSectionPageState extends State<TryoutSectionPage> {
       questions: data.questions,
       initialAnswers: _initialAnswers ?? data.answers,
       onLocalSave: (answers) => session.saveLocal(index, answers),
-      watermark: who.isEmpty ? null : who,
       remainingSeconds: () => session.remainingSeconds(index),
       strict: true,
       leaveWarning:
