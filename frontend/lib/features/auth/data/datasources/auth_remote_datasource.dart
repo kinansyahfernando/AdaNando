@@ -45,6 +45,24 @@ class AuthRemoteDataSource {
     return _handle(response);
   }
 
+  /// Sinyal "aplikasi sedang dibuka" -> status Online di panel admin.
+  Future<void> ping() async {
+    try {
+      await _dio.post('/auth/ping');
+    } catch (_) {
+      // Abaikan: sinyal berikutnya akan dicoba lagi.
+    }
+  }
+
+  /// Aplikasi ditutup / masuk latar belakang -> status Offline.
+  Future<void> offline() async {
+    try {
+      await _dio.post('/auth/offline');
+    } catch (_) {
+      // Tidak masalah bila gagal; status otomatis Offline setelah ±90 detik.
+    }
+  }
+
   Future<void> logout() async {
     try {
       await _dio.post('/auth/logout');

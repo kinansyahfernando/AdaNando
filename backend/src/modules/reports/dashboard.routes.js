@@ -3,6 +3,7 @@ const express = require('express');
 const { pool } = require('../../config/database');
 const { wrap, clampInt } = require('../../utils/http');
 const { requireRole } = require('../../middlewares/auth');
+const { ONLINE_WINDOW_MS } = require('../../utils/presence');
 
 const router = express.Router();
 router.use(requireRole('admin', 'guru', 'pengawas'));
@@ -31,7 +32,8 @@ router.get('/dashboard', wrap(async (req, res) => {
     questions: await one('SELECT COUNT(*) AS n FROM questions WHERE is_active = 1'),
     exams: await one("SELECT COUNT(*) AS n FROM exams WHERE kind = 'sekolah'"),
     publishedExams: await one("SELECT COUNT(*) AS n FROM exams WHERE kind = 'sekolah' AND status = 'published'"),
-    runningNow: await one("SELECT COUNT(*) AS n FROM exam_attempts WHERE status = 'running'"),
+    // Hanya siswa yang benar-benar sedang mengerjakan (aplikasi terhubung), bukan percobaan lama yang ditinggalkan
+    runningNow: await one(`SELECT COUNT(DISTINCT user_id) AS n FROM exam_attempts WHERE status = 'running' AND last_seen_at > ${now - ONLINE_WINDOW_MS}`),
     violationsToday: await one(`SELECT COUNT(*) AS n FROM violation_logs WHERE counted = 1 AND created_at > ${now - 86400000}`),
     serverNow: now,
   });

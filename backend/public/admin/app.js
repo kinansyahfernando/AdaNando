@@ -355,7 +355,9 @@ VIEWS.students = async () => {
     clear(box);
     box.append(table(['Nama', 'Email', 'Status', 'Login terakhir', ''], r.items.map((u) => h('tr', {},
       h('td', {}, u.name), h('td', {}, u.email),
-      h('td', {}, u.locked ? h('span', { class: 'tag bad' }, 'Terkunci') : u.isActive ? h('span', { class: 'tag ok' }, 'Aktif') : h('span', { class: 'tag' }, 'Nonaktif')),
+      h('td', {}, h('span', { class: 'tag ' + (u.online ? 'ok' : '') }, u.online ? 'Online' : 'Offline'),
+        u.locked ? [' ', h('span', { class: 'tag bad' }, 'Terkunci')] : null,
+        !u.isActive ? [' ', h('span', { class: 'tag bad' }, 'Diblokir')] : null),
       h('td', {}, fmtDate(u.lastLoginAt)),
       h('td', { class: 'right nowrap' }, me.role === 'admin' ? [
         h('button', { class: 'sm', onclick: () => userForm(u, 'siswa') }, 'Ubah'), ' ',
@@ -393,11 +395,17 @@ VIEWS.students = async () => {
 
   function userForm(u, role) {
     const f = { name: h('input', { value: u ? u.name : '' }), email: h('input', { value: u ? u.email : '' }),
+      pw: h('input', { type: 'text', placeholder: 'Minimal 8 karakter', autocomplete: 'off' }),
       act: h('input', { type: 'checkbox', checked: u ? u.isActive : true }) };
     modal(u ? 'Ubah Siswa' : 'Siswa Baru', h('div', {}, h('label', {}, 'Nama'), f.name, h('label', {}, 'Email'), f.email,
+      u ? null : [h('label', {}, 'Password'), f.pw, h('div', { class: 'muted' }, 'Password ini dipakai siswa untuk login. Catat dan berikan ke siswa.')],
       u ? h('label', { class: 'inline' }, f.act, 'Akun aktif') : null),
       { buttons: [{ label: 'Batal', onclick: (x) => x() }, { label: 'Simpan', primary: true, onclick: async (x) => {
         const body = { name: f.name.value, email: f.email.value, role };
+        if (!u) {
+          if (f.pw.value.length < 8) { toast('Password minimal 8 karakter', true); return false; }
+          body.password = f.pw.value;
+        }
         if (u) { body.isActive = f.act.checked; await api('PUT', '/admin/users/' + u.id, body); x(); load(); }
         else { const r = await api('POST', '/admin/users', body); x(); showCreds('Akun Dibuat', [{ nama: body.name, email: r.email, password: r.password }]); }
       } }] });
@@ -794,6 +802,7 @@ VIEWS.monitor = async (arg) => {
   const box = h('div'); main.append(box);
   const seenViol = new Map();
   const tick = async () => {
+    if (document.hidden && box.children.length) return; // tab tidak terlihat: tidak perlu memuat ulang
     let m; try { m = await api('GET', `/admin/exams/${id}/monitor`); } catch (_) { return; }
     // Peringatan langsung bila ada peserta yang baru melanggar (pantauan pertama tidak membunyikan alarm)
     m.items.forEach((a) => {
@@ -802,6 +811,7 @@ VIEWS.monitor = async (arg) => {
       seenViol.set(a.attemptId, a.violations);
     });
     clear(box);
+    box.classList.add('noanim'); // animasi masuk hanya sekali; pembaruan 5 detik berikutnya tanpa animasi
     const s = m.summary; const pill = (n, l, cls) => h('div', { class: 'stat' }, h('b', { class: cls }, n), h('span', {}, l));
     const act = (a, label, fn, cls = '') => h('button', { class: 'sm ' + cls, onclick: fn }, label);
     box.append(pageHead(m.exam.title, 'Diperbarui otomatis tiap 5 detik', me.role === 'pengawas' ? null : h('button', { onclick: () => { location.hash = '#/exams/results-' + id; } }, 'Lihat hasil')),

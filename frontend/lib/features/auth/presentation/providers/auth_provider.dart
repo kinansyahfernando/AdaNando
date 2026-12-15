@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
@@ -8,9 +10,49 @@ import '../../data/datasources/auth_remote_datasource.dart';
 
 /// Status login seluruh aplikasi. Layar yang tampil ditentukan oleh status ini
 /// (lihat AuthGate di main.dart), jadi tidak ada navigasi manual setelah login.
-class AuthProvider extends ChangeNotifier {
+class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
   AuthProvider() {
     DioClient.onUnauthorized = _handleUnauthorized;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  // ---- Status Online siswa: sinyal berkala selama aplikasi terbuka ----
+  static const _presenceEvery = Duration(seconds: 30);
+  Timer? _presenceTimer;
+
+  void _startPresence() {
+    _presenceTimer?.cancel();
+    _presenceTimer = null;
+    if (!isLoggedIn || userRole != 'siswa') return;
+    _authDataSource.ping();
+    _presenceTimer = Timer.periodic(_presenceEvery, (_) => _authDataSource.ping());
+  }
+
+  void _stopPresence({bool tellServer = false}) {
+    _presenceTimer?.cancel();
+    _presenceTimer = null;
+    if (tellServer && isLoggedIn && userRole == 'siswa') _authDataSource.offline();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        _startPresence();
+      case AppLifecycleState.inactive:
+        break; // mis. notifikasi / panggilan masuk: aplikasi masih terbuka
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+        _stopPresence(tellServer: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _presenceTimer?.cancel();
+    super.dispose();
   }
 
   final _authDataSource = AuthRemoteDataSource();
@@ -52,6 +94,7 @@ class AuthProvider extends ChangeNotifier {
       try {
         final res = await _authDataSource.me();
         _applyUser(res['user'] as Map<String, dynamic>);
+        _startPresence();
       } catch (_) {
         DioClient.clearToken();
         await SessionStore.clear();
@@ -89,6 +132,7 @@ class AuthProvider extends ChangeNotifier {
       await SessionStore.saveToken(token);
       _applyUser(user);
       autoOpenPanel = userRole == 'admin' || userRole == 'guru';
+      _startPresence();
 
       isLoading = false;
       notifyListeners();
@@ -170,6 +214,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> _clearLocal() async {
+    _stopPresence();
     DioClient.clearToken();
     await SessionStore.clear();
     userId = null;

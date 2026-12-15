@@ -5,7 +5,7 @@ const { pool } = require('./database');
 
 // tabel -> kolom penanda skema v3
 const REQUIRED = {
-  users: ['is_active', 'session_id', 'must_change_password', 'logout_at'],
+  users: ['is_active', 'session_id', 'must_change_password', 'logout_at', 'last_seen_at'],
   subtests: ['is_utbk'],
   questions: ['usage_type', 'passage', 'correct_index', 'image_url', 'option_images'],
   exams: ['sections', 'result_mode'],

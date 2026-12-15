@@ -107,6 +107,7 @@ const quarantineOldTables = async () => {
     await addColumn('users', 'last_login_at', 'BIGINT NULL');
     await addColumn('users', 'created_ms', 'BIGINT NULL');
     await addColumn('users', 'logout_at', 'BIGINT NULL');
+    await addColumn('users', 'last_seen_at', 'BIGINT NULL'); // sinyal terakhir aplikasi siswa (status online)
 
     await addColumn('exam_attempts', 'total_questions', 'INT NULL');
     await addColumn('questions', 'image_url', 'VARCHAR(255) NULL');

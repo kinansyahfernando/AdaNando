@@ -6,6 +6,7 @@ const { HttpError, wrap, toInt, clampInt, str } = require('../../utils/http');
 const { generatePassword } = require('../../utils/passwords');
 const { audit } = require('../../utils/audit');
 const { requireRole } = require('../../middlewares/auth');
+const { ONLINE_WINDOW_MS } = require('../../utils/presence');
 const multer = require('multer');
 const ExcelJS = require('exceljs');
 
@@ -18,6 +19,9 @@ const rowOut = (u) => ({
   isActive: !!u.is_active, mustChangePassword: !!u.must_change_password,
   locked: !!(u.locked_until && Number(u.locked_until) > Date.now()),
   lastLoginAt: u.last_login_at == null ? null : Number(u.last_login_at),
+  lastSeenAt: u.last_seen_at == null ? null : Number(u.last_seen_at),
+  // Online = aplikasi sedang dibuka (mengirim sinyal dalam 90 detik terakhir)
+  online: u.last_seen_at != null && Date.now() - Number(u.last_seen_at) <= ONLINE_WINDOW_MS,
 });
 
 // ---- daftar (admin & guru; guru hanya melihat siswa)

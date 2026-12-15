@@ -17,6 +17,17 @@ const checkPasswordPolicy = (password) => {
   if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) throw new HttpError('Password harus memuat huruf dan angka.');
 };
 
+// Aturan password pendaftaran mandiri (sama dengan daftar centang di aplikasi):
+// 8-72 karakter, ada huruf besar, huruf kecil, dan angka.
+const checkRegisterPolicy = (password) => {
+  const p = String(password || '');
+  if (p.length < 8) throw new HttpError('Password minimal 8 karakter.');
+  if (p.length > 72) throw new HttpError('Password maksimal 72 karakter.');
+  if (!/[A-Z]/.test(p)) throw new HttpError('Password harus memuat huruf besar.');
+  if (!/[a-z]/.test(p)) throw new HttpError('Password harus memuat huruf kecil.');
+  if (!/\d/.test(p)) throw new HttpError('Password harus memuat angka.');
+};
+
 const publicUser = (u) => ({
   id: u.id, name: u.name, email: u.email, role: u.role, mustChangePassword: !!u.must_change_password,
 });
@@ -82,7 +93,7 @@ const register = async (req, name, email, password) => {
   const cleanEmail = str(email, 150).toLowerCase();
   if (!cleanName || !cleanEmail) throw new HttpError('Nama dan email wajib diisi.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new HttpError('Format email tidak valid.');
-  checkPasswordPolicy(password);
+  checkRegisterPolicy(password);
 
   const [existing] = await pool.query('SELECT id FROM users WHERE LOWER(email) = ?', [cleanEmail]);
   if (existing.length > 0) throw new HttpError('Email sudah terdaftar.', 409);
@@ -128,9 +139,21 @@ const changePassword = async (req, user, oldPassword, newPassword) => {
 
 const logout = async (req, user) => {
   // Semua token yang terbit sebelum saat ini (aplikasi, panel, perangkat lain) langsung tidak berlaku
-  await pool.query('UPDATE users SET session_id = NULL, logout_at = ? WHERE id = ?', [Date.now(), user.id]);
+  await pool.query('UPDATE users SET session_id = NULL, logout_at = ?, last_seen_at = NULL WHERE id = ?', [Date.now(), user.id]);
   await audit(req, 'logout', user.email);
   return { message: 'OK' };
 };
 
-module.exports = { login, register, me, updateProfile, changePassword, logout, checkPasswordPolicy, publicUser };
+// Aplikasi siswa mengirim sinyal berkala selama terbuka -> status Online di panel admin
+const ping = async (user) => {
+  await pool.query('UPDATE users SET last_seen_at = ? WHERE id = ?', [Date.now(), user.id]);
+  return { message: 'OK' };
+};
+
+// Aplikasi ditutup / masuk latar belakang -> langsung Offline
+const offline = async (user) => {
+  await pool.query('UPDATE users SET last_seen_at = NULL WHERE id = ?', [user.id]);
+  return { message: 'OK' };
+};
+
+module.exports = { login, register, me, updateProfile, changePassword, logout, ping, offline, checkPasswordPolicy, checkRegisterPolicy, publicUser };

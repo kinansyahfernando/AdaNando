@@ -31,6 +31,9 @@ router.post('/change-password', authenticate, wrap(async (req, res) => {
   res.json(await service.changePassword(req, req.user, oldPassword, newPassword));
 }));
 
+router.post('/ping', authenticate, wrap(async (req, res) => res.json(await service.ping(req.user))));
+router.post('/offline', authenticate, wrap(async (req, res) => res.json(await service.offline(req.user))));
+
 router.post('/logout', authenticate, wrap(async (req, res) => res.json(await service.logout(req, req.user))));
 
 module.exports = router;
