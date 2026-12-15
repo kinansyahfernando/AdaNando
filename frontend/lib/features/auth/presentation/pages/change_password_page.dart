@@ -26,6 +26,13 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // Daftar syarat password ikut berubah langsung saat mengetik.
+    _new.addListener(() => setState(() {}));
+  }
+
+  @override
   void dispose() {
     _old.dispose();
     _new.dispose();
@@ -33,9 +40,27 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     super.dispose();
   }
 
+  /// Aturan sama dengan register_page.dart: 8-72 karakter, ada huruf besar, huruf kecil, dan angka.
+  String? _validate(String newPassword, String confirm) {
+    if (newPassword.length < 8) return 'Password minimal 8 karakter.';
+    if (newPassword.length > 72) return 'Password maksimal 72 karakter.';
+    if (!RegExp(r'[A-Z]').hasMatch(newPassword)) {
+      return 'Password harus memuat huruf besar.';
+    }
+    if (!RegExp(r'[a-z]').hasMatch(newPassword)) {
+      return 'Password harus memuat huruf kecil.';
+    }
+    if (!RegExp(r'\d').hasMatch(newPassword)) {
+      return 'Password harus memuat angka.';
+    }
+    if (newPassword != confirm) return 'Konfirmasi password tidak sama.';
+    return null;
+  }
+
   Future<void> _save() async {
-    if (_new.text != _confirm.text) {
-      setState(() => _error = 'Konfirmasi password tidak sama.');
+    final problem = _validate(_new.text, _confirm.text);
+    if (problem != null) {
+      setState(() => _error = problem);
       return;
     }
     setState(() => _error = null);
@@ -106,10 +131,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       obscureText: true,
                       decoration: const InputDecoration(
                         labelText: 'Password baru',
-                        helperText: 'Minimal 8 karakter, ada huruf dan angka',
                         border: OutlineInputBorder(),
                       ),
                     ),
+                    const SizedBox(height: 10),
+                    _PasswordChecklist(password: _new.text),
                     const SizedBox(height: 14),
                     TextField(
                       controller: _confirm,
@@ -144,6 +170,49 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Daftar syarat password yang tercentang langsung saat mengetik (sama dengan RegisterPage).
+class _PasswordChecklist extends StatelessWidget {
+  const _PasswordChecklist({required this.password});
+
+  final String password;
+
+  @override
+  Widget build(BuildContext context) {
+    final rules = <(String, bool)>[
+      ('Minimal 8 karakter', password.length >= 8),
+      ('Memuat huruf besar (A-Z)', RegExp(r'[A-Z]').hasMatch(password)),
+      ('Memuat huruf kecil (a-z)', RegExp(r'[a-z]').hasMatch(password)),
+      ('Memuat angka (0-9)', RegExp(r'\d').hasMatch(password)),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (label, ok) in rules)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              children: [
+                Icon(
+                  ok ? Icons.check_circle : Icons.radio_button_unchecked,
+                  size: 18,
+                  color: ok ? AppColors.success : AppColors.muted,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: ok ? AppColors.success : AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
