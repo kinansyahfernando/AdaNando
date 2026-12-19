@@ -1,13 +1,13 @@
-// Membuat bank soal besar (data/bank-questions.json): sampai 1.000 soal per subtes (PU, PPU, PBM, PK, LBI, LBE, PM).
+// Membuat bank soal besar (data/bank-questions.json): sampai 1.000 soal per subtes (PU, PPU, PBM, PK, LBE, PM).
 // Kunci jawaban dihitung program / dari daftar baku, bukan ditebak. Jalankan:  node scripts/generate-bank.js
 const fs = require('fs');
 const path = require('path');
 const { pk, pm, pu } = require('./bank/quant');
 const { ppu, pbm } = require('./bank/verbal1');
-const { lbi, lbe } = require('./bank/verbal2');
+const { lbe } = require('./bank/verbal2');
 
 const TARGET = Number(process.env.BANK_TARGET) || 1000;
-const GEN = { pu, ppu, pbm, pk, lbi, lbe, pm };
+const GEN = { pu, ppu, pbm, pk, lbe, pm };
 const out = [];
 const report = {};
 const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();

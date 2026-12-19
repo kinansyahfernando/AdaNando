@@ -6,7 +6,7 @@ const SECTIONS = [
   { id: 'ppu', name: 'Pengetahuan dan Pemahaman Umum',  questions: 20, seconds: 15 * 60 },
   { id: 'pbm', name: 'Pemahaman Bacaan dan Menulis',    questions: 20, seconds: 25 * 60 },
   { id: 'pk',  name: 'Pengetahuan Kuantitatif',         questions: 20, seconds: 20 * 60 },
-  { id: 'lbi', name: 'Literasi Bahasa Indonesia',       questions: 30, seconds: 2550 },
+  { id: 'lip', name: 'Literasi Ilmu Pengetahuan',       questions: 30, seconds: 2550 },
   { id: 'lbe', name: 'Literasi Bahasa Inggris',         questions: 20, seconds: 20 * 60 },
   { id: 'pm',  name: 'Penalaran Matematika',            questions: 20, seconds: 2550 },
 ];

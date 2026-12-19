@@ -57,12 +57,12 @@ class SubtestCatalog {
       color: AppColors.literasi,
       subtests: [
         Subtest(
-          id: 'lbi',
-          code: 'LBI',
-          name: 'Literasi Bahasa Indonesia',
+          id: 'lip',
+          code: 'LIP',
+          name: 'Literasi Ilmu Pengetahuan',
           description:
-              'Membaca, memahami, dan menyimpulkan teks berbahasa Indonesia.',
-          icon: Icons.auto_stories_outlined,
+              'Membaca dan menganalisis bacaan, data, serta percobaan IPA dan IPS.',
+          icon: Icons.science_outlined,
           color: AppColors.literasi,
         ),
         Subtest(

@@ -1,6 +1,6 @@
 // Membuat bank soal tambahan (data/extra-questions.json) untuk Try Out.
 //  - PK, PM, PU : dibangkitkan dengan templat + angka acak (kunci dihitung program, pasti benar)
-//  - PPU, PBM, LBI, LBE : ditulis manual
+//  - PPU, PBM, LBE : ditulis manual
 // Jalankan ulang bila ingin mengubah:  node scripts/generate-questions.js
 const fs = require('fs');
 const path = require('path');
@@ -195,24 +195,6 @@ hand('pbm', [
   ['Penulisan gabungan kata yang tepat adalah …', ['tanggungjawab', 'tanggung-jawab', 'tanggung jawab', 'tanggungh jawab', 'tanggung_jawab'], 2, 'Kata majemuk ditulis terpisah: tanggung jawab.'],
   ['Penulisan kata baku yang tepat adalah …', ['Apotik', 'Apotek', 'Apoteek', 'Apothek', 'Apotikk'], 1, 'Bentuk baku: apotek.'],
 ]);
-const lbiPassages = [
-  ['Banjir di perkotaan sering disebabkan oleh sampah yang menyumbat saluran air dan berkurangnya daerah resapan. Pembangunan yang masif mengubah lahan hijau menjadi beton sehingga air hujan tidak terserap tanah. Karena itu, pemerintah dan warga perlu bekerja sama menjaga kebersihan saluran serta memperbanyak ruang terbuka hijau.',
-    [['Gagasan utama bacaan tersebut adalah …', ['Pembangunan harus dihentikan', 'Penyebab banjir perkotaan dan upaya mengatasinya', 'Sampah adalah masalah utama dunia', 'Pemerintah harus membangun lebih banyak gedung', 'Ruang terbuka hijau mahal'], 1, 'Paragraf membahas penyebab banjir dan solusinya.'],
-     ['Simpulan yang tepat dari bacaan adalah …', ['Banjir tidak dapat dicegah', 'Banjir dapat dikurangi dengan menjaga saluran air dan memperbanyak ruang hijau', 'Hujan deras selalu menyebabkan banjir', 'Pembangunan beton mengurangi banjir', 'Warga tidak perlu terlibat'], 1, 'Sesuai kalimat terakhir.']]],
-  ['Kebiasaan membaca 20 menit setiap hari terbukti meningkatkan kosakata dan kemampuan memahami teks. Anak yang rutin membaca cenderung lebih mudah menuliskan gagasannya. Namun, kebiasaan ini harus dibangun secara bertahap, misalnya dengan memilih bacaan yang sesuai minat.',
-    [['Kalimat yang sesuai dengan isi bacaan adalah …', ['Membaca hanya bermanfaat bagi orang dewasa', 'Membaca rutin membantu menambah kosakata', 'Membaca harus dilakukan satu jam sehari', 'Bacaan harus selalu sulit', 'Menulis tidak berkaitan dengan membaca'], 1, 'Disebutkan membaca meningkatkan kosakata.'],
-     ['Makna kata "bertahap" dalam bacaan adalah …', ['Sekaligus', 'Sedikit demi sedikit', 'Dengan terpaksa', 'Secara acak', 'Tanpa rencana'], 1, 'Bertahap: setingkat demi setingkat.']]],
-  ['Energi surya merupakan sumber energi terbarukan yang ramah lingkungan. Meski biaya pemasangan panel surya masih tinggi, biaya perawatannya rendah dan sinar matahari tersedia gratis. Dalam jangka panjang, penggunaan energi surya dapat menghemat pengeluaran listrik.',
-    [['Pernyataan yang sesuai dengan bacaan adalah …', ['Biaya perawatan panel surya tinggi', 'Pemasangan panel surya murah', 'Biaya perawatan panel surya rendah', 'Energi surya tidak ramah lingkungan', 'Sinar matahari harus dibeli'], 2, 'Disebutkan biaya perawatannya rendah.'],
-     ['Pernyataan yang TIDAK sesuai dengan bacaan adalah …', ['Energi surya dapat diperbarui', 'Penggunaan jangka panjang menghemat listrik', 'Biaya pemasangan awal masih tinggi', 'Sinar matahari tersedia gratis', 'Energi surya menimbulkan banyak polusi'], 4, 'Bacaan menyebut energi surya ramah lingkungan.']]],
-  ['Gotong royong adalah tradisi masyarakat Indonesia untuk menyelesaikan pekerjaan bersama-sama. Dengan bergotong royong, pekerjaan berat terasa ringan dan hubungan antarwarga menjadi semakin erat. Tradisi ini perlu dilestarikan agar rasa kebersamaan tidak luntur oleh gaya hidup individualistis.',
-    [['Tujuan penulis menulis paragraf tersebut adalah …', ['Menghibur pembaca', 'Mengajak melestarikan tradisi gotong royong', 'Mengkritik pemerintah', 'Menjelaskan cara membangun rumah', 'Menceritakan pengalaman pribadi'], 1, 'Kalimat akhir berupa ajakan melestarikan.'],
-     ['Manfaat gotong royong menurut bacaan adalah …', ['Menambah penghasilan', 'Mempererat hubungan antarwarga', 'Mengurangi jumlah penduduk', 'Mempercepat teknologi', 'Menghilangkan pekerjaan'], 1, 'Disebutkan hubungan antarwarga semakin erat.']]],
-  ['Tidur yang cukup sangat penting bagi pelajar. Saat tidur, otak merapikan informasi yang dipelajari sepanjang hari sehingga ingatan lebih kuat. Kurang tidur membuat konsentrasi menurun dan emosi mudah terganggu. Oleh sebab itu, pelajar disarankan tidur sekitar tujuh sampai sembilan jam setiap malam.',
-    [['Ide pokok paragraf tersebut adalah …', ['Pelajar harus belajar sepanjang malam', 'Pentingnya tidur yang cukup bagi pelajar', 'Cara mengatasi emosi', 'Otak tidak bekerja saat tidur', 'Jam belajar yang ideal'], 1, 'Seluruh paragraf membahas pentingnya tidur cukup.'],
-     ['Akibat kurang tidur menurut bacaan adalah …', ['Ingatan lebih kuat', 'Konsentrasi menurun', 'Nilai pasti naik', 'Otak lebih rapi', 'Emosi lebih stabil'], 1, 'Disebutkan konsentrasi menurun.']]],
-];
-lbiPassages.forEach(([p, qs]) => hand('lbi', qs, p));
 hand('lbe', [
   ['She ___ to school every day.', ['go', 'goes', 'going', 'gone', 'went'], 1, 'Subjek tunggal orang ketiga memakai verba + s: goes.'],
   ['If I ___ rich, I would travel the world.', ['am', 'was', 'were', 'be', 'being'], 2, 'Pengandaian (second conditional) memakai "were".'],
@@ -233,27 +215,6 @@ hand('lbe', [
   ['If it rains tomorrow, we ___ at home.', ['stayed', 'will stay', 'would stay', 'stay', 'had stayed'], 1, 'First conditional: if + present, will + verb.'],
   ['The opposite of "generous" is …', ['selfish', 'kind', 'rich', 'polite', 'friendly'], 0, 'Generous (dermawan) >< selfish (pelit / egois).'],
 ]);
-
-// ================= LBI tambahan: bacaan berangka (dibangkitkan, kunci dihitung program) =================
-const kota = ['Harapan', 'Cendekia', 'Nusantara', 'Pelita', 'Mandiri', 'Bangsa', 'Lestari', 'Karya', 'Utama'];
-for (let i = 0; i < 3; i++) { // perpustakaan
-  const nama = kota[i]; const total = int(40, 90) * 10; const tambah = int(3, 12) * 10; const kunjung = int(12, 40) * 100; const meja = int(4, 12);
-  const passage = `Perpustakaan ${nama} dikunjungi ${fmt(kunjung)} orang sepanjang tahun lalu. Dalam setahun itu koleksinya bertambah ${tambah} buku sehingga kini berjumlah ${total} buku. Pengelola berencana menambah ${meja} meja baca baru agar pengunjung lebih nyaman.`;
-  numQuestion('lbi', 'Berapa jumlah koleksi buku perpustakaan sebelum bertambah menurut bacaan?', total - tambah, `Koleksi kini ${total}, bertambah ${tambah}, jadi sebelumnya ${total - tambah} buku.`, { passage });
-  numQuestion('lbi', 'Berapa meja baca baru yang direncanakan pengelola?', meja, `Disebutkan pengelola berencana menambah ${meja} meja baca.`, { passage });
-}
-for (let i = 0; i < 3; i++) { // kantin
-  const nama = kota[3 + i]; const x = int(8, 20) * 10; const harga = int(6, 15) * 1000; const y = x - int(2, 6) * 10;
-  const passage = `Kantin Sekolah ${nama} menjual ${x} porsi makanan setiap hari biasa dengan harga Rp${fmt(harga)} per porsi. Pada hari Jumat penjualan turun menjadi ${y} porsi karena banyak siswa mengikuti kegiatan di luar sekolah.`;
-  numQuestion('lbi', 'Berapa penghasilan kantin pada hari biasa menurut bacaan (Rp)?', x * harga, `${x} porsi × Rp${fmt(harga)} = Rp${fmt(x * harga)}.`, { passage });
-  numQuestion('lbi', 'Berapa porsi penurunan penjualan pada hari Jumat dibanding hari biasa?', x - y, `${x} − ${y} = ${x - y} porsi.`, { passage });
-}
-for (let i = 0; i < 3; i++) { // panen
-  const nama = ['Budi', 'Slamet', 'Wayan'][i]; const luas = int(2, 6); const perHa = int(4, 9) * 100; const kg = luas * perHa; const harga = int(4, 8) * 1000;
-  const passage = `Pak ${nama} memanen ${fmt(kg)} kilogram jagung dari ladang seluas ${luas} hektare. Seluruh hasil panen dijual dengan harga Rp${fmt(harga)} per kilogram.`;
-  numQuestion('lbi', 'Berapa hasil panen jagung per hektare menurut bacaan (kg)?', perHa, `${fmt(kg)} kg ÷ ${luas} hektare = ${perHa} kg per hektare.`, { passage });
-  numQuestion('lbi', `Berapa pendapatan Pak ${nama} dari penjualan seluruh jagung (Rp)?`, kg * harga, `${fmt(kg)} kg × Rp${fmt(harga)} = Rp${fmt(kg * harga)}.`, { passage });
-}
 
 const file = path.join(__dirname, '..', 'data', 'extra-questions.json');
 fs.writeFileSync(file, JSON.stringify(out, null, 2));

@@ -48,32 +48,19 @@ def solve(q):
             return f"Semua {m[1]} adalah {m[4]}."
         if m := re.match(r'Semua (.+?) adalah (.+?)\. Tidak ada (.+?) yang termasuk (.+?)\. Kesimpulan', t):
             return f"Tidak ada {m[1]} yang termasuk {m[4]}."
-    if c.startswith('lbi') and q.get('passage'):
-        ps = q['passage']
-        if m := re.match(r'Perpustakaan .+? dikunjungi ([\d.]+) orang .* bertambah (\d+) buku sehingga kini berjumlah (\d+) buku\. Pengelola berencana menambah (\d+) meja', ps):
-            if 'sebelum bertambah' in t: return str(int(m[3]) - int(m[2]))
-            if 'meja baca baru' in t: return m[4]
-        if m := re.match(r'Kantin Sekolah .+? menjual (\d+) porsi .* Rp([\d.]+) per porsi\. Pada hari Jumat penjualan turun menjadi (\d+) porsi', ps):
-            x, h, y = int(m[1]), num(m[2]), int(m[3])
-            if 'penghasilan' in t: return f"{x * h:,}".replace(',', '.')
-            if 'penurunan' in t: return str(x - y)
-        if m := re.match(r'Pak (.+?) memanen ([\d.]+) kilogram jagung dari ladang seluas (\d+) hektare\. .* Rp([\d.]+) per kilogram', ps):
-            kg, luas, h = num(m[2]), int(m[3]), num(m[4])
-            if 'per hektare' in t: return str(kg // luas)
-            if 'pendapatan' in t: return f"{kg * h:,}".replace(',', '.')
     return None
 
 bad = skipped = ok = 0
 for q in qs:
-    if q['subtestId'] not in ('pk', 'pm', 'pu', 'lbi'): continue
+    if q['subtestId'] not in ('pk', 'pm', 'pu'): continue
     want = solve(q)
     if want is None:
-        if q['subtestId'] != 'lbi': skipped += 1; print('  (tidak dikenali)', q['code'], q['text'][:70])
-        continue  # LBI tulisan tangan tidak bisa dihitung otomatis
+        skipped += 1; print('  (tidak dikenali)', q['code'], q['text'][:70])
+        continue
     got = q['options'][q['correctIndex']]
     if got != want:
         bad += 1; print(f"  ✗ {q['code']}: kunci={got!r}, hitung ulang={want!r} :: {q['text'][:80]}")
     else: ok += 1
     if len(set(q['options'])) != len(q['options']): bad += 1; print('  ✗ opsi kembar', q['code'])
-print(f"\nDiperiksa independen: {ok} cocok, {bad} salah, {skipped} tidak dikenali (PK/PM/PU + bacaan berangka LBI buatan program; soal tulisan tangan perlu dibaca manusia)")
+print(f"\nDiperiksa independen: {ok} cocok, {bad} salah, {skipped} tidak dikenali (PK/PM/PU)")
 sys.exit(1 if bad else 0)

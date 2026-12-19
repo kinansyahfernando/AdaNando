@@ -49,7 +49,7 @@ const MANDIRI_SECTIONS = [
   { subtestId: 'ppu', name: 'Pengetahuan dan Pemahaman Umum', questions: 20, seconds: 15 * 60 },
   { subtestId: 'pbm', name: 'Pemahaman Bacaan dan Menulis',   questions: 20, seconds: 25 * 60 },
   { subtestId: 'pk',  name: 'Pengetahuan Kuantitatif',        questions: 20, seconds: 20 * 60 },
-  { subtestId: 'lbi', name: 'Literasi Bahasa Indonesia',      questions: 30, seconds: 2550 },
+  { subtestId: 'lip', name: 'Literasi Ilmu Pengetahuan',      questions: 30, seconds: 2550 },
   { subtestId: 'lbe', name: 'Literasi Bahasa Inggris',        questions: 20, seconds: 20 * 60 },
   { subtestId: 'pm',  name: 'Penalaran Matematika',           questions: 20, seconds: 2550 },
 ];
@@ -57,7 +57,7 @@ const MANDIRI_SECTIONS = [
 const SUBTESTS = [
   ['pu', 'PU', 'Penalaran Umum'], ['ppu', 'PPU', 'Pengetahuan dan Pemahaman Umum'],
   ['pbm', 'PBM', 'Pemahaman Bacaan dan Menulis'], ['pk', 'PK', 'Pengetahuan Kuantitatif'],
-  ['lbi', 'LBI', 'Literasi Bahasa Indonesia'], ['lbe', 'LBE', 'Literasi Bahasa Inggris'],
+  ['lip', 'LIP', 'Literasi Ilmu Pengetahuan'], ['lbe', 'LBE', 'Literasi Bahasa Inggris'],
   ['pm', 'PM', 'Penalaran Matematika'],
 ];
 
@@ -135,7 +135,7 @@ const quarantineOldTables = async () => {
     }
 
     // Bank soal tambahan (idempotent: soal dengan kode yang sama dilewati, soal lama tidak diubah/dihapus)
-    for (const fname of ['extra-questions.json', 'fixed-questions.json', 'bank-questions.json']) {
+    for (const fname of ['extra-questions.json', 'fixed-questions.json', 'bank-questions.json', 'lip-questions.json']) {
       const extraFile = path.join(__dirname, '..', 'data', fname);
       if (!fs.existsSync(extraFile)) continue;
       const extra = JSON.parse(fs.readFileSync(extraFile, 'utf8'));

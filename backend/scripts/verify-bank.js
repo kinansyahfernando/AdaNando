@@ -174,20 +174,6 @@ add(/^Sebuah survei terhadap ([\d.]+) siswa .* menunjukkan bahwa (\d+)% siswa me
 add(/^A survey of ([\d.]+) students .* showed that (\d+)% chose (.+?), (\d+)% chose (.+?), (\d+)% chose (.+?), and the rest chose (.+)\.$/, (m, q) => { const Nn = N(m[1]); const items = [[m[3], +m[2]], [m[5], +m[4]], [m[7], +m[6]], [m[8], 100 - +m[2] - +m[4] - +m[6]]];
   let x; if ((x = /^How many students chose (.+)\?$/.exec(q.text))) { const it = items.find((i) => i[0] === x[1]); chkNum('survey-count', q, (Nn * it[1]) / 100); } else if (/^What percentage/.test(q.text)) chkNum('survey-percent', q, items[3][1]); else { const mx = Math.max(...items.map((i) => i[1])); chkStr('survey-top', q, items.find((i) => i[1] === mx)[0]); } });
 
-// ---------- LBI: gagasan utama / letak kalimat utama / pola paragraf (dibandingkan dengan data topik asli)
-const { TOPICS } = require('./bank/verbal2');
-const mainSet = new Map(TOPICS.map((t) => [t[0], t[1]]));
-function lbiPara(q) {
-  if (!q.passage) return false;
-  const sents = q.passage.replace(/\(\d+\) /g, '').split(/(?<=\.) /);
-  const pos = sents.findIndex((x) => mainSet.has(x)); if (pos < 0) return false;
-  const gist = mainSet.get(sents[pos]);
-  if (q.text.startsWith('Gagasan utama paragraf')) { chkStr('lbi-gagasan', q, gist); return true; }
-  if (q.text.startsWith('Kalimat utama paragraf')) { chkStr('lbi-letak', q, String(pos + 1)); return true; }
-  if (q.text.startsWith('Berdasarkan letak kalimat utamanya')) { chkStr('lbi-pola', q, pos === 0 ? 'deduktif' : 'induktif'); return true; }
-  return false;
-}
-
 // ---------- jalankan
 let unmatched = 0; const unm = {};
 for (const q of bank) {
@@ -195,7 +181,6 @@ for (const q of bank) {
   const text = q.passage && !/^Perhatikan|^Lima orang/.test(q.text) ? q.passage : q.text;
   let hit = false;
   for (const [re, fn] of R) { const target = re.source.startsWith('memanen') || re.source.includes('harvested') || re.source.startsWith('menghasilkan') || re.source.startsWith('produced') || re.source.startsWith('Penjualan') || re.source.startsWith('Sales of') || re.source.startsWith('^Sebuah survei') || re.source.startsWith('^A survey') ? (q.passage || '') : q.text; const m = re.exec(target); if (m) { try { fn(m, q); } catch (e) { fail++; bad.push(q.code); console.log('GALAT', q.code, e.message); } hit = true; break; } }
-  if (!hit && q.subtestId === 'lbi' && lbiPara(q)) hit = true;
   if (!hit) { unmatched++; const k = q.subtestId; unm[k] = (unm[k] || 0) + 1; }
 }
 const per = {}; bank.forEach((q) => { per[q.subtestId] = (per[q.subtestId] || 0) + 1; });

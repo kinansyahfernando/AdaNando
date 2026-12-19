@@ -180,51 +180,6 @@
     "explanation": "Ruang sampel = 6 × 6 = 36. Pasangan yang berjumlah 7: (1,6), (2,5), (3,4), (4,3), (5,2), (6,1) = 6 kejadian. Peluang = 6/36 = 1/6."
   },
   {
-    "code": "lbi-1",
-    "subtestId": "lbi",
-    "passage": "Pasar tradisional kerap dianggap kumuh dan kalah bersaing dengan minimarket. Padahal, pasar tradisional menyerap jutaan pedagang kecil dan menjadi tempat berputarnya ekonomi lokal. Sejumlah kota mulai merevitalisasi pasar dengan menata lorong, memperbaiki drainase, dan menyediakan pembayaran nontunai tanpa menghilangkan tawar-menawar yang menjadi ciri khasnya.",
-    "text": "Simpulan yang paling tepat dari teks tersebut adalah …",
-    "options": [
-      "Pasar tradisional sebaiknya digantikan oleh minimarket.",
-      "Revitalisasi dapat memperbaiki pasar tradisional tanpa menghilangkan ciri khasnya.",
-      "Pembayaran nontunai menghapus tradisi tawar-menawar.",
-      "Pedagang kecil lebih memilih bekerja di minimarket.",
-      "Kota-kota besar mulai menutup pasar tradisional."
-    ],
-    "correctIndex": 1,
-    "explanation": "Teks menyebut pasar ditata dan dimodernisasi, tetapi tawar-menawar sebagai ciri khasnya tetap dipertahankan. Itulah inti simpulannya. Pilihan lain bertentangan dengan teks atau tidak disebutkan."
-  },
-  {
-    "code": "lbi-2",
-    "subtestId": "lbi",
-    "passage": "Pasar tradisional kerap dianggap kumuh dan kalah bersaing dengan minimarket. Padahal, pasar tradisional menyerap jutaan pedagang kecil dan menjadi tempat berputarnya ekonomi lokal. Sejumlah kota mulai merevitalisasi pasar dengan menata lorong, memperbaiki drainase, dan menyediakan pembayaran nontunai tanpa menghilangkan tawar-menawar yang menjadi ciri khasnya.",
-    "text": "Menurut teks, apa yang tetap dipertahankan dalam revitalisasi pasar tradisional?",
-    "options": [
-      "Lorong yang sempit",
-      "Drainase lama",
-      "Pembayaran tunai saja",
-      "Tradisi tawar-menawar",
-      "Sistem harga pas"
-    ],
-    "correctIndex": 3,
-    "explanation": "Kalimat terakhir menyatakan revitalisasi dilakukan “tanpa menghilangkan tawar-menawar”, artinya tawar-menawar tetap dipertahankan."
-  },
-  {
-    "code": "lbi-3",
-    "subtestId": "lbi",
-    "passage": "Remaja membutuhkan tidur delapan hingga sepuluh jam setiap malam. Namun, survei menunjukkan banyak remaja tidur kurang dari tujuh jam karena tugas sekolah dan penggunaan gawai hingga larut malam. Kurang tidur terbukti menurunkan konsentrasi, memicu perubahan suasana hati, dan melemahkan daya ingat.",
-    "text": "Pernyataan yang sesuai dengan isi teks adalah …",
-    "options": [
-      "Remaja cukup tidur selama enam jam setiap malam.",
-      "Kurang tidur dapat melemahkan daya ingat.",
-      "Gawai tidak memengaruhi waktu tidur remaja.",
-      "Tugas sekolah tidak berhubungan dengan jam tidur.",
-      "Konsentrasi meningkat ketika remaja kurang tidur."
-    ],
-    "correctIndex": 1,
-    "explanation": "Kalimat terakhir menyebut kurang tidur melemahkan daya ingat. Pilihan lain bertentangan dengan isi teks."
-  },
-  {
     "code": "lbe-1",
     "subtestId": "lbe",
     "passage": "Coral reefs cover less than one percent of the ocean floor, yet they support about a quarter of all marine species. Rising sea temperatures cause corals to expel the algae living in their tissues, turning them white in a process called bleaching. Without these algae, corals lose their main source of food and become more vulnerable to disease.",

@@ -33,7 +33,7 @@ const MANDIRI_SECTIONS = [
   { subtestId: 'ppu', name: 'Pengetahuan dan Pemahaman Umum', questions: 20, seconds: 15 * 60 },
   { subtestId: 'pbm', name: 'Pemahaman Bacaan dan Menulis',   questions: 20, seconds: 25 * 60 },
   { subtestId: 'pk',  name: 'Pengetahuan Kuantitatif',        questions: 20, seconds: 20 * 60 },
-  { subtestId: 'lbi', name: 'Literasi Bahasa Indonesia',      questions: 30, seconds: 2550 },
+  { subtestId: 'lip', name: 'Literasi Ilmu Pengetahuan',      questions: 30, seconds: 2550 },
   { subtestId: 'lbe', name: 'Literasi Bahasa Inggris',        questions: 20, seconds: 20 * 60 },
   { subtestId: 'pm',  name: 'Penalaran Matematika',           questions: 20, seconds: 2550 },
 ];
@@ -41,7 +41,7 @@ const MANDIRI_SECTIONS = [
 const SUBTESTS = [
   ['pu', 'PU', 'Penalaran Umum'], ['ppu', 'PPU', 'Pengetahuan dan Pemahaman Umum'],
   ['pbm', 'PBM', 'Pemahaman Bacaan dan Menulis'], ['pk', 'PK', 'Pengetahuan Kuantitatif'],
-  ['lbi', 'LBI', 'Literasi Bahasa Indonesia'], ['lbe', 'LBE', 'Literasi Bahasa Inggris'],
+  ['lip', 'LIP', 'Literasi Ilmu Pengetahuan'], ['lbe', 'LBE', 'Literasi Bahasa Inggris'],
   ['pm', 'PM', 'Penalaran Matematika'],
 ];
 
@@ -198,7 +198,8 @@ async function migrate({ demo = false, quiet = false } = {}) {
   // INSERT IGNORE per kode soal: soal contoh yang belum ada ditambahkan, yang sudah ada dibiarkan.
   // Jadi bank soal yang terisi sebagian (migrasi lama gagal di tengah jalan) ikut dilengkapi.
   await step('Mengisi bank soal contoh', async () => {
-    const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'sample-questions.json'), 'utf8'));
+    const bank = ['sample-questions.json', 'lip-questions.json'].flatMap((f) =>
+      JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', f), 'utf8')));
     let added = 0;
     for (const q of bank) {
       const [r] = await pool.query(
