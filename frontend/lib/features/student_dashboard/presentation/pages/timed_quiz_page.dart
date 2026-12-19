@@ -116,6 +116,7 @@ class _TimedQuizPageState extends State<TimedQuizPage>
   late int _remaining;
   int _index = 0;
   final Map<int, int> _answers = {};
+  final Set<int> _doubtful = {}; // soal yang ditandai ragu-ragu (hanya di aplikasi, tidak memengaruhi nilai)
   bool _submitting = false;
   bool _autoSubmitted = false;
   bool _ended = false;
@@ -316,16 +317,21 @@ class _TimedQuizPageState extends State<TimedQuizPage>
     final total = widget.questions.length;
     final answered = _answers.length;
     final blank = total - answered;
+    final doubt = _doubtful.length;
 
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Kumpulkan jawaban?'),
         content: Text(
-          blank > 0
-              ? 'Kamu baru menjawab $answered dari $total soal. '
-                    '$blank soal kosong tidak mendapat poin.'
-              : 'Semua soal sudah terjawab. Jawaban tidak bisa diubah setelah dikumpulkan.',
+          (blank > 0
+                  ? 'Kamu baru menjawab $answered dari $total soal. '
+                        '$blank soal kosong tidak mendapat poin.'
+                  : 'Semua soal sudah terjawab. Jawaban tidak bisa diubah setelah dikumpulkan.') +
+              (doubt > 0
+                  ? '\n\n$doubt soal masih kamu tandai ragu-ragu. '
+                        'Tekan Periksa Lagi untuk meninjaunya.'
+                  : ''),
         ),
         actions: [
           TextButton(
@@ -373,6 +379,12 @@ class _TimedQuizPageState extends State<TimedQuizPage>
     _ticker?.cancel();
     widget.onLeave?.call();
     Navigator.of(context).pop();
+  }
+
+  void _toggleDoubt() {
+    setState(() {
+      if (!_doubtful.remove(_index)) _doubtful.add(_index);
+    });
   }
 
   void _toggleAnswer(int optionIndex) {
@@ -446,6 +458,7 @@ class _TimedQuizPageState extends State<TimedQuizPage>
                 count: widget.questions.length,
                 current: _index,
                 isAnswered: _answers.containsKey,
+                isDoubtful: _doubtful.contains,
                 color: widget.subtest.color,
                 onTap: (i) {
                   Navigator.of(sheetContext).pop();
@@ -551,6 +564,8 @@ class _TimedQuizPageState extends State<TimedQuizPage>
                 total: total,
                 color: color,
                 selectedIndex: _answers[_index],
+                doubtful: _doubtful.contains(_index),
+                onToggleDoubt: _toggleDoubt,
                 showListButton: !wide,
                 onListPressed: _openQuestionSheet,
                 onSelect: _toggleAnswer,
@@ -699,6 +714,7 @@ class _TimedQuizPageState extends State<TimedQuizPage>
                                   count: total,
                                   current: _index,
                                   isAnswered: _answers.containsKey,
+                                  isDoubtful: _doubtful.contains,
                                   color: color,
                                   onTap: _goTo,
                                 ),
@@ -784,6 +800,8 @@ class _QuestionBody extends StatelessWidget {
     required this.total,
     required this.color,
     required this.selectedIndex,
+    required this.doubtful,
+    required this.onToggleDoubt,
     required this.showListButton,
     required this.onListPressed,
     required this.onSelect,
@@ -794,6 +812,8 @@ class _QuestionBody extends StatelessWidget {
   final int total;
   final Color color;
   final int? selectedIndex;
+  final bool doubtful;
+  final VoidCallback onToggleDoubt;
   final bool showListButton;
   final VoidCallback onListPressed;
   final ValueChanged<int> onSelect;
@@ -899,6 +919,21 @@ class _QuestionBody extends StatelessWidget {
                     onTap: () => onSelect(i),
                   ),
                 ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: onToggleDoubt,
+                icon: Icon(
+                  doubtful ? Icons.flag : Icons.flag_outlined,
+                  size: 18,
+                ),
+                label: Text(doubtful ? 'Ragu-ragu (ketuk untuk batal)' : 'Tandai Ragu-ragu'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  foregroundColor: doubtful ? Colors.white : _doubtColor,
+                  backgroundColor: doubtful ? _doubtColor : null,
+                  side: const BorderSide(color: _doubtColor),
+                ),
+              ),
             ],
           ),
         ),
@@ -909,11 +944,14 @@ class _QuestionBody extends StatelessWidget {
 
 // ───────────────────────── Daftar nomor soal ─────────────────────────
 
+const Color _doubtColor = Color(0xFFF59E0B);
+
 class _QuestionGrid extends StatelessWidget {
   const _QuestionGrid({
     required this.count,
     required this.current,
     required this.isAnswered,
+    required this.isDoubtful,
     required this.color,
     required this.onTap,
   });
@@ -921,6 +959,7 @@ class _QuestionGrid extends StatelessWidget {
   final int count;
   final int current;
   final bool Function(int index) isAnswered;
+  final bool Function(int index) isDoubtful;
   final Color color;
   final ValueChanged<int> onTap;
 
@@ -939,7 +978,11 @@ class _QuestionGrid extends StatelessWidget {
               height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isAnswered(i) ? color : AppColors.surface,
+                color: isDoubtful(i)
+                    ? _doubtColor
+                    : isAnswered(i)
+                        ? color
+                        : AppColors.surface,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: i == current ? AppColors.ink : AppColors.border,
@@ -951,7 +994,9 @@ class _QuestionGrid extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
-                  color: isAnswered(i) ? Colors.white : AppColors.ink,
+                  color: isDoubtful(i) || isAnswered(i)
+                      ? Colors.white
+                      : AppColors.ink,
                 ),
               ),
             ),
@@ -993,6 +1038,7 @@ class _GridLegend extends StatelessWidget {
       runSpacing: 6,
       children: [
         dot(AppColors.primary, AppColors.primary, 'Sudah dijawab'),
+        dot(_doubtColor, _doubtColor, 'Ragu-ragu'),
         dot(AppColors.surface, AppColors.border, 'Belum dijawab'),
       ],
     );
