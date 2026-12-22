@@ -24,7 +24,13 @@ const server = app.listen(env.port, '0.0.0.0', () => {
   console.log(`   Panel guru/admin : http://127.0.0.1:${env.port}/admin`);
   console.log(`   Health check     : http://127.0.0.1:${env.port}/api/v1/health`);
   console.log('==============================================');
-  testConnection().then((ok) => { if (ok) checkSchema(); });
+  testConnection().then(async (ok) => {
+    if (!ok) return;
+    // Hapus sisa subtes LBI (bila ada) dan ganti ke LIP. Tidak berbuat apa-apa bila sudah bersih.
+    try { await require('./src/config/removeLbi').removeLbi(); }
+    catch (err) { if (!/doesn't exist|ER_NO_SUCH_TABLE|Unknown column/i.test(err.message)) console.error('⚠️ Gagal membersihkan LBI:', err.message); }
+    checkSchema();
+  });
 });
 
 server.on('error', (err) => {

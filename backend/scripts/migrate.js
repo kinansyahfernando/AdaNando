@@ -121,6 +121,8 @@ const quarantineOldTables = async () => {
       );
     }
 
+    await require('../src/config/removeLbi').removeLbi(); // hapus sisa LBI, ganti ke LIP (sekali)
+
     const [[{ n: qCount }]] = await pool.query('SELECT COUNT(*) AS n FROM questions');
     if (qCount === 0) {
       const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'sample-questions.json'), 'utf8'));

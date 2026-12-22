@@ -195,6 +195,10 @@ async function migrate({ demo = false, quiet = false } = {}) {
     }
   });
 
+  await step('Membersihkan sisa LBI', async () => {
+    await require('./removeLbi').removeLbi(log);
+  });
+
   // INSERT IGNORE per kode soal: soal contoh yang belum ada ditambahkan, yang sudah ada dibiarkan.
   // Jadi bank soal yang terisi sebagian (migrasi lama gagal di tengah jalan) ikut dilengkapi.
   await step('Mengisi bank soal contoh', async () => {
