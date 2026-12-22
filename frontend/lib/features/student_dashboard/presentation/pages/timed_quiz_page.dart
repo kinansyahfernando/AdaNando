@@ -758,13 +758,13 @@ class _TimedQuizPageState extends State<TimedQuizPage>
                               Text(
                                 _submitAttempts == 0
                                     ? 'Mengumpulkan jawaban…'
-                                    : 'Koneksi terputus sementara',
+                                    : 'Jawaban belum terkirim',
                                 style: const TextStyle(fontWeight: FontWeight.w800),
                               ),
                               if (_submitAttempts > 0) ...[
                                 const SizedBox(height: 6),
                                 const Text(
-                                  'Jawabanmu aman. Akan dikirim otomatis begitu tersambung lagi. Tidak perlu melakukan apa-apa.',
+                                  'Sedang dicoba lagi otomatis. Jangan tutup halaman ini.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(color: AppColors.muted, height: 1.4),
                                 ),

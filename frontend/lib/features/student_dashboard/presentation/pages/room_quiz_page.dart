@@ -6,6 +6,7 @@ import '../../data/bank_lookup.dart';
 import '../../data/models/question.dart';
 import '../../data/models/session_result.dart';
 import '../providers/room_provider.dart';
+import 'room_history_page.dart';
 import 'session_result_page.dart';
 import 'timed_quiz_page.dart';
 
@@ -94,7 +95,16 @@ class _RoomQuizPageState extends State<RoomQuizPage> {
 
         // Server menilai dari jawaban mentah; angka dari aplikasi tidak dipakai.
         final ok = await _provider.submitAnswers(answers: draft.answersById);
-        if (!ok) return null;
+        if (!ok) {
+          // 403/409 = ditolak permanen (mis. waktu lewat): jangan diulang terus.
+          final status = _provider.errorStatus;
+          if (status != 403 && status != 409) return null;
+          final message = _provider.error;
+          _provider.reset();
+          return MaterialPageRoute<void>(
+            builder: (_) => RoomHistoryPage(notice: message),
+          );
+        }
 
         final me = _provider.room?.me;
         final result = SessionResult(

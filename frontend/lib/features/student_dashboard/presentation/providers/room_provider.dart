@@ -19,6 +19,9 @@ class RoomProvider extends ChangeNotifier {
   bool busy = false;
   String? error;
 
+  /// Kode HTTP bila server MENOLAK aksi terakhir (null = gagal jaringan / 5xx).
+  int? errorStatus;
+
   /// True bila polling terakhir gagal (mis. sinyal putus).
   bool connectionProblem = false;
 
@@ -162,6 +165,7 @@ class RoomProvider extends ChangeNotifier {
   Future<bool> _run(Future<RoomState> Function() action) async {
     busy = true;
     error = null;
+    errorStatus = null;
     _notify();
 
     final t0 = DateTime.now().millisecondsSinceEpoch;
@@ -174,6 +178,7 @@ class RoomProvider extends ChangeNotifier {
     } catch (e) {
       busy = false;
       error = _readable(e);
+      errorStatus = e is ApiException ? e.statusCode : null;
       _notify();
       return false;
     }

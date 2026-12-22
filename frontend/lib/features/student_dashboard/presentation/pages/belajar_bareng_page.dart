@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/responsive.dart';
 import '../providers/room_provider.dart';
+import 'room_history_page.dart';
 import 'room_lobby_page.dart';
 import 'room_setup_page.dart';
 import 'tryout_start_page.dart';
@@ -72,6 +73,15 @@ class BelajarBarengPage extends StatelessWidget {
                   fontSize: 14.5,
                   height: 1.5,
                   color: AppColors.muted,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(RoomHistoryPage.route()),
+                  icon: const Icon(Icons.history_rounded),
+                  label: const Text('Riwayat Mabar'),
                 ),
               ),
               const SizedBox(height: 20),

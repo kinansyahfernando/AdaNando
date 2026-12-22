@@ -81,6 +81,15 @@ class RoomRepository {
         .toList();
   }
 
+  /// Riwayat mabar (terbaru dulu), tiap item berisi room + peserta.
+  Future<List<RoomState>> history() async {
+    final data = _handle(await _dio.get('/rooms/history'));
+    return ((data['items'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((m) => RoomState.fromJson(m.cast<String, dynamic>()))
+        .toList();
+  }
+
   Future<void> leave(String code) async {
     final response = await _dio.post('/rooms/$code/leave');
     _handle(response);

@@ -317,6 +317,24 @@ const roomReview = async (user, code) => {
   };
 };
 
+// Riwayat mabar milik user. Skor hanya dibuka untuk room yang sudah selesai.
+const roomHistory = async (user) => {
+  const [rooms] = await pool.query(
+    `SELECT r.* FROM rooms r
+       JOIN room_players rp ON rp.room_id = r.id
+      WHERE rp.user_id = ? AND r.started_at IS NOT NULL
+      ORDER BY r.started_at DESC, r.id DESC LIMIT 50`,
+    [user.id]
+  );
+  const items = [];
+  for (const room of rooms) {
+    const players = await loadPlayers(room.id);
+    const fresh = await refreshStatus(room, players);
+    items.push(buildState(fresh, players, user.id));
+  }
+  return { items };
+};
+
 const leaveRoom = async (user, code) => {
   const room = await loadRoom(code);
 
@@ -341,4 +359,5 @@ module.exports = {
   leaveRoom,
   roomQuestions,
   roomReview,
+  roomHistory,
 };

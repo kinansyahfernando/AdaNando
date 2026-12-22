@@ -9,6 +9,7 @@ router.use(authenticate, requirePasswordChanged);
 
 router.post('/', wrap(async (req, res) => res.json(await svc.createRoom(req.user, req.body))));
 router.post('/join', wrap(async (req, res) => res.json(await svc.joinRoom(req.user, (req.body || {}).code))));
+router.get('/history', wrap(async (req, res) => res.json(await svc.roomHistory(req.user)))); // harus di atas /:code
 router.get('/:code', wrap(async (req, res) => res.json(await svc.getRoom(req.user, req.params.code))));
 router.get('/:code/questions', wrap(async (req, res) => res.json(await svc.roomQuestions(req.user, req.params.code))));
 router.get('/:code/review', wrap(async (req, res) => res.json(await svc.roomReview(req.user, req.params.code))));
