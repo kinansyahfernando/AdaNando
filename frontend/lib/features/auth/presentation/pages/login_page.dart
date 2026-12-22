@@ -102,7 +102,7 @@ class _LoginPageState extends State<LoginPage> {
 
 /// Logo AdaNando (maskot). Bila berkas gambar belum ada, tampil ikon cadangan.
 class AuthLogo extends StatelessWidget {
-  const AuthLogo({required this.size});
+  const AuthLogo({super.key, required this.size});
 
   final double size;
 
@@ -119,7 +119,7 @@ class AuthLogo extends StatelessWidget {
 }
 
 class AuthBrandPanel extends StatelessWidget {
-  const AuthBrandPanel();
+  const AuthBrandPanel({super.key});
 
   @override
   Widget build(BuildContext context) {

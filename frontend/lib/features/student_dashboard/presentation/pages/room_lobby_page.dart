@@ -408,16 +408,16 @@ class _ActionArea extends StatelessWidget {
       );
     }
 
-    return SectionCard(
+    return const SectionCard(
       child: Row(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 20,
             height: 20,
             child: CircularProgressIndicator(strokeWidth: 2.5),
           ),
-          const SizedBox(width: 14),
-          const Expanded(
+          SizedBox(width: 14),
+          Expanded(
             child: Text(
               'Menunggu host memulai ujian…',
               style: TextStyle(

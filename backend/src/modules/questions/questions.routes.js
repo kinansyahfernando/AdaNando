@@ -95,12 +95,15 @@ const normText = (x) => String(x == null ? '' : x).normalize('NFKD').replace(/[\
 /**
  * Kunci soal = wacana + teks soal + TEKS jawaban yang benar. Urutan pilihan, huruf besar/kecil, spasi, dan tanda baca
  * tidak berpengaruh. Soal berkalimat tanya sama tetapi isinya berbeda (wacana / jawaban lain) TIDAK dianggap ganda.
- * null = tidak bisa dibandingkan (mis. soal yang hanya berupa gambar), jadi tidak pernah ditolak.
+ * Jawaban benar berupa gambar saja: cukup wacana + teks soal (nama file gambar selalu acak, tidak bisa dibandingkan).
+ * null = tidak bisa dibandingkan (teks soal terlalu pendek, kunci tidak valid, atau jawaban hanya simbol), jadi tidak pernah ditolak.
  */
 function dupKey(passage, text, options, correctIndex) {
   const t = normText(text);
-  const a = normText((options || [])[correctIndex]);
-  if (t.length < 3 || !a) return null;
+  const raw = (options || [])[correctIndex];
+  const a = normText(raw);
+  // raw berisi tapi a kosong = jawaban hanya simbol ("+", "<"): jangan disamakan dengan jawaban gambar
+  if (t.length < 3 || raw === undefined || (!a && String(raw || '').trim())) return null;
   return `${normText(passage)}\u0001${t}\u0001${a}`;
 }
 

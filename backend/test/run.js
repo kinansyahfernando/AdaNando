@@ -617,6 +617,10 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     assert.equal(ir.errors.length, 3);
     assert.ok(ir.errors.every((e) => /sudah ada/.test(e.message)));
     ok('impor ulang yang sama: semua dilewati sebagai soal ganda (tidak menggandakan)');
+    const { dupKey } = require('../src/modules/questions/questions.routes')._test;
+    assert.equal(dupKey('', 'Soal  GAMBAR?', ['a', ''], 1), dupKey('', 'soal gambar', ['b', null], 1));
+    assert.equal(dupKey('', 'Tanda yang tepat', ['+', '-'], 0), null); assert.equal(dupKey('', 'Soal gambar', ['a'], -1), null);
+    ok('kunci ganda: jawaban gambar dibandingkan lewat teks soal; simbol & kunci tidak valid tidak ditolak');
 
     {
       const wbN = new ExcelJS.Workbook(); const wsN = wbN.addWorksheet('Soal');
