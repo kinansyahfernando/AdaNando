@@ -38,6 +38,10 @@ let token = sessionStorage.getItem('ada_token') || '';
 let me = null;
 let timers = [];
 const stopTimers = () => { timers.forEach(clearInterval); timers = []; };
+const debounce = (fn, ms = 280) => {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+};
 
 async function api(method, path, body) {
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData; // unggah berkas: biarkan browser mengatur Content-Type
@@ -345,29 +349,82 @@ function showCreds(title, created, errors) {
       { label: 'Tutup', primary: true, onclick: (x) => { x(); render(); } }] });
 }
 
+const SOURCE = { latihan: 'Latihan', tryout: 'Try Out', ujian: 'Ujian', mabar: 'Mabar' };
+const ROOM_STATUS = { waiting: ['Menunggu', 'warn'], running: ['Berlangsung', 'ok'], finished: ['Selesai', 'info'], closed: ['Ditutup', ''] };
+
+const showStudentProfile = guard(async (userId, fallbackName = 'Siswa') => {
+  const d = await api('GET', '/admin/potensi/' + userId);
+  const st = d.student || { name: fallbackName };
+  const tryouts = d.tryouts || [];
+  const mabars = d.mabars || [];
+  modal(`Profil & Potensi: ${st.name}`, h('div', {},
+    h('div', { class: 'muted', style: 'margin-bottom:10px' },
+      [st.email, st.isActive === false ? 'Akun diblokir' : 'Aktif', st.lastLoginAt ? `Login terakhir ${fmtDate(st.lastLoginAt)}` : null].filter(Boolean).join(' · ')),
+    h('h3', {}, 'Potensi per subtes / mapel'),
+    table(['Subtes', 'Sesi', 'Akurasi', 'Poin terbaik'], d.subtests.map((x) => h('tr', {}, h('td', {}, x.name), h('td', {}, x.sessions),
+      h('td', {}, h('div', { class: 'bar-pct' }, h('i', { style: `width:${x.accuracy}%` })), `${x.accuracy}%`), h('td', {}, x.best)))),
+    h('h3', {}, `Hasil Try Out Mandiri & Ujian (${tryouts.length})`),
+    table(['Waktu', 'Judul', 'Jenis', 'Benar / Salah', 'Nilai', 'Poin', 'Pelanggaran', 'Status'], tryouts.map((t) => h('tr', {},
+      h('td', { class: 'nowrap' }, fmtDate(t.finishedAt || t.startedAt)),
+      h('td', {}, h('b', {}, t.title)),
+      h('td', {}, h('span', { class: 'tag ' + (t.kind === 'tryout' ? 'info' : 'warn') }, t.kind === 'tryout' ? 'Try Out Mandiri' : 'Ujian')),
+      h('td', {}, `${t.correct}/${t.total} (S ${t.wrong})`),
+      h('td', {}, h('b', {}, `${t.score}`)),
+      h('td', {}, t.points),
+      h('td', {}, t.violations || 0),
+      h('td', {}, t.status === 'running' ? 'Mengerjakan' : REASON[t.endReason] || 'Selesai')))),
+    h('h3', {}, `Hasil Mabar / Belajar Bareng (${mabars.length})`),
+    table(['Waktu', 'Kode', 'Mapel', 'Peringkat', 'Benar / Salah', 'Skor', 'Status'], mabars.map((m) => {
+      const [lbl, cls] = ROOM_STATUS[m.roomStatus] || [m.roomStatus, ''];
+      return h('tr', {},
+        h('td', { class: 'nowrap' }, fmtDate(m.submittedAt || m.startedAt)),
+        h('td', {}, h('b', {}, m.code)),
+        h('td', {}, m.subtestName),
+        h('td', {}, m.rank ? `#${m.rank} dari ${m.totalPlayers}` : '—'),
+        h('td', {}, m.submitted ? `${m.correct}/${m.questionCount} (S ${m.wrong})` : '—'),
+        h('td', {}, m.submitted ? h('b', {}, m.score) : '—'),
+        h('td', {}, h('span', { class: 'tag ' + cls }, !m.submitted && m.roomStatus === 'finished' ? 'Tidak kumpul' : lbl)));
+    })),
+    h('h3', {}, 'Riwayat aktivitas terbaru'),
+    table(['Waktu', 'Jenis', 'Subtes', 'Benar', 'Salah', 'Poin'], d.recent.map((x) => h('tr', {}, h('td', { class: 'nowrap' }, fmtDate(x.at)), h('td', {}, h('span', { class: 'tag' }, SOURCE[x.source] || x.source)), h('td', {}, x.name), h('td', {}, `${x.correct}/${x.total}`), h('td', {}, x.wrong), h('td', {}, x.points))))),
+    { wide: true, buttons: [{ label: 'Tutup', primary: true, onclick: (c) => c() }] });
+});
+
 VIEWS.students = async () => {
   const state = { q: '', page: 1 };
   const box = h('div');
+  let reqSeq = 0;
   const load = guard(async () => {
+    const seq = ++reqSeq;
     const qs = new URLSearchParams({ role: 'siswa', page: state.page, limit: 50 });
     if (state.q) qs.set('q', state.q);
     const r = await api('GET', '/admin/users?' + qs);
+    if (seq !== reqSeq) return;
     clear(box);
     box.append(table(['Nama', 'Email', 'Status', 'Login terakhir', ''], r.items.map((u) => h('tr', {},
-      h('td', {}, u.name), h('td', {}, u.email),
+      h('td', {}, h('button', { type: 'button', class: 'link', title: 'Lihat profil, potensi, try out & mabar', onclick: () => showStudentProfile(u.id, u.name) }, u.name)), h('td', {}, u.email),
       h('td', {}, h('span', { class: 'tag ' + (u.online ? 'ok' : '') }, u.online ? 'Online' : 'Offline'),
         u.locked ? [' ', h('span', { class: 'tag bad' }, 'Terkunci')] : null,
         !u.isActive ? [' ', h('span', { class: 'tag bad' }, 'Diblokir')] : null),
       h('td', {}, fmtDate(u.lastLoginAt)),
-      h('td', { class: 'right nowrap' }, me.role === 'admin' ? [
-        h('button', { class: 'sm', onclick: () => userForm(u, 'siswa') }, 'Ubah'), ' ',
-        h('button', { class: 'sm', onclick: () => confirmBox(`Reset password ${u.name}?`, async () => { const x = await api('POST', `/admin/users/${u.id}/reset-password`); showCreds('Password Baru', [{ nama: u.name, email: u.email, password: x.password }]); }, 'Reset') }, 'Reset PW'), ' ',
-        u.locked ? [h('button', { class: 'sm', onclick: guard(async () => { await api('POST', `/admin/users/${u.id}/unlock`); load(); }) }, 'Buka kunci'), ' '] : null,
-        h('button', { class: 'sm danger', onclick: () => confirmBox(`Hapus ${u.name}? (akun yang punya riwayat ujian hanya bisa dinonaktifkan)`, async () => { await api('DELETE', '/admin/users/' + u.id); load(); }) }, 'Hapus')] : null)))),
+      h('td', { class: 'right nowrap' }, [
+        h('button', { class: 'sm', onclick: () => showStudentProfile(u.id, u.name) }, 'Profil'), ' ',
+        ...(me.role === 'admin' ? [
+          h('button', { class: 'sm', onclick: () => userForm(u, 'siswa') }, 'Ubah'), ' ',
+          h('button', { class: 'sm', onclick: () => confirmBox(`Reset password ${u.name}?`, async () => { const x = await api('POST', `/admin/users/${u.id}/reset-password`); showCreds('Password Baru', [{ nama: u.name, email: u.email, password: x.password }]); }, 'Reset') }, 'Reset PW'), ' ',
+          u.locked ? [h('button', { class: 'sm', onclick: guard(async () => { await api('POST', `/admin/users/${u.id}/unlock`); load(); }) }, 'Buka kunci'), ' '] : null,
+          h('button', { class: 'sm danger', onclick: () => confirmBox(`Hapus permanen ${u.name}? Seluruh riwayat ujian, latihan, dan mabar akun ini akan ikut terhapus.`, async () => { await api('DELETE', '/admin/users/' + u.id); load(); }) }, 'Hapus'),
+        ] : []),
+      ])))),
       h('div', { class: 'muted mt' }, `${r.total} siswa · halaman ${r.page}`),
       h('div', { class: 'bar mt' }, h('button', { disabled: state.page <= 1, onclick: () => { state.page--; load(); } }, '‹ Sebelumnya'), h('button', { disabled: r.page * r.limit >= r.total, onclick: () => { state.page++; load(); } }, 'Berikutnya ›')));
   });
-  const search = h('input', { placeholder: 'Cari nama / email', onkeydown: (e) => { if (e.key === 'Enter') { state.q = e.target.value; state.page = 1; load(); } } });
+  const runSearch = debounce((val) => { state.q = val; state.page = 1; load(); });
+  const search = h('input', {
+    placeholder: 'Cari nama / email',
+    oninput: (e) => runSearch(e.target.value),
+    onkeydown: (e) => { if (e.key === 'Enter') { state.q = e.target.value; state.page = 1; load(); } },
+  });
   const importer = () => {
     const file = h('input', { type: 'file', accept: '.csv,text/csv' });
     modal('Impor Siswa dari CSV', h('div', {}, h('p', {}, 'Kolom: ', h('b', {}, 'nama, email'), '. Bisa disimpan dari Excel sebagai CSV.'),
@@ -496,10 +553,13 @@ VIEWS.questions = async () => {
   const subs = (await api('GET', '/admin/subjects')).items;
   const state = { subtestId: '', usage: '', q: '', page: 1 };
   const box = h('div');
+  let reqSeq = 0;
   const load = guard(async () => {
+    const seq = ++reqSeq;
     const qs = new URLSearchParams({ page: state.page, limit: 25 });
     ['subtestId', 'usage', 'q'].forEach((k) => state[k] && qs.set(k, state[k]));
     const r = await api('GET', '/admin/questions?' + qs);
+    if (seq !== reqSeq) return;
     clear(box);
     box.append(table(['#', 'Mapel', 'Soal', 'Kunci', 'Tingkat', 'Status', ''], r.items.map((q) => h('tr', {},
       h('td', {}, q.number), h('td', {}, q.subtestId.toUpperCase()), h('td', { style: 'max-width:520px' }, h('div', {}, (q.imageUrl || (q.optionImages || []).some(Boolean) ? '🖼️ ' : '') + q.text.slice(0, 140) + (q.text.length > 140 ? '…' : '')),
@@ -647,7 +707,12 @@ VIEWS.questions = async () => {
       } }] });
   };
 
-  const search = h('input', { placeholder: 'Cari teks soal / bacaan', onkeydown: (e) => { if (e.key === 'Enter') { state.q = e.target.value; state.page = 1; load(); } } });
+  const runSearch = debounce((val) => { state.q = val; state.page = 1; load(); });
+  const search = h('input', {
+    placeholder: 'Cari teks soal / bacaan',
+    oninput: (e) => runSearch(e.target.value),
+    onkeydown: (e) => { if (e.key === 'Enter') { state.q = e.target.value; state.page = 1; load(); } },
+  });
   main.append(pageHead('Bank Soal', 'Kunci jawaban hanya tersimpan di server',
       me.role === 'admin' ? h('button', { onclick: exporter }, '⬇ Ekspor') : null,
       h('button', { onclick: importer }, 'Impor CSV'), h('button', { onclick: importExcel }, 'Impor Excel + ZIP'), h('button', { class: 'primary', onclick: () => form() }, '+ Soal')),
@@ -761,42 +826,105 @@ async function examForm(id) {
 }
 
 // ---------------------------------------------------------------- Potensi siswa
-const SOURCE = { latihan: 'Latihan', tryout: 'Try Out', ujian: 'Ujian' };
 VIEWS.potensi = async () => {
   const state = { q: '' };
   const box = h('div');
+  let reqSeq = 0;
   const load = guard(async () => {
+    const seq = ++reqSeq;
     const qs = new URLSearchParams();
     if (state.q) qs.set('q', state.q);
     const r = await api('GET', '/admin/potensi?' + qs);
+    if (seq !== reqSeq) return;
     clear(box);
-    box.append(table(['Siswa', 'Sesi', 'Latihan', 'Try Out/Ujian', 'Akurasi', 'Total poin', 'Terakhir aktif', ''],
-      r.items.map((s) => h('tr', {}, h('td', {}, h('b', {}, s.name)), h('td', {}, s.sessions), h('td', {}, s.practice), h('td', {}, s.exams),
+    box.append(table(['Siswa', 'Sesi', 'Latihan', 'Try Out/Ujian', 'Mabar', 'Akurasi', 'Total poin', 'Terakhir aktif', ''],
+      r.items.map((s) => h('tr', {},
+        h('td', {}, h('button', { type: 'button', class: 'link', onclick: () => showStudentProfile(s.userId, s.name) }, s.name)),
+        h('td', {}, s.sessions), h('td', {}, s.practice), h('td', {}, s.exams), h('td', {}, s.mabar || 0),
         h('td', {}, h('div', { class: 'bar-pct' }, h('i', { style: `width:${s.accuracy}%` })), `${s.accuracy}%`), h('td', {}, h('b', {}, s.points)), h('td', {}, fmtDate(s.lastAt)),
-        h('td', { class: 'right' }, h('button', { class: 'sm', onclick: () => detail(s) }, 'Detail'))))));
+        h('td', { class: 'right' }, h('button', { class: 'sm', onclick: () => showStudentProfile(s.userId, s.name) }, 'Detail'))))));
   });
-  const detail = guard(async (s) => {
-    const d = await api('GET', '/admin/potensi/' + s.userId);
-    modal(`Potensi: ${d.student.name}`, h('div', {},
-      h('h3', {}, 'Per subtes / mapel'),
-      table(['Subtes', 'Sesi', 'Akurasi', 'Poin terbaik'], d.subtests.map((x) => h('tr', {}, h('td', {}, x.name), h('td', {}, x.sessions),
-        h('td', {}, h('div', { class: 'bar-pct' }, h('i', { style: `width:${x.accuracy}%` })), `${x.accuracy}%`), h('td', {}, x.best)))),
-      h('h3', {}, 'Riwayat terbaru'),
-      table(['Waktu', 'Jenis', 'Subtes', 'Benar', 'Salah', 'Poin'], d.recent.map((x) => h('tr', {}, h('td', { class: 'nowrap' }, fmtDate(x.at)), h('td', {}, h('span', { class: 'tag' }, SOURCE[x.source] || x.source)), h('td', {}, x.name), h('td', {}, `${x.correct}/${x.total}`), h('td', {}, x.wrong), h('td', {}, x.points))))),
-      { wide: true, buttons: [{ label: 'Tutup', primary: true, onclick: (c) => c() }] });
-  });
-  main.append(pageHead('Potensi Siswa', 'Perkembangan latihan, try out, dan ujian tiap siswa'),
-    h('div', { class: 'bar' }, h('input', { placeholder: 'Cari nama', onkeydown: (e) => { if (e.key === 'Enter') { state.q = e.target.value; load(); } } })), box);
+  const runSearch = debounce((val) => { state.q = val; load(); });
+  main.append(pageHead('Potensi Siswa', 'Perkembangan latihan, try out, ujian, dan mabar tiap siswa'),
+    h('div', { class: 'bar' }, h('input', {
+      placeholder: 'Cari nama',
+      oninput: (e) => runSearch(e.target.value),
+      onkeydown: (e) => { if (e.key === 'Enter') { state.q = e.target.value; load(); } },
+    })), box);
   load();
 };
 
 // ---------------------------------------------------------------- Pantau
 const REASON = { done: 'Selesai', timeout: 'Waktu habis', violation: 'Melanggar', quit: 'Keluar sendiri', abandoned: 'Ditinggalkan', admin: 'Dikumpulkan pengawas' };
+const monitorTabs = (active) => me.role !== 'admin' ? null : h('div', { class: 'bar' },
+  h('button', { class: active === 'exams' ? 'primary' : '', onclick: () => { location.hash = '#/monitor'; } }, 'Ujian & Try Out'),
+  h('button', { class: active === 'rooms' ? 'primary' : '', onclick: () => { location.hash = '#/monitor/rooms'; } }, 'Room Mabar'));
+
 VIEWS.monitor = async (arg) => {
   if (!arg) {
     const { items } = await api('GET', '/admin/exams');
-    main.append(pageHead('Pantau Ujian', 'Pilih ujian yang ingin dipantau'),
+    main.append(pageHead('Pantau Ujian', 'Pilih ujian atau room mabar yang ingin dipantau'),
+      monitorTabs('exams'),
       table(['Ujian', 'Status', 'Aktif', ''], items.map((e) => h('tr', {}, h('td', {}, e.title), h('td', {}, phaseTag(e)), h('td', {}, e.running), h('td', { class: 'right' }, h('button', { class: 'primary sm', onclick: () => { location.hash = '#/monitor/' + e.id; } }, 'Buka')))))); return;
+  }
+  if (arg === 'rooms') {
+    if (me.role !== 'admin') throw new Error('Khusus admin.');
+    const box = h('div'); main.append(box);
+    const tickRooms = async () => {
+      if (document.hidden && box.children.length) return;
+      let d; try { d = await api('GET', '/admin/rooms'); } catch (e) {
+        clear(box); box.append(pageHead('Pantau Room Mabar', 'Khusus admin'), monitorTabs('rooms'), h('div', { class: 'card err' }, e.message)); return;
+      }
+      clear(box); box.classList.add('noanim');
+      const s = d.summary; const pill = (n, l) => h('div', { class: 'stat' }, h('b', {}, n), h('span', {}, l));
+      box.append(pageHead('Pantau Room Mabar', 'Diperbarui otomatis tiap 5 detik (khusus admin)'),
+        monitorTabs('rooms'),
+        h('div', { class: 'grid' }, pill(s.running, 'Sedang berjalan'), pill(s.waiting, 'Menunggu mulai'), pill(s.finished, 'Selesai')),
+        h('div', { class: 'mt' }, table(['Kode', 'Mapel', 'Host', 'Status', 'Peserta', 'Sisa waktu', 'Dibuat', ''], d.items.map((r) => {
+          const [lbl, cls] = ROOM_STATUS[r.status] || [r.status, ''];
+          const rem = r.status === 'running' && r.endsAt ? fmtDur(Math.max(0, Math.ceil((r.endsAt - d.serverNow) / 1000))) : '—';
+          return h('tr', {},
+            h('td', {}, h('b', {}, r.code)),
+            h('td', {}, r.subtestId.toUpperCase()),
+            h('td', {}, r.hostName),
+            h('td', {}, h('span', { class: 'tag ' + cls }, lbl)),
+            h('td', {}, `${r.submittedCount}/${r.playerCount} kumpul`),
+            h('td', {}, rem),
+            h('td', { class: 'nowrap' }, fmtDate(r.startedAt || r.createdAt)),
+            h('td', { class: 'right' }, h('button', { class: 'primary sm', onclick: () => { location.hash = '#/monitor/room-' + r.code; } }, r.status === 'finished' ? 'Hasil' : 'Pantau')));
+        }))));
+    };
+    await tickRooms(); timers.push(setInterval(tickRooms, 5000));
+    return;
+  }
+  if (arg.startsWith('room-')) {
+    if (me.role !== 'admin') throw new Error('Khusus admin.');
+    const code = arg.slice(5);
+    const box = h('div'); main.append(box);
+    const tickRoom = async () => {
+      if (document.hidden && box.children.length) return;
+      let d; try { d = await api('GET', '/admin/rooms/' + code); } catch (_) { return; }
+      clear(box); box.classList.add('noanim');
+      const r = d.room; const ps = d.players || [];
+      const [lbl, cls] = ROOM_STATUS[r.status] || [r.status, ''];
+      const submittedCount = ps.filter((p) => p.submitted).length;
+      const rem = r.status === 'running' && r.endsAt ? fmtDur(Math.max(0, Math.ceil((r.endsAt - r.serverNow) / 1000))) : (r.status === 'finished' ? 'Selesai' : 'Belum mulai');
+      const pill = (n, l) => h('div', { class: 'stat' }, h('b', {}, n), h('span', {}, l));
+      box.append(
+        pageHead(`Room Mabar: ${r.code} (${r.subtestId.toUpperCase()})`, `Host: ${r.hostName} · ${r.questionCount} soal · Diperbarui otomatis tiap 5 detik`,
+          h('button', { onclick: () => { location.hash = '#/monitor/rooms'; } }, '← Daftar Room')),
+        h('div', { class: 'grid' }, pill(lbl, 'Status room'), pill(`${submittedCount}/${ps.length}`, 'Sudah kumpul'), pill(rem, 'Sisa waktu')),
+        h('div', { class: 'mt' }, table(['#', 'Siswa', 'Status', 'Benar', 'Salah', 'Skor', 'Waktu kumpul'], ps.map((p) => h('tr', {},
+          h('td', {}, r.status === 'finished' && p.submitted ? p.rank : '—'),
+          h('td', {}, h('button', { type: 'button', class: 'link', onclick: () => showStudentProfile(p.userId, p.name) }, p.name), p.isHost ? [' ', h('span', { class: 'tag info' }, 'Host')] : null),
+          h('td', {}, p.submitted ? h('span', { class: 'tag ok' }, 'Sudah kumpul') : (r.status === 'running' ? h('span', { class: 'tag warn' }, 'Mengerjakan') : h('span', { class: 'tag' }, r.status === 'finished' ? 'Tidak kumpul' : 'Menunggu'))),
+          h('td', {}, p.submitted ? p.correct : '—'),
+          h('td', {}, p.submitted ? p.wrong : '—'),
+          h('td', {}, p.submitted ? h('b', {}, p.score) : '—'),
+          h('td', { class: 'nowrap' }, p.submittedAt ? fmtDate(p.submittedAt) : '—'))))));
+    };
+    await tickRoom(); timers.push(setInterval(tickRoom, 5000));
+    return;
   }
   const id = Number(arg);
   const box = h('div'); main.append(box);

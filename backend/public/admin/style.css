@@ -25,6 +25,8 @@ button:hover{background:#f1f5f9}
 button.primary{background:var(--primary);border-color:var(--primary);color:#fff}button.primary:hover{background:var(--primary-d)}
 button.danger{color:var(--bad);border-color:#fecaca}button.danger:hover{background:#fef2f2}
 button.sm{padding:3px 8px;font-size:12px}button:disabled{opacity:.5;cursor:not-allowed}
+button.link{background:none;border:0;padding:0;color:var(--primary);font-weight:700;text-align:left;border-radius:4px}
+button.link:hover{background:none;text-decoration:underline;transform:none}
 input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--ink);width:100%}
 textarea{min-height:80px;resize:vertical}
 input[type=checkbox],input[type=radio]{width:auto}

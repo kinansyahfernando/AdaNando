@@ -53,6 +53,7 @@ class RoomState {
     required this.subtestId,
     required this.questionCount,
     required this.durationSeconds,
+    this.maxPlayers = 30,
     required this.status,
     required this.startedAt,
     required this.endsAt,
@@ -64,6 +65,7 @@ class RoomState {
   final String subtestId;
   final int questionCount;
   final int durationSeconds;
+  final int maxPlayers;
 
   /// 'waiting' | 'running' | 'finished' | 'closed'
   final String status;
@@ -101,6 +103,7 @@ class RoomState {
       subtestId: (room['subtestId'] ?? '').toString(),
       questionCount: _asInt(room['questionCount']) ?? 0,
       durationSeconds: _asInt(room['durationSeconds']) ?? 0,
+      maxPlayers: _asInt(room['maxPlayers']) ?? 30,
       status: (room['status'] ?? 'waiting').toString(),
       startedAt: _asInt(room['startedAt']),
       endsAt: _asInt(room['endsAt']),
@@ -119,6 +122,7 @@ class RoomState {
       subtestId: subtestId,
       questionCount: questionCount,
       durationSeconds: durationSeconds,
+      maxPlayers: maxPlayers,
       status: newStatus,
       startedAt: startedAt,
       endsAt: endsAt,

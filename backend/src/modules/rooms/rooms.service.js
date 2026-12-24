@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const { pool } = require('../../config/database');
 const { shuffle } = require('../exams/exams.shared');
+const { addResult } = require('../results/results.service');
 const { optionImages } = require('../../utils/qimages');
 
 class RoomError extends Error {
@@ -100,6 +101,7 @@ const buildState = (room, players, userId) => {
       subtestId: room.subtest_id,
       questionCount: parseIds(room.question_ids).length,
       durationSeconds: Number(room.duration_seconds),
+      maxPlayers: MAX_PLAYERS,
       status: room.status,
       hostId: room.host_id,
       startedAt: room.started_at == null ? null : Number(room.started_at),
@@ -254,25 +256,43 @@ const submitAnswers = async (user, code, body) => {
 
   // Nilai dihitung SERVER dari kunci di database
   const ids = parseIds(room.question_ids).map(Number);
-  const [qs] = await pool.query('SELECT id, correct_index FROM questions WHERE id IN (?)', [ids]);
-  const key = new Map(qs.map((q) => [String(q.id), q.correct_index]));
+  const [qs] = await pool.query('SELECT id, subtest_id, correct_index FROM questions WHERE id IN (?)', [ids]);
+  const qById = new Map(qs.map((q) => [String(q.id), q]));
   const clean = {};
+  const perSubtest = new Map();
   let c = 0;
   let w = 0;
   for (const id of ids) {
+    const q = qById.get(String(id));
+    if (!q) continue;
+    const bucket = perSubtest.get(q.subtest_id) || { total: 0, correct: 0, wrong: 0 };
+    bucket.total++;
     const v = given[String(id)];
-    if (!Number.isInteger(v) || v < 0 || v > 5) continue;
-    clean[String(id)] = v;
-    if (v === key.get(String(id))) c++; else w++;
+    if (Number.isInteger(v) && v >= 0 && v <= 5) {
+      clean[String(id)] = v;
+      if (v === q.correct_index) { c++; bucket.correct++; }
+      else { w++; bucket.wrong++; }
+    }
+    perSubtest.set(q.subtest_id, bucket);
   }
   const score = c * 4 - w;
 
-  await pool.query(
+  const [upd] = await pool.query(
     `UPDATE room_players
         SET score = ?, correct = ?, wrong = ?, answers = ?, submitted_at = ?
       WHERE room_id = ? AND user_id = ? AND submitted_at IS NULL`,
     [score, c, w, JSON.stringify(clean), Date.now(), room.id, user.id]
   );
+
+  // Simpan ke riwayat Potensi (hanya sekali saat submit pertama)
+  if (upd.affectedRows > 0) {
+    for (const [subtestId, b] of perSubtest) {
+      await addResult({
+        userId: user.id, subtestId, source: 'mabar', attemptId: null,
+        total: b.total, correct: b.correct, wrong: b.wrong,
+      });
+    }
+  }
 
   return stateFor(room, user.id);
 };
@@ -349,6 +369,112 @@ const leaveRoom = async (user, code) => {
   return { message: 'OK' };
 };
 
+// ---------------------------------------------------------------- admin monitor & hasil mabar
+
+const adminPlayerOut = (p, i, room) => ({
+  userId: p.user_id,
+  name: p.name,
+  isHost: p.user_id === room.host_id,
+  submitted: p.submitted_at != null,
+  score: p.score,
+  correct: p.correct,
+  wrong: p.wrong,
+  rank: i + 1,
+  joinedAt: Number(p.joined_at),
+  submittedAt: p.submitted_at == null ? null : Number(p.submitted_at),
+});
+
+const adminListRooms = async () => {
+  const [rooms] = await pool.query(
+    `SELECT r.*, u.name AS host_name
+       FROM rooms r
+       LEFT JOIN users u ON u.id = r.host_id
+      ORDER BY (r.status = 'running') DESC, (r.status = 'waiting') DESC, r.created_at DESC, r.id DESC
+      LIMIT 100`
+  );
+  const byRoom = new Map();
+  if (rooms.length) {
+    const [pRows] = await pool.query(
+      `SELECT rp.*, u.name
+         FROM room_players rp
+         JOIN users u ON u.id = rp.user_id
+        WHERE rp.room_id IN (?)
+        ORDER BY rp.joined_at ASC, rp.id ASC`,
+      [rooms.map((r) => r.id)]
+    );
+    for (const p of pRows) {
+      if (!byRoom.has(p.room_id)) byRoom.set(p.room_id, []);
+      byRoom.get(p.room_id).push(p);
+    }
+  }
+
+  const now = Date.now();
+  const items = [];
+  for (const room of rooms) {
+    const players = byRoom.get(room.id) || [];
+    const fresh = await refreshStatus(room, players);
+    const submittedCount = players.filter((p) => p.submitted_at != null).length;
+    items.push({
+      id: fresh.id,
+      code: fresh.code,
+      subtestId: fresh.subtest_id,
+      hostName: fresh.host_name || '—',
+      questionCount: parseIds(fresh.question_ids).length,
+      durationSeconds: Number(fresh.duration_seconds),
+      maxPlayers: MAX_PLAYERS,
+      status: fresh.status,
+      startedAt: fresh.started_at == null ? null : Number(fresh.started_at),
+      endsAt: endsAtOf(fresh),
+      createdAt: Number(fresh.created_at),
+      playerCount: players.length,
+      submittedCount,
+    });
+  }
+
+  return {
+    summary: {
+      running: items.filter((r) => r.status === 'running').length,
+      waiting: items.filter((r) => r.status === 'waiting').length,
+      finished: items.filter((r) => r.status === 'finished').length,
+    },
+    items,
+    serverNow: now,
+  };
+};
+
+const adminGetRoom = async (code) => {
+  const [rows] = await pool.query(
+    `SELECT r.*, u.name AS host_name
+       FROM rooms r
+       LEFT JOIN users u ON u.id = r.host_id
+      WHERE r.code = ?`,
+    [normalizeCode(code)]
+  );
+  if (!rows.length) throw new RoomError('Room tidak ditemukan.', 404);
+  const room = rows[0];
+  const players = await loadPlayers(room.id);
+  const fresh = await refreshStatus(room, players);
+  const ordered = rankPlayers(players);
+
+  return {
+    room: {
+      id: fresh.id,
+      code: fresh.code,
+      subtestId: fresh.subtest_id,
+      hostName: fresh.host_name || '—',
+      questionCount: parseIds(fresh.question_ids).length,
+      durationSeconds: Number(fresh.duration_seconds),
+      maxPlayers: MAX_PLAYERS,
+      status: fresh.status,
+      startedAt: fresh.started_at == null ? null : Number(fresh.started_at),
+      endsAt: endsAtOf(fresh),
+      createdAt: Number(fresh.created_at),
+      serverNow: Date.now(),
+    },
+    players: ordered.map((p, i) => adminPlayerOut(p, i, fresh)),
+  };
+};
+
 module.exports = {
   RoomError,
   createRoom,
@@ -360,4 +486,6 @@ module.exports = {
   roomQuestions,
   roomReview,
   roomHistory,
+  adminListRooms,
+  adminGetRoom,
 };

@@ -1,7 +1,7 @@
 // src/modules/rooms/rooms.routes.js  ->  /api/v1/rooms  (Belajar Bareng)
 const express = require('express');
 const { wrap } = require('../../utils/http');
-const { authenticate, requirePasswordChanged } = require('../../middlewares/auth');
+const { authenticate, requirePasswordChanged, requireRole } = require('../../middlewares/auth');
 const svc = require('./rooms.service');
 
 const router = express.Router();
@@ -17,4 +17,11 @@ router.post('/:code/start', wrap(async (req, res) => res.json(await svc.startRoo
 router.post('/:code/submit', wrap(async (req, res) => res.json(await svc.submitAnswers(req.user, req.params.code, req.body))));
 router.post('/:code/leave', wrap(async (req, res) => res.json(await svc.leaveRoom(req.user, req.params.code))));
 
+// Pemantauan & hasil room mabar (khusus admin)
+const adminRouter = express.Router();
+adminRouter.use(requireRole('admin'));
+adminRouter.get('/', wrap(async (req, res) => res.json(await svc.adminListRooms())));
+adminRouter.get('/:code', wrap(async (req, res) => res.json(await svc.adminGetRoom(req.params.code))));
+
+router.adminRouter = adminRouter;
 module.exports = router;

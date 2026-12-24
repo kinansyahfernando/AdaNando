@@ -1,7 +1,7 @@
 // src/modules/users/users.routes.js  ->  /api/v1/admin/users
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { pool } = require('../../config/database');
+const { pool, withTransaction } = require('../../config/database');
 const { HttpError, wrap, toInt, clampInt, str } = require('../../utils/http');
 const { generatePassword } = require('../../utils/passwords');
 const { audit } = require('../../utils/audit');
@@ -39,11 +39,14 @@ router.get('/', requireRole('admin', 'guru'), wrap(async (req, res) => {
   const limit = clampInt(req.query.limit, 1, 200, 50);
   const page = clampInt(req.query.page, 1, 100000, 1);
 
+  const onlineCutoff = Date.now() - ONLINE_WINDOW_MS;
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM users u ${clause}`, args);
   const [rows] = await pool.query(
     `SELECT u.* FROM users u
-      ${clause} ORDER BY u.name ASC LIMIT ? OFFSET ?`,
-    [...args, limit, (page - 1) * limit]
+      ${clause}
+      ORDER BY (u.last_seen_at IS NOT NULL AND u.last_seen_at >= ?) DESC, u.last_seen_at DESC, u.name ASC
+      LIMIT ? OFFSET ?`,
+    [...args, onlineCutoff, limit, (page - 1) * limit]
   );
   res.json({ items: rows.map(rowOut), total, page, limit });
 }));
@@ -139,11 +142,21 @@ router.delete('/:id', wrap(async (req, res) => {
   if (id === req.user.id) throw new HttpError('Kamu tidak bisa menghapus akunmu sendiri.');
   const [rows] = await pool.query('SELECT email FROM users WHERE id = ?', [id]);
   if (!rows.length) throw new HttpError('Pengguna tidak ditemukan.', 404);
-  const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM exam_attempts WHERE user_id = ?', [id]);
-  if (n > 0) {
-    throw new HttpError('Pengguna ini punya riwayat ujian, jadi tidak bisa dihapus. Nonaktifkan saja akunnya.', 409);
-  }
-  await pool.query('DELETE FROM users WHERE id = ?', [id]);
+
+  await withTransaction(async (conn) => {
+    const [atts] = await conn.query('SELECT id FROM exam_attempts WHERE user_id = ?', [id]);
+    const attIds = atts.map((a) => a.id);
+    if (attIds.length) {
+      await conn.query('DELETE FROM violation_logs WHERE attempt_id IN (?)', [attIds]);
+      await conn.query('DELETE FROM attempt_sections WHERE attempt_id IN (?)', [attIds]);
+      await conn.query('DELETE FROM practice_results WHERE attempt_id IN (?)', [attIds]);
+      await conn.query('DELETE FROM exam_attempts WHERE id IN (?)', [attIds]);
+    }
+    await conn.query('DELETE FROM practice_results WHERE user_id = ?', [id]);
+    await conn.query('DELETE FROM room_players WHERE user_id = ?', [id]);
+    await conn.query('DELETE FROM users WHERE id = ?', [id]);
+  });
+
   await audit(req, 'user_delete', rows[0].email);
   res.json({ message: 'Terhapus.' });
 }));

@@ -82,6 +82,7 @@ staff.use('/exams', require('./modules/exams/exams.routes'));
 staff.use('/potensi', require('./modules/reports/potensi.routes'));
 staff.use('/exports', require('./modules/exports/exports.routes'));
 staff.use('/announcements', require('./modules/announcements/announcements.routes').staff);
+staff.use('/rooms', require('./modules/rooms/rooms.routes').adminRouter);
 staff.use('/', require('./modules/reports/dashboard.routes'));
 api.use('/admin', staff);
 

@@ -316,6 +316,10 @@ class _InfoCard extends StatelessWidget {
                 label: '${room.questionCount} soal',
               ),
               _InfoChip(icon: Icons.timer_outlined, label: '$minutes menit'),
+              _InfoChip(
+                icon: Icons.groups_outlined,
+                label: '${room.players.length}/${room.maxPlayers} peserta',
+              ),
             ],
           ),
         ],

@@ -7,10 +7,14 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../data/bank_lookup.dart';
 import '../../data/models/result_entry.dart';
+import '../../data/models/room.dart';
 import '../../data/models/subtest.dart';
 import '../../data/results_repository.dart';
-import '../../data/room_repository.dart' show ApiException;
+import '../../data/room_repository.dart';
+import '../../data/tryout_session.dart';
 import '../widgets/section_card.dart';
+import 'room_history_page.dart';
+import 'tryout_result_page.dart';
 
 /// Halaman Potensi: grafik naik/turun tiap subtes dari latihan dan try out.
 class PotensiPage extends StatefulWidget {
@@ -25,11 +29,14 @@ class PotensiPage extends StatefulWidget {
 
 class _PotensiPageState extends State<PotensiPage> {
   final ResultsRepository _repo = ResultsRepository();
+  final RoomRepository _roomRepo = RoomRepository();
 
   List<ResultEntry> _entries = const [];
+  List<TryoutHistoryItem> _tryouts = const [];
+  List<RoomState> _mabars = const [];
   bool _loading = true;
   String? _error;
-  String _source = 'all'; // all | latihan | tryout
+  String _source = 'all'; // all | latihan | tryout | mabar
 
   @override
   void initState() {
@@ -46,10 +53,17 @@ class _PotensiPageState extends State<PotensiPage> {
   Future<void> _load({bool silent = false}) async {
     if (!silent) setState(() => _loading = true);
     try {
-      final data = await _repo.history();
+      final resultsFuture = _repo.historyBundle();
+      final mabarFuture = _roomRepo
+          .history()
+          .catchError((_) => const <RoomState>[]);
+      final bundle = await resultsFuture;
+      final mabars = await mabarFuture;
       if (!mounted) return;
       setState(() {
-        _entries = data;
+        _entries = bundle.items;
+        _tryouts = bundle.tryouts;
+        _mabars = mabars;
         _error = null;
         _loading = false;
       });
@@ -66,10 +80,27 @@ class _PotensiPageState extends State<PotensiPage> {
     }
   }
 
+  Future<void> _openTryoutResult(TryoutHistoryItem item) async {
+    final session = TryoutSession();
+    try {
+      await session.resume(item.attemptId);
+      if (!mounted) return;
+      await Navigator.of(context).push(TryoutResultPage.route(session));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+    }
+  }
+
   List<_Trend> _buildTrends() {
     final filtered = _entries.where((e) {
-      if (_source == 'latihan') return !e.isTryout;
+      if (_source == 'latihan') return e.isPractice;
       if (_source == 'tryout') return e.isTryout;
+      if (_source == 'mabar') return e.isMabar;
       return true;
     }).toList();
 
@@ -84,6 +115,8 @@ class _PotensiPageState extends State<PotensiPage> {
   @override
   Widget build(BuildContext context) {
     final hPad = horizontalPagePadding(context);
+    final hasAnyData =
+        _entries.isNotEmpty || _tryouts.isNotEmpty || _mabars.isNotEmpty;
 
     Widget content;
     if (_loading) {
@@ -95,19 +128,34 @@ class _PotensiPageState extends State<PotensiPage> {
         actionLabel: 'Coba Lagi',
         onAction: _load,
       );
-    } else if (_entries.isEmpty) {
+    } else if (!hasAnyData) {
       content = const _MessageBox(
         icon: Icons.insights_outlined,
         text:
-            'Belum ada data. Kerjakan latihan subtes atau try out mandiri, lalu perkembanganmu muncul di sini.',
+            'Belum ada data. Kerjakan latihan subtes, try out, atau mabar, lalu perkembanganmu muncul di sini.',
       );
     } else {
       final trends = _buildTrends();
-      content = _TrendContent(
-        trends: trends,
-        onOpen: (t) => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => _DetailPage(trend: t)),
-        ),
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _TrendContent(
+            trends: trends,
+            onOpen: (t) => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => _DetailPage(trend: t)),
+            ),
+          ),
+          if (_source != 'latihan') ...[
+            const SizedBox(height: 28),
+            _SessionHistorySection(
+              sourceFilter: _source,
+              tryouts: _tryouts,
+              mabars: _mabars,
+              onOpenTryout: _openTryoutResult,
+              onOpenMabar: () => Navigator.of(context).push(RoomHistoryPage.route()),
+            ),
+          ],
+        ],
       );
     }
 
@@ -132,7 +180,7 @@ class _PotensiPageState extends State<PotensiPage> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Pantau naik-turunnya nilai tiap subtes dari latihan dan try out mandiri.',
+                  'Pantau naik-turunnya nilai tiap subtes serta riwayat Try Out dan Mabar.',
                   style: TextStyle(
                     fontSize: 14.5,
                     height: 1.5,
@@ -148,6 +196,7 @@ class _PotensiPageState extends State<PotensiPage> {
                       ('all', 'Semua'),
                       ('latihan', 'Latihan Subtes'),
                       ('tryout', 'Try Out Mandiri'),
+                      ('mabar', 'Mabar'),
                     ])
                       ChoiceChip(
                         label: Text(f.$2),
@@ -756,6 +805,13 @@ class _HistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final label = entry.isMabar
+        ? 'Mabar'
+        : entry.source == 'ujian'
+            ? 'Try Out AdaNando'
+            : entry.isTryout
+                ? 'Try Out Mandiri'
+                : 'Latihan Subtes';
     return SectionCard(
       radius: 14,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -766,7 +822,7 @@ class _HistoryTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  entry.isTryout ? 'Try Out Mandiri' : 'Latihan Subtes',
+                  label,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -801,6 +857,298 @@ class _HistoryTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ───────────────────────── Riwayat Try Out & Mabar ─────────────────────────
+
+class _SessionRow {
+  const _SessionRow({
+    required this.sortAt,
+    required this.isMabar,
+    required this.badge,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.scoreText,
+    required this.subScoreText,
+    this.deltaText,
+    this.deltaColor,
+    this.onTap,
+  });
+
+  final int sortAt;
+  final bool isMabar;
+  final String badge;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final String scoreText;
+  final String subScoreText;
+  final String? deltaText;
+  final Color? deltaColor;
+  final VoidCallback? onTap;
+}
+
+class _SessionHistorySection extends StatelessWidget {
+  const _SessionHistorySection({
+    required this.sourceFilter,
+    required this.tryouts,
+    required this.mabars,
+    required this.onOpenTryout,
+    required this.onOpenMabar,
+  });
+
+  final String sourceFilter;
+  final List<TryoutHistoryItem> tryouts;
+  final List<RoomState> mabars;
+  final ValueChanged<TryoutHistoryItem> onOpenTryout;
+  final VoidCallback onOpenMabar;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <_SessionRow>[];
+
+    // Hitung selisih skor tiap Try Out vs sesi Try Out sebelumnya (tryouts terurut terbaru->terlama)
+    if (sourceFilter == 'all' || sourceFilter == 'tryout') {
+      for (var i = 0; i < tryouts.length; i++) {
+        final t = tryouts[i];
+        String? deltaText;
+        Color? deltaColor;
+        if (t.resultVisible && t.score != null) {
+          TryoutHistoryItem? prev;
+          for (var j = i + 1; j < tryouts.length; j++) {
+            final p = tryouts[j];
+            if (p.kind == t.kind && p.resultVisible && p.score != null) {
+              prev = p;
+              break;
+            }
+          }
+          if (prev != null && prev.score != null) {
+            final diff = t.score! - prev.score!;
+            if (diff >= 0.5) {
+              deltaText = 'Naik +${diff.toStringAsFixed(1)}';
+              deltaColor = AppColors.success;
+            } else if (diff <= -0.5) {
+              deltaText = 'Turun ${diff.toStringAsFixed(1)}';
+              deltaColor = AppColors.danger;
+            } else {
+              deltaText = 'Stabil';
+              deltaColor = AppColors.muted;
+            }
+          }
+        }
+        rows.add(
+          _SessionRow(
+            sortAt: t.finishedAt ?? t.startedAt,
+            isMabar: false,
+            badge: t.isTryout ? 'Try Out Mandiri' : 'Try Out AdaNando',
+            color: t.isTryout ? AppColors.penalaran : AppColors.primary,
+            title: t.title,
+            subtitle: t.resultVisible
+                ? '${_formatDate(t.date)} · ${t.correct ?? 0}/${t.total} benar'
+                : '${_formatDate(t.date)} · Nilai disembunyikan guru',
+            scoreText: t.resultVisible && t.score != null
+                ? t.score!.toStringAsFixed(1)
+                : '—',
+            subScoreText: t.resultVisible && t.points != null
+                ? '${t.points} poin'
+                : 'Selesai',
+            deltaText: deltaText,
+            deltaColor: deltaColor,
+            onTap: () => onOpenTryout(t),
+          ),
+        );
+      }
+    }
+
+    // Hitung selisih skor Mabar vs sesi Mabar selesai sebelumnya
+    if (sourceFilter == 'all' || sourceFilter == 'mabar') {
+      for (var i = 0; i < mabars.length; i++) {
+        final r = mabars[i];
+        final me = r.me;
+        final subName = BankLookup.subtestById(r.subtestId).name;
+        final finished = r.isFinished && me != null && me.submitted;
+        String? deltaText;
+        Color? deltaColor;
+        if (finished && me.score != null) {
+          RoomPlayer? prevMe;
+          for (var j = i + 1; j < mabars.length; j++) {
+            final p = mabars[j];
+            final pm = p.me;
+            if (p.isFinished && pm != null && pm.submitted && pm.score != null) {
+              prevMe = pm;
+              break;
+            }
+          }
+          if (prevMe != null && prevMe.score != null) {
+            final diff = me.score! - prevMe.score!;
+            if (diff > 0) {
+              deltaText = 'Naik +$diff';
+              deltaColor = AppColors.success;
+            } else if (diff < 0) {
+              deltaText = 'Turun $diff';
+              deltaColor = AppColors.danger;
+            } else {
+              deltaText = 'Stabil';
+              deltaColor = AppColors.muted;
+            }
+          }
+        }
+        final at = r.startedAt ?? r.serverNow;
+        rows.add(
+          _SessionRow(
+            sortAt: at,
+            isMabar: true,
+            badge: 'Mabar · ${r.code}',
+            color: AppColors.bareng,
+            title: subName,
+            subtitle: finished
+                ? '${_formatDate(DateTime.fromMillisecondsSinceEpoch(at))} · Peringkat ${me.rank ?? '-'}/${r.players.length} · ${me.correct ?? 0}/${r.questionCount} benar'
+                : '${_formatDate(DateTime.fromMillisecondsSinceEpoch(at))} · ${r.isFinished ? 'Tidak mengumpulkan' : 'Masih berlangsung'}',
+            scoreText: finished && me.score != null ? '${me.score}' : '—',
+            subScoreText: finished ? 'skor mabar' : '${r.players.length} pemain',
+            deltaText: deltaText,
+            deltaColor: deltaColor,
+            onTap: onOpenMabar,
+          ),
+        );
+      }
+    }
+
+    rows.sort((a, b) => b.sortAt.compareTo(a.sortAt));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Riwayat Try Out & Mabar',
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            color: AppColors.ink,
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Bandingkan skor terakhirmu dengan sesi sebelumnya untuk melihat perkembangan.',
+          style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+        ),
+        const SizedBox(height: 12),
+        if (rows.isEmpty)
+          const SectionCard(
+            padding: EdgeInsets.all(20),
+            child: Text(
+              'Belum ada riwayat Try Out atau Mabar pada filter ini.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted),
+            ),
+          )
+        else
+          for (final item in rows) ...[
+            Material(
+              color: AppColors.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: AppColors.border),
+              ),
+              child: InkWell(
+                onTap: item.onTap,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: item.color.withAlpha(24),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    item.badge,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: item.color,
+                                    ),
+                                  ),
+                                ),
+                                if (item.deltaText != null)
+                                  Text(
+                                    item.deltaText!,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: item.deltaColor,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              item.title,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              item.subtitle,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            item.scoreText,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              color: item.color,
+                              height: 1.05,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            item.subScoreText,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+      ],
     );
   }
 }

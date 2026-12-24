@@ -16,13 +16,19 @@ import 'tryout_result_page.dart';
 import 'tryout_section_page.dart';
 import '../widgets/fade_slide_in.dart';
 
-/// Daftar ujian siswa: ujian dari guru (terjadwal, pakai token) dan
-/// Try Out Mandiri UTBK yang bisa dikerjakan kapan saja.
-class TryoutStartPage extends StatefulWidget {
-  const TryoutStartPage({super.key});
+/// Mode tampilan daftar ujian: semua (dipisah 2 bagian), hanya Try Out Mandiri,
+/// atau hanya Try Out AdaNando (ujian yang dibuat oleh admin/guru).
+enum ExamListMode { all, tryout, adanando }
 
-  static Route<void> route() {
-    return MaterialPageRoute<void>(builder: (_) => const TryoutStartPage());
+/// Daftar ujian siswa: Try Out Mandiri UTBK (bawaan) dan Try Out AdaNando
+/// (ujian yang dibuat oleh admin / guru).
+class TryoutStartPage extends StatefulWidget {
+  const TryoutStartPage({super.key, this.mode = ExamListMode.all});
+
+  final ExamListMode mode;
+
+  static Route<void> route({ExamListMode mode = ExamListMode.all}) {
+    return MaterialPageRoute<void>(builder: (_) => TryoutStartPage(mode: mode));
   }
 
   @override
@@ -249,9 +255,16 @@ class _TryoutStartPageState extends State<TryoutStartPage> {
     } else if (_exams == null) {
       body = const SkeletonList();
     } else {
-      final exams = _exams!;
-      final running = exams.where((e) => e.isRunning).length;
-      final open = exams.where((e) => e.canStart || e.isRunning).length;
+      final all = _exams!;
+      final tryouts = all.where((e) => e.isTryout).toList();
+      final adanandos = all.where((e) => !e.isTryout).toList();
+      final visible = switch (widget.mode) {
+        ExamListMode.tryout => tryouts,
+        ExamListMode.adanando => adanandos,
+        ExamListMode.all => all,
+      };
+      final running = visible.where((e) => e.isRunning).length;
+      final open = visible.where((e) => e.canStart || e.isRunning).length;
 
       body = RefreshIndicator(
         onRefresh: _load,
@@ -268,37 +281,32 @@ class _TryoutStartPageState extends State<TryoutStartPage> {
                     name: auth.userName ?? '',
                     open: open,
                     running: running,
+                    mode: widget.mode,
                   ),
                   const SizedBox(height: 18),
-                  if (exams.isEmpty)
-                    const _Empty()
-                  else
-                    LayoutBuilder(
-                      builder: (context, c) {
-                        final cols = c.maxWidth >= 760 ? 2 : 1;
-                        const gap = 14.0;
-                        final w = (c.maxWidth - gap * (cols - 1)) / cols;
-                        return Wrap(
-                          spacing: gap,
-                          runSpacing: gap,
-                          children: [
-                            for (var i = 0; i < exams.length; i++)
-                              SizedBox(
-                                width: w,
-                                child: FadeSlideIn(
-                                  delay: Duration(milliseconds: 70 * i),
-                                  child: _ExamCard(
-                                    exam: exams[i],
-                                    busy: _busyId == exams[i].id,
-                                    onStart: () => _start(exams[i]),
-                                    onResult: () => _openResult(exams[i]),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
+                  if (visible.isEmpty)
+                    _Empty(mode: widget.mode)
+                  else if (widget.mode == ExamListMode.all) ...[
+                    if (tryouts.isNotEmpty) ...[
+                      const _SectionTitle(
+                        title: 'Try Out Mandiri',
+                        subtitle: 'Simulasi UTBK 7 subtes yang bisa diulang kapan saja.',
+                      ),
+                      const SizedBox(height: 12),
+                      _examGrid(tryouts),
+                      const SizedBox(height: 24),
+                    ],
+                    const _SectionTitle(
+                      title: 'Try Out AdaNando',
+                      subtitle: 'Ujian dan try out yang dibuat oleh admin & guru.',
                     ),
+                    const SizedBox(height: 12),
+                    if (adanandos.isEmpty)
+                      const _Empty(mode: ExamListMode.adanando)
+                    else
+                      _examGrid(adanandos),
+                  ] else
+                    _examGrid(visible),
                 ],
               ),
             ),
@@ -307,14 +315,78 @@ class _TryoutStartPageState extends State<TryoutStartPage> {
       );
     }
 
+    final pageTitle = switch (widget.mode) {
+      ExamListMode.tryout => 'Try Out Mandiri',
+      ExamListMode.adanando => 'Try Out AdaNando',
+      ExamListMode.all => 'Ujian & Try Out',
+    };
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Ujian & Try Out',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        title: Text(
+          pageTitle,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
       ),
       body: SafeArea(child: body),
+    );
+  }
+
+  Widget _examGrid(List<ExamSummary> list) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final cols = c.maxWidth >= 760 ? 2 : 1;
+        const gap = 14.0;
+        final w = (c.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (var i = 0; i < list.length; i++)
+              SizedBox(
+                width: w,
+                child: FadeSlideIn(
+                  delay: Duration(milliseconds: 70 * i),
+                  child: _ExamCard(
+                    exam: list[i],
+                    busy: _busyId == list[i].id,
+                    onStart: () => _start(list[i]),
+                    onResult: () => _openResult(list[i]),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: AppColors.ink,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          subtitle,
+          style: const TextStyle(fontSize: 13, color: AppColors.muted),
+        ),
+      ],
     );
   }
 }
@@ -327,11 +399,17 @@ String _fmtDate(int? ms) {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.name, required this.open, required this.running});
+  const _Hero({
+    required this.name,
+    required this.open,
+    required this.running,
+    required this.mode,
+  });
 
   final String name;
   final int open;
   final int running;
+  final ExamListMode mode;
 
   @override
   Widget build(BuildContext context) {
@@ -438,10 +516,18 @@ class _Pill extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty();
+  const _Empty({this.mode = ExamListMode.all});
+
+  final ExamListMode mode;
 
   @override
   Widget build(BuildContext context) {
+    final title = mode == ExamListMode.adanando
+        ? 'Belum ada ujian Try Out AdaNando'
+        : 'Belum ada ujian yang tersedia';
+    final sub = mode == ExamListMode.adanando
+        ? 'Ujian yang dibuat admin atau guru akan muncul di sini.'
+        : 'Hubungi gurumu bila seharusnya ada.';
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
@@ -449,18 +535,19 @@ class _Empty extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
       ),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(Icons.inbox_outlined, size: 48, color: AppColors.muted),
-          SizedBox(height: 10),
+          const Icon(Icons.inbox_outlined, size: 48, color: AppColors.muted),
+          const SizedBox(height: 10),
           Text(
-            'Belum ada ujian yang tersedia',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            title,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Text(
-            'Hubungi gurumu bila seharusnya ada.',
-            style: TextStyle(color: AppColors.muted),
+            sub,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.muted),
           ),
         ],
       ),

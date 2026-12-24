@@ -73,18 +73,22 @@ class ResultsRepository {
     }
   }
 
-  /// Seluruh riwayat, urut dari yang terlama ke terbaru.
-  Future<List<ResultEntry>> history() async {
+  /// Seluruh riwayat per subtes dan sesi try out/ujian.
+  Future<ResultsBundle> historyBundle() async {
     final response = await _dio.get('/results/history');
     final code = response.statusCode ?? 0;
     final data = response.data;
 
     if (code >= 200 && code < 300 && data is Map<String, dynamic>) {
-      final items = (data['items'] as List?) ?? const [];
-      return items
+      final items = ((data['items'] as List?) ?? const [])
           .whereType<Map>()
           .map((m) => ResultEntry.fromJson(m.cast<String, dynamic>()))
           .toList();
+      final tryouts = ((data['tryouts'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((m) => TryoutHistoryItem.fromJson(m.cast<String, dynamic>()))
+          .toList();
+      return ResultsBundle(items: items, tryouts: tryouts);
     }
 
     final message = (data is Map && data['message'] != null)
@@ -92,4 +96,7 @@ class ResultsRepository {
         : 'Gagal memuat riwayat (kode $code)';
     throw ApiException(message, code);
   }
+
+  /// Seluruh riwayat per subtes, urut dari yang terlama ke terbaru.
+  Future<List<ResultEntry>> history() async => (await historyBundle()).items;
 }

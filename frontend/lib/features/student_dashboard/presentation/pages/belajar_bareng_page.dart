@@ -47,7 +47,18 @@ class BelajarBarengPage extends StatelessWidget {
       color: AppColors.penalaran,
       title: 'Try Out Mandiri',
       text: 'Simulasi UTBK lengkap: 160 soal, 195 menit, 7 subtes berurutan.',
-      onTap: () => Navigator.of(context).push(TryoutStartPage.route()),
+      onTap: () => Navigator.of(context).push(
+        TryoutStartPage.route(mode: ExamListMode.tryout),
+      ),
+    );
+    final adanandoCard = _ActionCard(
+      icon: Icons.assignment_turned_in_outlined,
+      color: AppColors.literasi,
+      title: 'Try Out AdaNando',
+      text: 'Ujian dan try out yang dibuat khusus oleh admin & guru.',
+      onTap: () => Navigator.of(context).push(
+        TryoutStartPage.route(mode: ExamListMode.adanando),
+      ),
     );
 
     return SafeArea(
@@ -88,17 +99,31 @@ class BelajarBarengPage extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, constraints) {
                   if (constraints.maxWidth >= 720) {
-                    return IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: createCard),
-                          const SizedBox(width: 12),
-                          Expanded(child: joinCard),
-                          const SizedBox(width: 12),
-                          Expanded(child: soloCard),
-                        ],
-                      ),
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: createCard),
+                              const SizedBox(width: 12),
+                              Expanded(child: joinCard),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: soloCard),
+                              const SizedBox(width: 12),
+                              Expanded(child: adanandoCard),
+                            ],
+                          ),
+                        ),
+                      ],
                     );
                   }
                   return Column(
@@ -109,6 +134,8 @@ class BelajarBarengPage extends StatelessWidget {
                       joinCard,
                       const SizedBox(height: 12),
                       soloCard,
+                      const SizedBox(height: 12),
+                      adanandoCard,
                     ],
                   );
                 },
