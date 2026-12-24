@@ -1,7 +1,7 @@
 // src/modules/users/users.routes.js  ->  /api/v1/admin/users
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { pool, withTransaction } = require('../../config/database');
+const { pool } = require('../../config/database');
 const { HttpError, wrap, toInt, clampInt, str } = require('../../utils/http');
 const { generatePassword } = require('../../utils/passwords');
 const { audit } = require('../../utils/audit');
@@ -39,14 +39,11 @@ router.get('/', requireRole('admin', 'guru'), wrap(async (req, res) => {
   const limit = clampInt(req.query.limit, 1, 200, 50);
   const page = clampInt(req.query.page, 1, 100000, 1);
 
-  const onlineCutoff = Date.now() - ONLINE_WINDOW_MS;
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM users u ${clause}`, args);
   const [rows] = await pool.query(
     `SELECT u.* FROM users u
-      ${clause}
-      ORDER BY (u.last_seen_at IS NOT NULL AND u.last_seen_at >= ?) DESC, u.last_seen_at DESC, u.name ASC
-      LIMIT ? OFFSET ?`,
-    [...args, onlineCutoff, limit, (page - 1) * limit]
+      ${clause} ORDER BY (u.last_seen_at IS NOT NULL AND u.last_seen_at >= ?) DESC, u.name ASC, u.id ASC LIMIT ? OFFSET ?`,
+    [...args, Date.now() - ONLINE_WINDOW_MS, limit, (page - 1) * limit]
   );
   res.json({ items: rows.map(rowOut), total, page, limit });
 }));
@@ -137,27 +134,41 @@ router.post('/:id/unlock', wrap(async (req, res) => {
   res.json({ message: 'Akun dibuka kuncinya.' });
 }));
 
+// Hapus akun beserta seluruh riwayatnya. Bila akun punya riwayat, wajib ?force=1 (konfirmasi dari panel).
 router.delete('/:id', wrap(async (req, res) => {
   const id = toInt(req.params.id, 0);
   if (id === req.user.id) throw new HttpError('Kamu tidak bisa menghapus akunmu sendiri.');
   const [rows] = await pool.query('SELECT email FROM users WHERE id = ?', [id]);
   if (!rows.length) throw new HttpError('Pengguna tidak ditemukan.', 404);
+  const [[{ n }]] = await pool.query(
+    `SELECT (SELECT COUNT(*) FROM exam_attempts WHERE user_id = ?)
+          + (SELECT COUNT(*) FROM tryout_attempts WHERE user_id = ?)
+          + (SELECT COUNT(*) FROM practice_results WHERE user_id = ?)
+          + (SELECT COUNT(*) FROM room_players WHERE user_id = ?) AS n`,
+    [id, id, id, id]
+  );
+  if (Number(n) > 0 && req.query.force !== '1') {
+    throw new HttpError('Pengguna ini punya riwayat. Konfirmasi penghapusan permanen diperlukan.', 409);
+  }
 
-  await withTransaction(async (conn) => {
-    const [atts] = await conn.query('SELECT id FROM exam_attempts WHERE user_id = ?', [id]);
-    const attIds = atts.map((a) => a.id);
-    if (attIds.length) {
-      await conn.query('DELETE FROM violation_logs WHERE attempt_id IN (?)', [attIds]);
-      await conn.query('DELETE FROM attempt_sections WHERE attempt_id IN (?)', [attIds]);
-      await conn.query('DELETE FROM practice_results WHERE attempt_id IN (?)', [attIds]);
-      await conn.query('DELETE FROM exam_attempts WHERE id IN (?)', [attIds]);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.query('DELETE FROM attempt_sections WHERE attempt_id IN (SELECT id FROM exam_attempts WHERE user_id = ?)', [id]);
+    for (const table of ['violation_logs', 'exam_attempts', 'tryout_attempts', 'practice_results', 'room_players']) {
+      await conn.query(`DELETE FROM ${table} WHERE user_id = ?`, [id]);
     }
-    await conn.query('DELETE FROM practice_results WHERE user_id = ?', [id]);
-    await conn.query('DELETE FROM room_players WHERE user_id = ?', [id]);
+    // Room yang dibuat siswa ini: yang masih menunggu ditutup. Riwayat peserta lain tetap ada.
+    await conn.query("UPDATE rooms SET status = 'closed' WHERE host_id = ? AND status = 'waiting'", [id]);
     await conn.query('DELETE FROM users WHERE id = ?', [id]);
-  });
-
-  await audit(req, 'user_delete', rows[0].email);
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+  await audit(req, 'user_delete', rows[0].email, Number(n) > 0 ? 'beserta riwayat' : null);
   res.json({ message: 'Terhapus.' });
 }));
 

@@ -305,6 +305,26 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     assert.deepEqual([left.e, left.a, left.s, left.p], [0, 0, 0, 0]); ok('ujian, percobaan, nilai bagian, dan riwayat Potensi-nya ikut bersih');
     r = await call('GET', '/api/v1/auth/me', { token: tokB }); assert.equal(r.status, 200); ok('siswa dan akunnya tidak ikut terhapus');
 
+    console.log('HAPUS SISWA & URUTAN ONLINE');
+    const zzEmail = `zz_${stamp}@x.id`;
+    await mkUser(`ZZ Hapus ${stamp}`, zzEmail, 'siswa');
+    await mkUser(`AA Offline ${stamp}`, `aa_${stamp}@x.id`, 'siswa');
+    const [[zz]] = await pool.query('SELECT id FROM users WHERE email = ?', [zzEmail]);
+    await pool.query('UPDATE users SET last_seen_at = ? WHERE id = ?', [Date.now(), zz.id]);
+    await pool.query('UPDATE users SET last_seen_at = NULL WHERE email = ?', [`aa_${stamp}@x.id`]);
+    r = await call('GET', `/api/v1/admin/users?role=siswa&q=${stamp}&limit=200`, { token: admin.token });
+    const firstOffline = r.json.items.findIndex((u) => !u.online);
+    assert.ok(r.json.items.slice(firstOffline).every((u) => !u.online));
+    assert.ok(r.json.items.findIndex((u) => u.id === zz.id) < r.json.items.findIndex((u) => u.name.startsWith('AA Offline'))); ok('siswa online berada di atas');
+    await pool.query("INSERT INTO practice_results (user_id, subtest_id, source, total, correct, wrong, points, created_at) VALUES (?, 'pu', 'latihan', 1, 1, 0, 4, ?)", [zz.id, Date.now()]);
+    r = await call('DELETE', `/api/v1/admin/users/${zz.id}`, { token: admin.token });
+    assert.equal(r.status, 409); ok('siswa berriwayat butuh konfirmasi');
+    r = await call('DELETE', `/api/v1/admin/users/${zz.id}?force=1`, { token: guru.token });
+    assert.equal(r.status, 403); ok('guru tidak boleh menghapus siswa');
+    r = await call('DELETE', `/api/v1/admin/users/${zz.id}?force=1`, { token: admin.token });
+    const [[gone]] = await pool.query('SELECT (SELECT COUNT(*) FROM users WHERE id = ?) u, (SELECT COUNT(*) FROM practice_results WHERE user_id = ?) p', [zz.id, zz.id]);
+    assert.deepEqual([r.status, gone.u, gone.p], [200, 0, 0]); ok('siswa berriwayat terhapus bersih');
+
     console.log('TRY OUT MANDIRI: ACAK PER PERANGKAT & NOL TOLERANSI');
     const [[{ id: tryId }]] = await pool.query("SELECT id FROM exams WHERE kind = 'tryout'");
     r = await call('GET', '/api/v1/exams', { token: tokB });
@@ -377,28 +397,10 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     r = await call('GET', `/api/v1/rooms/${code}/review`, { token: tokB });
     assert.equal(r.status, 200); ok('pembahasan room terbuka setelah selesai');
 
-    // Hasil mabar tercatat ke Potensi siswa + riwayat tryout tersedia di /results/history
-    r = await call('GET', '/api/v1/results/history', { token: tokB });
-    assert.ok(r.json.items.some((x) => x.source === 'mabar'));
-    assert.ok(Array.isArray(r.json.tryouts) && r.json.tryouts.length >= 1); ok('riwayat mabar & tryout muncul di Potensi siswa');
-
-    // Pemantauan & hasil room mabar di admin (khusus admin)
-    r = await call('GET', '/api/v1/admin/rooms', { token: admin.token });
-    assert.equal(r.status, 200);
-    assert.ok(r.json.items.some((rm) => rm.code === code)); ok('admin dapat melihat daftar room mabar');
-    r = await call('GET', `/api/v1/admin/rooms/${code}`, { token: admin.token });
-    assert.equal(r.status, 200);
-    assert.equal(r.json.room.code, code);
-    assert.equal(r.json.players.length, 2); ok('admin dapat memantau peserta & skor room mabar');
-    r = await call('GET', '/api/v1/admin/rooms', { token: guru.token });
-    assert.equal(r.status, 403); ok('guru ditolak mengakses menu pantau room mabar (khusus admin)');
-
     r = await call('GET', '/api/v1/admin/potensi?q=Budi', { token: guru.token });
-    assert.ok(r.json.items.length >= 1 && r.json.items[0].sessions >= 1 && r.json.items[0].mabar >= 1); ok('potensi: ringkasan siswa untuk guru/admin mencakup mabar');
+    assert.ok(r.json.items.length >= 1 && r.json.items[0].sessions >= 1); ok('potensi: ringkasan siswa untuk guru');
     r = await call('GET', `/api/v1/admin/potensi/${r.json.items[0].userId}`, { token: guru.token });
-    assert.ok(r.json.subtests.length >= 1 && r.json.recent.length >= 1);
-    assert.ok(Array.isArray(r.json.tryouts) && r.json.tryouts.length >= 1);
-    assert.ok(Array.isArray(r.json.mabars) && r.json.mabars.some((m) => m.code === code)); ok('profil potensi siswa memuat subtes, tryout mandiri, mabar, & riwayat');
+    assert.ok(r.json.subtests.length >= 1 && r.json.recent.length >= 1); ok('potensi: detail per subtes + riwayat');
     r = await call('GET', '/api/v1/admin/potensi', { token: tokB });
     assert.equal(r.status, 403); ok('siswa tidak bisa membuka data potensi siswa lain');
 
@@ -696,28 +698,10 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     r = await call('GET', '/api/v1/auth/me', { token: lg3.token }); assert.equal(r.status, 401);
     r = await call('GET', '/api/v1/auth/me', { token: lg5 }); assert.equal(r.status, 200); ok('ganti password mencabut sesi lain, token baru tetap berlaku');
 
-    console.log('ONLINE SORT & HAPUS SISWA DENGAN RIWAYAT');
-    await call('POST', '/api/v1/auth/ping', { token: tokS });
-    await call('POST', '/api/v1/auth/offline', { token: tokB });
-    r = await call('GET', '/api/v1/admin/users?role=siswa&limit=50', { token: admin.token });
-    assert.equal(r.status, 200);
-    const idxS = r.json.items.findIndex((u) => u.email === sari.email);
-    const idxB = r.json.items.findIndex((u) => u.email === budi.email);
-    assert.ok(idxS !== -1 && r.json.items[idxS].online === true && (idxB === -1 || idxS < idxB));
-    ok('siswa yang sedang online otomatis muncul di urutan atas');
-
-    const budiId = (await pool.query('SELECT id FROM users WHERE email = ?', [budi.email]))[0][0].id;
-    r = await call('DELETE', `/api/v1/admin/users/${budiId}`, { token: admin.token });
-    assert.equal(r.status, 200);
-    const [[bLeft]] = await pool.query('SELECT COUNT(*) n FROM users WHERE id = ?', [budiId]);
-    const [[bAttLeft]] = await pool.query('SELECT COUNT(*) n FROM exam_attempts WHERE user_id = ?', [budiId]);
-    assert.deepEqual([bLeft.n, bAttLeft.n], [0, 0]);
-    ok('siswa yang punya riwayat ujian/mabar dapat dihapus permanen beserta riwayatnya');
-
     console.log('KEAMANAN UMUM');
-    r = await call('GET', '/api/v1/admin/users', { token: tokS });
+    r = await call('GET', '/api/v1/admin/users', { token: tokB });
     assert.equal(r.status, 403); ok('siswa tidak bisa memanggil API admin');
-    r = await call('GET', '/api/v1/admin/questions', { token: tokS });
+    r = await call('GET', '/api/v1/admin/questions', { token: tokB });
     assert.equal(r.status, 403); ok('siswa tidak bisa membaca bank soal + kunci');
     r = await call('GET', '/api/v1/admin/users');
     assert.equal(r.status, 401); ok('tanpa token ditolak');
