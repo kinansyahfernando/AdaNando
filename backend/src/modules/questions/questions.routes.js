@@ -18,6 +18,7 @@ const { audit } = require('../../utils/audit');
 const { requireRole } = require('../../middlewares/auth');
 const { saveImage, removeImage, isOwnUrl, sniffImage, MAX_IMAGE_BYTES, UPLOAD_ROOT } = require('../../utils/uploads');
 const { toCsv } = require('../../utils/csv');
+const { questionOrder, questionNumbers } = require('../../utils/questionOrder');
 
 const router = express.Router();
 router.use(requireRole('admin', 'guru'));
@@ -109,13 +110,15 @@ function dupKey(passage, text, options, correctIndex) {
 
 /** Peta kunci -> { id, number } untuk semua soal aktif. number = nomor urut di Bank Soal (sama dengan yang tampil di panel). */
 async function dupIndex() {
-  const [rows] = await pool.query('SELECT id, passage, text, options, correct_index FROM questions WHERE is_active = 1 ORDER BY id');
+  const [rows] = await pool.query('SELECT id, passage, text, options, correct_index FROM questions WHERE is_active = 1');
+  const numbers = await questionNumbers();
+  rows.sort((a, b) => numbers.get(a.id) - numbers.get(b.id));
   const map = new Map();
-  rows.forEach((r, i) => {
+  rows.forEach((r) => {
     let opts;
     try { opts = typeof r.options === 'string' ? JSON.parse(r.options) : r.options; } catch (_) { return; }
     const k = dupKey(r.passage, r.text, opts, r.correct_index);
-    if (k && !map.has(k)) map.set(k, { id: r.id, number: i + 1 });
+    if (k && !map.has(k)) map.set(k, { id: r.id, number: numbers.get(r.id) });
   });
   return map;
 }
@@ -396,7 +399,7 @@ async function exportRows(req) {
     where.push('(text LIKE ? OR passage LIKE ?)');
     const like = `%${str(req.query.q, 80).replace(/[%_]/g, '')}%`; args.push(like, like);
   }
-  const [rows] = await pool.query(`SELECT * FROM questions WHERE ${where.join(' AND ')} ORDER BY subtest_id, id LIMIT 30000`, args);
+  const [rows] = await pool.query(`SELECT * FROM questions WHERE ${where.join(' AND ')} ORDER BY ${questionOrder()} LIMIT 30000`, args);
   return rows;
 }
 
@@ -513,12 +516,10 @@ router.get('/', wrap(async (req, res) => {
   const clause = 'WHERE ' + where.join(' AND ');
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM questions ${clause}`, args);
   const [rows] = await pool.query(
-    // Nomor urut = posisi soal di antara semua soal aktif (1 = soal paling awal). Soal baru otomatis dapat nomor terakhir.
-    `SELECT q.*, (SELECT COUNT(*) FROM questions n WHERE n.is_active = 1 AND n.id <= q.id) AS num
-       FROM questions q ${clause.replace(/\b(is_active|subtest_id|usage_type|text|passage)\b/g, 'q.$1')}
-       ORDER BY q.id ASC LIMIT ? OFFSET ?`, [...args, limit, (page - 1) * limit]
+    `SELECT * FROM questions ${clause} ORDER BY ${questionOrder()} LIMIT ? OFFSET ?`, [...args, limit, (page - 1) * limit]
   );
-  res.json({ items: rows.map((r) => ({ ...out(r), number: Number(r.num) })), total, page, limit });
+  const numbers = await questionNumbers();
+  res.json({ items: rows.map((r) => ({ ...out(r), number: numbers.get(r.id) })), total, page, limit });
 }));
 
 router.get('/:id', wrap(async (req, res) => {

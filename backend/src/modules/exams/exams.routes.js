@@ -9,6 +9,7 @@ const { requireRole } = require('../../middlewares/auth');
 const { parseExam, normalizeSections, makeToken, totalQuestions, totalSeconds } = require('./exams.shared');
 const attempts = require('../attempts/attempts.service');
 
+const { questionNumbers } = require('../../utils/questionOrder');
 const router = express.Router();
 // Admin & guru: semua. Pengawas ruangan: hanya memantau (daftar ujian, pantau, tambah waktu, kumpulkan paksa).
 const PROCTOR_OK = [
@@ -391,11 +392,12 @@ router.get('/:id/summary', wrap(async (req, res) => {
 router.get('/:id/preview', wrap(async (req, res) => {
   const exam = await loadExam(req.params.id);
   const sections = [];
+  const numbers = await questionNumbers();
   for (const sec of exam.sections) {
     let rows; let mode;
     if (sec.questionIds && sec.questionIds.length) {
       mode = 'fixed';
-      [rows] = await pool.query('SELECT * FROM questions WHERE id IN (?) AND is_active = 1', [sec.questionIds]);
+      [rows] = await pool.query('SELECT * FROM questions WHERE id IN (?) AND is_active = 1 ORDER BY FIELD(id, ?)', [sec.questionIds, sec.questionIds]);
     } else {
       mode = 'random';
       [rows] = await pool.query("SELECT * FROM questions WHERE subtest_id = ? AND is_active = 1 AND usage_type IN ('ujian','semua') ORDER BY id LIMIT 500", [sec.subtestId]);
@@ -403,7 +405,7 @@ router.get('/:id/preview', wrap(async (req, res) => {
     sections.push({
       name: sec.name, mode, requested: sec.questions, poolSize: rows.length, minutes: Math.round(sec.seconds / 60),
       questions: rows.slice(0, mode === 'fixed' ? 200 : 30).map((q) => ({
-        id: q.id, text: q.text, passage: q.passage, imageUrl: q.image_url || null, options: parseJson(q.options, []),
+        id: q.id, number: numbers.get(q.id), text: q.text, passage: q.passage, imageUrl: q.image_url || null, options: parseJson(q.options, []),
         optionImages: parseJson(q.option_images, []), correctIndex: q.correct_index, explanation: q.explanation,
       })),
     });
@@ -431,12 +433,13 @@ router.get('/:id/analysis', wrap(async (req, res) => {
   });
   const ids = [...stat.keys()];
   const [qs] = ids.length ? await pool.query('SELECT id, text, correct_index, subtest_id FROM questions WHERE id IN (?)', [ids]) : [[]];
+  const numbers = await questionNumbers();
   const items = qs.map((q) => {
     const s = stat.get(q.id);
     const right = s.chosen[q.correct_index] || 0;
     const pct = s.shown ? Math.round((right / s.shown) * 100) : 0;
     return {
-      questionId: q.id, text: q.text.slice(0, 140), subtestId: q.subtest_id, shown: s.shown, answered: s.answered,
+      questionId: q.id, number: numbers.get(q.id), text: q.text.slice(0, 140), subtestId: q.subtest_id, shown: s.shown, answered: s.answered,
       correctPct: pct, level: pct >= 70 ? 'mudah' : pct >= 30 ? 'sedang' : 'sulit',
     };
   }).sort((a, b) => a.correctPct - b.correctPct);

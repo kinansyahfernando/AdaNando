@@ -489,7 +489,7 @@ function questionView(q, { key = true } = {}) {
   return h('div', { class: 'qprev' }, q.passage ? h('div', { class: 'card muted' }, mathEl(q.passage)) : null, mathEl(q.text), q.imageUrl ? h('img', { class: 'thumb', style: 'max-height:240px', src: q.imageUrl, alt: '' }) : null, ...opts,
     key && q.explanation ? h('div', { class: 'mathprev' }, h('b', {}, 'Pembahasan: '), mathEl(q.explanation, 'span')) : null);
 }
-const previewQuestion = (q) => modal(`Pratinjau soal #${q.id} (tampilan siswa; kunci ditandai hijau)`, questionView(q), { wide: true, buttons: [{ label: 'Tutup', primary: true, onclick: (c) => c() }] });
+const previewQuestion = (q) => modal(`Pratinjau soal${q.number ? ' #' + q.number : ''} (tampilan siswa; kunci ditandai hijau)`, questionView(q), { wide: true, buttons: [{ label: 'Tutup', primary: true, onclick: (c) => c() }] });
 const previewExam = guard(async (e) => {
   const d = await api('GET', `/admin/exams/${e.id}/preview`);
   modal(`Pratinjau naskah: ${d.exam.title}`, h('div', {}, ...d.sections.map((sec, i) => h('div', { class: 'card' },
@@ -589,7 +589,7 @@ VIEWS.questions = async () => {
     });
     paintKey();
 
-    modal(q ? `Ubah Soal #${q.id}` : 'Soal Baru', h('div', {}, h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Mapel'), f.sub), h('div', {}, h('label', {}, 'Pemakaian'), f.usage)),
+    modal(q ? `Ubah Soal #${q.number}` : 'Soal Baru', h('div', {}, h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Mapel'), f.sub), h('div', {}, h('label', {}, 'Pemakaian'), f.usage)),
       h('label', {}, 'Wacana'), f.passage, h('label', {}, 'Pertanyaan'), f.text, mathPreview(f.text),
       h('label', {}, 'Gambar pertanyaan (opsional, PNG/JPG/GIF/WEBP, maks. 3 MB)'),
       imagePicker(q ? q.imageUrl : null, (c) => { if (c.file) { qFile = c.file; qRemove = false; } else { qFile = null; qRemove = true; } }),
@@ -753,12 +753,39 @@ async function examForm(id) {
   drawSections();
 
   async function pickQuestions(s) {
-    const r = await api('GET', `/admin/questions?subtestId=${encodeURIComponent(s.subtestId)}&limit=500`);
-    const usable = r.items.filter((q) => q.usage !== 'latihan');
+    const all = [];
+    for (let page = 1, total = 1; all.length < total; page++) {
+      const r = await api('GET', `/admin/questions?subtestId=${encodeURIComponent(s.subtestId)}&limit=500&page=${page}`);
+      all.push(...r.items); total = r.total;
+      if (!r.items.length) break;
+    }
+    const usable = all.filter((q) => q.usage !== 'latihan');
     const chosen = new Set(s.questionIds || []);
-    const list = h('div', { style: 'max-height:55vh;overflow:auto' }, usable.length ? usable.map((q) => h('label', { class: 'inline', style: 'display:flex;border-bottom:1px solid var(--line);padding:6px 0;margin:0' },
-      h('input', { type: 'checkbox', checked: chosen.has(q.id), onchange: (e) => { e.target.checked ? chosen.add(q.id) : chosen.delete(q.id); } }), `#${q.id} ${q.text.slice(0, 110)}`)) : h('p', { class: 'muted' }, 'Belum ada soal untuk ujian di mapel ini. Tambahkan di Bank Soal (pemakaian "ujian" atau "semua").'));
-    modal('Pilih Soal', list, { wide: true, buttons: [{ label: 'Batal', onclick: (x) => x() }, { label: 'Pakai pilihan ini', primary: true, onclick: (x) => { s.questionIds = [...chosen]; x(); drawSections(); } }] });
+    const count = h('b');
+    const updateCount = () => { count.textContent = `${chosen.size} soal dipilih` + (chosen.size > 200 ? ' (maksimal 200)' : ''); };
+    const cards = usable.map((q) => {
+      const box = h('input', { type: 'checkbox', checked: chosen.has(q.id), onchange: (e) => { e.target.checked ? chosen.add(q.id) : chosen.delete(q.id); updateCount(); } });
+      const el = h('label', { class: 'pick' }, box, h('div', { class: 'grow' }, h('b', {}, `Soal #${q.number}`), questionView({ ...q, explanation: null })));
+      return { q, el, text: [q.text, q.passage, ...q.options].join(' ').toLowerCase() };
+    });
+    const empty = h('p', { class: 'muted' }, usable.length ? 'Tidak ada soal yang cocok.' : 'Belum ada soal untuk ujian di mapel ini. Tambahkan di Bank Soal (pemakaian \"ujian\" atau \"semua\").');
+    empty.hidden = !!usable.length;
+    // "12" / "#12" = cari nomor soal (atau teks berisi angka itu)
+    const filter = (value) => {
+      const t = value.trim().toLowerCase(); const num = /^#?\d+$/.test(t) ? Number(t.replace('#', '')) : null;
+      let shown = 0;
+      cards.forEach((c) => { c.el.hidden = !(!t || c.q.number === num || c.text.includes(t)); if (!c.el.hidden) shown++; });
+      empty.hidden = shown > 0;
+    };
+    const search = h('input', { type: 'search', placeholder: '🔍 Cari nomor atau teks soal…', oninput: (e) => filter(e.target.value) });
+    updateCount();
+    modal('Pilih Soal', h('div', {}, search, h('p', {}, count), h('div', { class: 'picklist' }, cards.map((c) => c.el), empty)), { wide: true, buttons: [{ label: 'Batal', onclick: (x) => x() }, { label: 'Pakai pilihan ini', primary: true, onclick: (x) => {
+      if (chosen.size > 200) { toast('Maksimal 200 soal per bagian', true); return false; }
+      // urut sesuai Bank Soal; pilihan lama yang tidak tampil di daftar tetap dipertahankan
+      const listed = usable.filter((q) => chosen.has(q.id)).map((q) => q.id);
+      s.questionIds = [...listed, ...[...chosen].filter((qid) => !listed.includes(qid))];
+      x(); drawSections();
+    } }] });
   }
 
   const save = guard(async () => {
@@ -872,7 +899,7 @@ async function resultsView(id) {
     table(['#', 'Nama', 'Benar', 'Salah', 'Kosong', 'Poin', 'Nilai', 'Pelanggaran', 'Status'], r.items.map((i) => h('tr', {}, h('td', {}, i.rank), h('td', {}, h('b', {}, i.name)), h('td', {}, i.correct), h('td', {}, i.wrong), h('td', {}, i.blank), h('td', {}, i.points), h('td', {}, h('b', {}, i.score)),
       h('td', {}, i.violations || 0), h('td', {}, i.status === 'running' ? 'Mengerjakan' : REASON[i.endReason] || '—')))),
     h('h3', {}, `Analisis butir soal (${an.attempts} peserta selesai)`), h('p', { class: 'muted' }, 'Persentase siswa yang menjawab benar. Soal "sulit" (<30%) layak diperiksa ulang: bisa jadi kuncinya keliru atau materinya belum diajarkan.'),
-    table(['Soal', 'Mapel', 'Dijawab benar', 'Tingkat'], an.items.map((q) => h('tr', {}, h('td', { style: 'max-width:520px' }, `#${q.questionId} ${q.text}`), h('td', {}, q.subtestId.toUpperCase()),
+    table(['Soal', 'Mapel', 'Dijawab benar', 'Tingkat'], an.items.map((q) => h('tr', {}, h('td', { style: 'max-width:520px' }, `#${q.number || '-'} ${q.text}`), h('td', {}, q.subtestId.toUpperCase()),
       h('td', {}, h('div', { class: 'bar-pct' }, h('i', { style: `width:${q.correctPct}%` })), `${q.correctPct}%`), h('td', {}, h('span', { class: 'tag ' + (q.level === 'sulit' ? 'bad' : q.level === 'mudah' ? 'ok' : 'warn') }, q.level))))));
 }
 

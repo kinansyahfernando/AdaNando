@@ -256,3 +256,11 @@ button:active{transform:scale(.95)}
 .keybtn{flex:none;min-width:48px;height:42px;padding:0 10px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--muted);font-weight:800;font-size:15px;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s,transform .35s var(--spring)}
 .keybtn.on{background:#16a34a;border-color:#16a34a;color:#fff;box-shadow:0 6px 14px rgba(22,163,74,.35)}
 .keyinfo{margin:0 0 8px;font-size:13px;font-weight:700;color:#15803d}
+
+/* Pilih soal manual */
+.picklist{max-height:55vh;overflow:auto}
+label.pick{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px;font-weight:400;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 300px}
+label.pick[hidden]{display:none}
+label.pick:has(input:checked){border-color:#2563eb;background:#eff6ff}
+label.pick>input{margin-top:3px;transform:scale(1.3)}
+label.pick .grow{flex:1;min-width:0}

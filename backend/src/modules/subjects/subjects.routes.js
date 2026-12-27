@@ -5,6 +5,8 @@ const { HttpError, wrap, str } = require('../../utils/http');
 const { audit } = require('../../utils/audit');
 const { requireRole } = require('../../middlewares/auth');
 
+const { subjectOrder } = require('../../utils/questionOrder');
+
 const router = express.Router();
 router.use(requireRole('admin', 'guru'));
 
@@ -12,7 +14,7 @@ router.get('/', wrap(async (req, res) => {
   const [rows] = await pool.query(
     `SELECT s.id, s.code, s.name, s.is_utbk, COUNT(q.id) AS questions
        FROM subtests s LEFT JOIN questions q ON q.subtest_id = s.id AND q.is_active = 1
-      GROUP BY s.id, s.code, s.name, s.is_utbk ORDER BY s.is_utbk DESC, s.name ASC`
+      GROUP BY s.id, s.code, s.name, s.is_utbk ORDER BY ${subjectOrder('s.id')}`
   );
   res.json({ items: rows.map((r) => ({ id: r.id, code: r.code, name: r.name, isUtbk: !!r.is_utbk, questions: Number(r.questions) })) });
 }));
