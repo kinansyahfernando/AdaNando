@@ -676,6 +676,21 @@ class _ExamCard extends StatelessWidget {
                           _Chip(Icons.event_outlined, 'Tutup ${_fmtDate(exam.endAt)}'),
                       ],
                     ),
+                    if (exam.sectionList.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      for (final (i, line) in exam.sectionList.indexed)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            '${i + 1}. $line',
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 13,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                    ],
                     if (statusText != null) ...[
                       const SizedBox(height: 10),
                       Row(

@@ -209,6 +209,7 @@ class ExamSummary {
     required this.totalQuestions,
     required this.totalSeconds,
     required this.sections,
+    this.sectionList = const [],
     required this.requiresToken,
     required this.runningAttemptId,
     required this.lastAttemptId,
@@ -228,6 +229,9 @@ class ExamSummary {
   final int totalQuestions;
   final int totalSeconds;
   final int sections;
+
+  /// Rincian tiap bagian, mis. "Matematika: 10 soal, 30 menit".
+  final List<String> sectionList;
   final bool requiresToken;
   final int? runningAttemptId;
   final int? lastAttemptId;
@@ -249,6 +253,10 @@ class ExamSummary {
       totalQuestions: _asInt(json['totalQuestions']) ?? 0,
       totalSeconds: _asInt(json['totalSeconds']) ?? 0,
       sections: _asInt(json['sections']) ?? 0,
+      sectionList: [
+        for (final s in (json['sectionList'] as List? ?? const []))
+          '${s['name']}: ${s['questions']} soal, ${((_asInt(s['seconds']) ?? 0) / 60).round()} menit',
+      ],
       requiresToken: json['requiresToken'] == true,
       runningAttemptId: _asInt(json['runningAttemptId']),
       lastAttemptId: _asInt(json['lastAttemptId']),

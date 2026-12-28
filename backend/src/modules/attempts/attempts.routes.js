@@ -35,8 +35,11 @@ examsRouter.get('/', wrap(async (req, res) => {
     "SELECT subtest_id, COUNT(*) AS n FROM questions WHERE is_active = 1 AND usage_type IN ('ujian','semua') GROUP BY subtest_id"
   );
   const poolOf = new Map(poolRows.map((r) => [r.subtest_id, Number(r.n)]));
-  const effectiveTotal = (exam) => exam.sections.reduce((n, s) => n + (s.questionIds && s.questionIds.length
-    ? s.questionIds.length : Math.min(s.questions, poolOf.get(s.subtestId) || 0)), 0);
+  const countOf = (s) => (s.questionIds && s.questionIds.length
+    ? s.questionIds.length : Math.min(s.questions, poolOf.get(s.subtestId) || 0));
+  const effectiveTotal = (exam) => exam.sections.reduce((n, s) => n + countOf(s), 0);
+  const [subjects] = await pool.query('SELECT id, name FROM subtests');
+  const subjectName = new Map(subjects.map((r) => [r.id, r.name]));
 
   const now = Date.now();
   const items = [];
@@ -61,6 +64,10 @@ examsRouter.get('/', wrap(async (req, res) => {
       startAt: exam.startAt, endAt: exam.endAt, phase,
       totalQuestions: effectiveTotal(exam), totalSeconds: totalSeconds(exam),
       sections: exam.sections.length,
+      sectionList: exam.sections.map((s) => ({
+        name: s.name || subjectName.get(s.subtestId) || s.subtestId,
+        questions: countOf(s), seconds: s.seconds,
+      })),
       requiresToken: !!exam.accessToken,
       maxAttempts: exam.maxAttempts,
       runningAttemptId: running ? running.id : null,
