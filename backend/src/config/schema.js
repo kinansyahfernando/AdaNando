@@ -183,6 +183,7 @@ async function migrate({ demo = false, quiet = false } = {}) {
     await addColumn('users', 'last_login_at', 'BIGINT NULL');
     await addColumn('users', 'created_ms', 'BIGINT NULL');
     await addColumn('users', 'last_seen_at', 'BIGINT NULL');
+    await addColumn('users', 'online_since', 'BIGINT NULL');
   });
 
   log('➡️  Mengisi data awal...');

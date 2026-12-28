@@ -42,7 +42,8 @@ router.get('/', requireRole('admin', 'guru'), wrap(async (req, res) => {
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM users u ${clause}`, args);
   const [rows] = await pool.query(
     `SELECT u.* FROM users u
-      ${clause} ORDER BY (u.last_seen_at IS NOT NULL AND u.last_seen_at >= ?) DESC, u.name ASC, u.id ASC LIMIT ? OFFSET ?`,
+      ${clause} ORDER BY (u.last_seen_at IS NOT NULL AND u.last_seen_at >= ?) DESC,
+        GREATEST(COALESCE(u.online_since, 0), COALESCE(u.last_login_at, 0)) DESC, u.name ASC, u.id ASC LIMIT ? OFFSET ?`,
     [...args, Date.now() - ONLINE_WINDOW_MS, limit, (page - 1) * limit]
   );
   res.json({ items: rows.map(rowOut), total, page, limit });

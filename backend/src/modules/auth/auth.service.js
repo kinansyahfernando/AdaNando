@@ -2,6 +2,7 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { ONLINE_WINDOW_MS } = require('../../utils/presence');
 const env = require('../../config/env');
 const { pool } = require('../../config/database');
 const { HttpError, str } = require('../../utils/http');
@@ -146,7 +147,12 @@ const logout = async (req, user) => {
 
 // Aplikasi siswa mengirim sinyal berkala selama terbuka -> status Online di panel admin
 const ping = async (user) => {
-  await pool.query('UPDATE users SET last_seen_at = ? WHERE id = ?', [Date.now(), user.id]);
+  // online_since hanya berubah saat siswa baru muncul lagi (urutan SET penting: baca last_seen_at lama dulu)
+  const now = Date.now();
+  await pool.query(
+    'UPDATE users SET online_since = IF(last_seen_at IS NULL OR last_seen_at < ?, ?, online_since), last_seen_at = ? WHERE id = ?',
+    [now - ONLINE_WINDOW_MS, now, now, user.id]
+  );
   return { message: 'OK' };
 };
 
