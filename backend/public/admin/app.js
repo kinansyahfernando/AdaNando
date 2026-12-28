@@ -703,12 +703,16 @@ VIEWS.exams = async (arg) => {
   if (arg && arg.startsWith('report-')) return reportView(Number(arg.slice(7)));
   const { items } = await api('GET', '/admin/exams');
   main.append(pageHead('Ujian', 'Buat, jadwalkan, dan terbitkan ujian', h('button', { class: 'primary', onclick: () => { location.hash = '#/exams/new'; } }, '+ Buat Ujian')),
-    table(['Judul', 'Status', 'Jadwal', 'Soal / Durasi', 'Token', 'Peserta', ''], items.map((e) => h('tr', {},
+    table(['Judul', 'Status', 'Jadwal', 'Soal / Durasi', 'Token', 'Peserta', 'Kerjakan ulang', ''], items.map((e) => h('tr', {},
       h('td', {}, h('b', {}, e.title)), h('td', {}, phaseTag(e)),
       h('td', { class: 'nowrap' }, e.startAt ? `${fmtDate(e.startAt)} → ${fmtDate(e.endAt)}` : 'Kapan saja'),
       h('td', {}, `${e.totalQuestions} soal · ${Math.round(e.totalSeconds / 60)} mnt`),
       h('td', {}, e.accessToken ? h('span', { class: 'token' }, e.accessToken) : '—'),
       h('td', {}, `${e.attempts}` + (e.running ? ` (${e.running} aktif)` : '')),
+      h('td', {}, e.canEdit === false ? (e.allowRetake ? 'Boleh' : 'Tidak') : h('button', {
+        class: 'sm' + (e.allowRetake ? ' primary' : ''), title: 'Klik untuk mengubah',
+        onclick: guard(async () => { await api('POST', `/admin/exams/${e.id}/retake`, { allow: !e.allowRetake }); toast(e.allowRetake ? 'Siswa tidak bisa mengulang' : 'Siswa boleh mengulang'); render(); }),
+      }, e.allowRetake ? 'Boleh' : 'Tidak')),
       h('td', { class: 'right nowrap' },
         h('button', { class: 'sm', onclick: () => { location.hash = '#/monitor/' + e.id; } }, 'Pantau'), ' ',
         h('button', { class: 'sm', onclick: () => previewExam(e) }, 'Pratinjau'), ' ',
@@ -729,7 +733,7 @@ async function examForm(id) {
   const f = {
     title: h('input', { value: ex ? ex.title : '' }), desc: h('textarea', {}, ex && ex.description ? ex.description : ''),
     start: h('input', { type: 'datetime-local', value: ex ? toLocalInput(ex.startAt) : '' }), end: h('input', { type: 'datetime-local', value: ex ? toLocalInput(ex.endAt) : '' }),
-    attempts: h('input', { type: 'number', min: 0, max: 20, value: ex ? ex.maxAttempts : 1 }), viol: h('input', { type: 'number', min: 0, max: 50, value: ex ? ex.maxViolations : 1 }),
+    attempts: h('select', {}, [[1, 'Tidak, hanya sekali'], [0, 'Boleh, tanpa batas (nilai tertinggi yang dipakai)']].map(([v, l]) => h('option', { value: v, selected: (ex && ex.maxAttempts !== 1 ? 0 : 1) === v }, l))), viol: h('input', { type: 'number', min: 0, max: 50, value: ex ? ex.maxViolations : 1 }),
     sq: h('input', { type: 'checkbox', checked: ex ? ex.shuffleQuestions : true }), so: h('input', { type: 'checkbox', checked: ex ? ex.shuffleOptions : true }),
     tok: h('input', { type: 'checkbox', checked: ex ? !!ex.accessToken : true }),
     mode: h('select', {}, [['score', 'Nilai langsung tampil; pembahasan setelah ujian ditutup (disarankan)'], ['full', 'Nilai + pembahasan langsung tampil'], ['after_end', 'Nilai & pembahasan setelah ujian ditutup'], ['hidden', 'Tidak ditampilkan ke siswa']].map(([v, l]) => h('option', { value: v, selected: (ex ? ex.resultMode : 'score') === v }, l))),
@@ -809,7 +813,7 @@ async function examForm(id) {
       h('p', { class: 'muted' }, 'Bagian dikerjakan berurutan; waktu tiap bagian terpisah dan tidak bisa kembali ke bagian sebelumnya.')),
     h('div', { class: 'card' }, h('h2', {}, 'Pengamanan'),
       h('label', { class: 'inline' }, f.sq, 'Acak urutan soal tiap siswa'), h('label', { class: 'inline' }, f.so, 'Acak urutan pilihan jawaban tiap siswa'), h('label', { class: 'inline' }, f.tok, 'Wajib token ujian (dibagikan pengawas)'),
-      h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Batas pelanggaran (pindah tab/aplikasi, keluar layar penuh). 1 = langsung diakhiri (disarankan), 0 = hanya dicatat'), f.viol), h('div', {}, h('label', {}, 'Maks. percobaan per siswa (0 = tak terbatas)'), f.attempts)),
+      h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Batas pelanggaran (pindah tab/aplikasi, keluar layar penuh). 1 = langsung diakhiri (disarankan), 0 = hanya dicatat'), f.viol), h('div', {}, h('label', {}, 'Boleh mengerjakan ulang?'), f.attempts)),
       h('label', {}, 'Tampilan hasil ke siswa'), f.mode),
     h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: save }, 'Simpan'), h('button', { onclick: () => { location.hash = '#/exams'; } }, 'Batal'),
       ex && ex.accessToken ? h('span', { class: 'right' }, 'Token: ', h('span', { class: 'token' }, ex.accessToken), ' ', h('button', { class: 'sm', onclick: guard(async () => { await api('POST', `/admin/exams/${id}/token`, {}); render(); }) }, 'Buat ulang')) : null));

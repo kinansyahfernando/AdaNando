@@ -97,6 +97,7 @@ router.get('/', wrap(async (req, res) => {
       return {
         id: e.id, title: e.title, kind: e.kind, status: e.status, startAt: e.startAt, endAt: e.endAt,
         accessToken: e.accessToken, totalQuestions: totalQuestions(e), totalSeconds: totalSeconds(e),
+        allowRetake: e.maxAttempts !== 1,
         attempts: Number(r.attempts), running: Number(r.running), canEdit: canEdit(req, r),
       };
     }),
@@ -165,6 +166,16 @@ router.post('/:id/status', wrap(async (req, res) => {
   }
   await audit(req, 'exam_status', String(exam.id), `${status}${finished ? `, ${finished} dikumpulkan paksa` : ''}`);
   res.json({ message: 'Status diperbarui.', finished });
+}));
+
+// Boleh / tidak mengerjakan ulang (0 = tanpa batas, 1 = sekali). Berlaku juga untuk Try Out Mandiri.
+router.post('/:id/retake', wrap(async (req, res) => {
+  await assertCanEdit(req, req.params.id);
+  const exam = await loadExam(req.params.id);
+  const allow = (req.body || {}).allow === true;
+  await pool.query('UPDATE exams SET max_attempts = ?, updated_at = ? WHERE id = ?', [allow ? 0 : 1, Date.now(), exam.id]);
+  await audit(req, 'exam_retake', String(exam.id), allow ? 'boleh' : 'tidak');
+  res.json({ allowRetake: allow });
 }));
 
 router.post('/:id/token', wrap(async (req, res) => {

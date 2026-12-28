@@ -716,7 +716,9 @@ class _ExamCard extends StatelessWidget {
                                           ? Icons.play_circle_outline
                                           : Icons.play_arrow_rounded,
                                     ),
-                              label: Text(exam.isRunning ? 'Lanjutkan' : 'Mulai'),
+                              label: Text(exam.isRunning
+                                  ? 'Lanjutkan'
+                                  : (hasResult ? 'Kerjakan Ulang' : 'Mulai')),
                               style: FilledButton.styleFrom(
                                 backgroundColor: color,
                                 minimumSize: const Size(0, 46),

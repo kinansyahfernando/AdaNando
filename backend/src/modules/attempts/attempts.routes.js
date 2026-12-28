@@ -28,7 +28,7 @@ examsRouter.get('/', wrap(async (req, res) => {
   const user = req.user;
   const [exams] = await pool.query("SELECT * FROM exams WHERE status IN ('published','closed') ORDER BY (kind = 'tryout') DESC, COALESCE(start_at, created_at) DESC");
   const [attempts] = await pool.query(
-    "SELECT id, exam_id, status, end_reason, started_at FROM exam_attempts WHERE user_id = ? AND COALESCE(end_reason,'') <> 'reset' ORDER BY id DESC", [user.id]
+    "SELECT id, exam_id, status, end_reason, started_at, (SELECT COALESCE(SUM(s.points), 0) FROM attempt_sections s WHERE s.attempt_id = exam_attempts.id) AS points FROM exam_attempts WHERE user_id = ? AND COALESCE(end_reason,'') <> 'reset' ORDER BY id DESC", [user.id]
   );
   // Jumlah soal tersedia di bank per mapel (untuk menampilkan jumlah soal yang sebenarnya diterima)
   const [poolRows] = await pool.query(
@@ -45,6 +45,9 @@ examsRouter.get('/', wrap(async (req, res) => {
     const mine = attempts.filter((a) => a.exam_id === exam.id);
     const running = mine.find((a) => a.status === 'running');
     const last = mine[0] || null;
+    // "Lihat Hasil" membuka nilai tertinggi (bila seri, percobaan terbaru)
+    const best = mine.filter((a) => a.status === 'finished')
+      .reduce((top, a) => (!top || Number(a.points) > Number(top.points) ? a : top), null) || last;
     if (exam.status === 'closed' && !last) continue;
 
     let phase = 'open';
@@ -61,7 +64,7 @@ examsRouter.get('/', wrap(async (req, res) => {
       requiresToken: !!exam.accessToken,
       maxAttempts: exam.maxAttempts,
       runningAttemptId: running ? running.id : null,
-      lastAttemptId: last ? last.id : null,
+      lastAttemptId: best ? best.id : null,
       lastStatus: last ? last.status : null,
       canStart: phase === 'open' && !limitReached,
     });
