@@ -185,7 +185,7 @@ router.post('/multipart', imageFields, wrap(async (req, res) => {
     const n = Array.isArray(data.options) ? data.options.length : 0;
     const optionImages = Array.from({ length: n }, (_, i) => up.options[i] || null);
     const v = await validate(data, { imageUrl: up.question, optionImages });
-    await assertNotDuplicate(v, { allow: data.allowDuplicate === true });
+    await assertNotDuplicate(v);
     const id = await withTransaction((conn) => insertQuestion(conn, v, req.user.id));
     await audit(req, 'question_create', String(id), `${v.subtestId}${saved.length ? `, ${saved.length} gambar` : ''}`);
     res.status(201).json({ id, imageUrl: v.imageUrl, optionImages: v.optionImages });
@@ -531,7 +531,7 @@ router.get('/:id', wrap(async (req, res) => {
 router.post('/', wrap(async (req, res) => {
   const b = req.body || {};
   const v = await validate(b, { imageUrl: b.imageUrl, optionImages: Array.isArray(b.optionImages) ? b.optionImages : [] });
-  await assertNotDuplicate(v, { allow: b.allowDuplicate === true });
+  await assertNotDuplicate(v);
   const id = await withTransaction((conn) => insertQuestion(conn, v, req.user.id));
   await audit(req, 'question_create', String(id), v.subtestId);
   res.status(201).json({ id });

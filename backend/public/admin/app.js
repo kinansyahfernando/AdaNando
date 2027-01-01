@@ -610,8 +610,8 @@ VIEWS.questions = async () => {
         optFile.forEach((file, i) => { if (file && i < count) fd.append('optionImage' + i, file); });
         const url = q ? `/admin/questions/${q.id}/multipart` : '/admin/questions/multipart';
         try { await api(q ? 'PUT' : 'POST', url, fd); } catch (e) {
-          if (!(e.data && e.data.code === 'DUPLICATE')) throw e;
-          if (!window.confirm(`${e.message}\nTetap simpan sebagai soal baru?`)) return false;
+          if (!q || !(e.data && e.data.code === 'DUPLICATE')) throw e; // soal baru yang kembar selalu ditolak
+          if (!window.confirm(`${e.message}\nTetap simpan perubahan?`)) return false;
           fd.set('data', JSON.stringify({ ...data, allowDuplicate: true }));
           await api(q ? 'PUT' : 'POST', url, fd);
         }

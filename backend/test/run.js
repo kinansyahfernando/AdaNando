@@ -512,7 +512,7 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     if (r.status === 201 && r.json && r.json.id) createdQuestionIds.push(r.json.id);
     assert.equal(r.status, 409); assert.equal(r.json.code, 'DUPLICATE'); ok('soal ganda terdeteksi (409 DUPLICATE)');
     r = await call('POST', '/api/v1/admin/questions', { token: guru.token, body: { subtestId: 'pu', text: 'Milik guru satu ' + stamp, options: ['a', 'b'], correctIndex: 1, allowDuplicate: true } });
-    assert.equal(r.status, 201); createdQuestionIds.push(r.json.id); ok('soal ganda tetap bisa disimpan bila disetujui');
+    assert.equal(r.status, 409); ok('soal ganda tetap ditolak walau dipaksa');
 
     // pratinjau & rekap keseluruhan
     r = await call('GET', `/api/v1/admin/exams/${examId}/preview`, { token: guru.token });
