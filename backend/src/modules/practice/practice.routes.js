@@ -3,12 +3,15 @@
 // hanya saat siswa menekan "Periksa", dan hanya untuk soal berstatus latihan/semua.
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { pool } = require('../../config/database');
+const { pool, withTransaction } = require('../../config/database');
 const { HttpError, wrap, toInt, clampInt, str, parseJson } = require('../../utils/http');
 const { shuffle } = require('../exams/exams.shared');
 const { addResult } = require('../results/results.service');
 const { optionImages } = require('../../utils/qimages');
 const { authenticate, requirePasswordChanged } = require('../../middlewares/auth');
+
+// Satu soal hanya dihitung sekali per 24 jam, memakai jawaban pertama yang diperiksa.
+const WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const router = express.Router();
 router.use(authenticate, requirePasswordChanged);
@@ -47,6 +50,14 @@ router.post('/check', checkLimiter, wrap(async (req, res) => {
   if (!rows.length) throw new HttpError('Soal tidak tersedia untuk latihan.', 404);
   const q = rows[0];
   if (chosen < 0 || chosen >= parseJson(q.options, []).length) throw new HttpError('Pilihan tidak valid.');
+  const now = Date.now();
+  const cutoff = now - WINDOW_MS;
+  await pool.query(
+    `INSERT INTO practice_log (user_id, question_id, first_choice, checked_at) VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE first_choice = IF(checked_at < ?, VALUES(first_choice), first_choice),
+                             checked_at = IF(checked_at < ?, VALUES(checked_at), checked_at)`,
+    [req.user.id, id, chosen, now, cutoff, cutoff]
+  );
   res.json({ correct: chosen === q.correct_index, correctIndex: q.correct_index, explanation: q.explanation || '' });
 }));
 
@@ -73,17 +84,30 @@ router.post('/finish', wrap(async (req, res) => {
   const perSubtest = new Map();
   let correct = 0;
   let wrong = 0;
-  for (const p of picks) {
-    const q = byId.get(p.id);
-    if (!q) continue;
-    const bucket = perSubtest.get(q.subtest_id) || { total: 0, correct: 0, wrong: 0 };
-    bucket.total++;
-    if (p.chosen === q.correct_index) { bucket.correct++; correct++; } else { bucket.wrong++; wrong++; }
-    perSubtest.set(q.subtest_id, bucket);
-  }
-  for (const [subtestId, b] of perSubtest) {
-    await addResult({ userId: req.user.id, subtestId, source: 'latihan', ...b });
-  }
+  const now = Date.now();
+  const cutoff = now - WINDOW_MS;
+  await withTransaction(async (conn) => {
+    for (const p of picks) {
+      const q = byId.get(p.id);
+      if (!q) continue;
+      const key = [req.user.id, p.id];
+      await conn.query('INSERT IGNORE INTO practice_log (user_id, question_id, checked_at) VALUES (?, ?, 0)', key);
+      // klaim atomik: dua kiriman bersamaan tidak bisa menghitung soal yang sama dua kali
+      const [claim] = await conn.query(
+        'UPDATE practice_log SET counted_at = ? WHERE user_id = ? AND question_id = ? AND (counted_at IS NULL OR counted_at < ?)', [now, ...key, cutoff]
+      );
+      if (!claim.affectedRows) continue;
+      const [[log]] = await conn.query('SELECT first_choice, checked_at FROM practice_log WHERE user_id = ? AND question_id = ?', key);
+      const chosen = log.first_choice != null && Number(log.checked_at) >= cutoff ? log.first_choice : p.chosen;
+      const bucket = perSubtest.get(q.subtest_id) || { total: 0, correct: 0, wrong: 0 };
+      bucket.total++;
+      if (chosen === q.correct_index) { bucket.correct++; correct++; } else { bucket.wrong++; wrong++; }
+      perSubtest.set(q.subtest_id, bucket);
+    }
+    for (const [subtestId, b] of perSubtest) {
+      await addResult({ userId: req.user.id, subtestId, source: 'latihan', ...b, conn });
+    }
+  });
   res.json({ total: correct + wrong, correct, wrong, points: correct * 4 - wrong });
 }));
 

@@ -72,11 +72,14 @@ api.use('/exams', examsRouter);
 api.use('/attempts', attemptsRouter);
 api.use('/announcements', require('./modules/announcements/announcements.routes').publicRouter);
 
+api.use('/question-reports', require('./modules/reports/questionReports.routes').publicRouter);
+
 // Panel guru / admin
 const staff = express.Router();
 staff.use(authenticate, requirePasswordChanged, requireRole('admin', 'guru', 'pengawas'));
 staff.use('/users', require('./modules/users/users.routes'));
 staff.use('/subjects', require('./modules/subjects/subjects.routes'));
+staff.use('/question-reports', require('./modules/reports/questionReports.routes').staff);
 staff.use('/questions', require('./modules/questions/questions.routes'));
 staff.use('/exams', require('./modules/exams/exams.routes'));
 staff.use('/potensi', require('./modules/reports/potensi.routes'));

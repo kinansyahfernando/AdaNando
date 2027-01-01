@@ -134,3 +134,26 @@ CREATE TABLE IF NOT EXISTS export_files (
   created_by INT          NULL,
   created_at BIGINT       NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS practice_log (
+  user_id      INT      NOT NULL,
+  question_id  INT      NOT NULL,
+  first_choice TINYINT  NULL,
+  checked_at   BIGINT   NOT NULL,
+  counted_at   BIGINT   NULL,
+  PRIMARY KEY (user_id, question_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS question_reports (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT          NOT NULL,
+  question_id INT          NOT NULL,
+  reason      VARCHAR(20)  NOT NULL,
+  note        VARCHAR(500) NULL,
+  status      VARCHAR(10)  NOT NULL DEFAULT 'open',
+  created_at  BIGINT       NOT NULL,
+  resolved_by INT          NULL,
+  resolved_at BIGINT       NULL,
+  UNIQUE KEY uniq_user_question (user_id, question_id),
+  KEY idx_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

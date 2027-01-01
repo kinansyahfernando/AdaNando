@@ -133,6 +133,12 @@ async function assertNotDuplicate(v, { allow = false, ignoreId = 0 } = {}) {
   }
 }
 
+/** Saat edit: cek kembar hanya bila wacana / teks / kunci berubah (soal lama yang sudah kembar tetap bisa diperbaiki). */
+async function assertEditNotDuplicate(old, v) {
+  const before = dupKey(old.passage, old.text, parseJson(old.options, []), old.correct_index);
+  if (before !== dupKey(v.passage, v.text, v.options, v.correctIndex)) await assertNotDuplicate(v, { ignoreId: old.id });
+}
+
 async function insertQuestion(conn, v, userId) {
   const [r] = await conn.query(
     `INSERT INTO questions (subtest_id, passage, text, image_url, options, option_images, correct_index, explanation, difficulty, usage_type, created_by, created_at)
@@ -225,6 +231,7 @@ router.put('/:id/multipart', imageFields, wrap(async (req, res) => {
     oldImages.slice(n).forEach((u) => { if (u) toDelete.push(u); });
 
     const v = await validate(data, { imageUrl, optionImages });
+    await assertEditNotDuplicate(old, v);
     await withTransaction((conn) => conn.query(
       `UPDATE questions SET subtest_id = ?, passage = ?, text = ?, image_url = ?, options = ?, option_images = ?, correct_index = ?,
               explanation = ?, difficulty = ?, usage_type = ?, updated_at = ? WHERE id = ?`,
@@ -522,6 +529,60 @@ router.get('/', wrap(async (req, res) => {
   res.json({ items: rows.map((r) => ({ ...out(r), number: numbers.get(r.id) })), total, page, limit });
 }));
 
+// ------------------------------------------------------------------ pulihkan & aksi massal
+/** Tolak bila soal yang akan dipulihkan sama dengan soal aktif (atau sesama yang dipulihkan). */
+async function assertRestorable(rows) {
+  const seen = await dupIndex();
+  for (const r of rows.filter((x) => !x.is_active)) {
+    const k = dupKey(r.passage, r.text, parseJson(r.options, []), r.correct_index);
+    if (k && seen.has(k)) throw new HttpError(`Soal id ${r.id} kembar dengan soal yang aktif, tidak bisa dipulihkan.`, 409);
+    if (k) seen.set(k, { id: r.id });
+  }
+}
+
+router.get('/deleted', wrap(async (req, res) => {
+  const limit = clampInt(req.query.limit, 1, 500, 30);
+  const page = clampInt(req.query.page, 1, 100000, 1);
+  const [[{ total }]] = await pool.query('SELECT COUNT(*) AS total FROM questions WHERE is_active = 0');
+  const [rows] = await pool.query('SELECT * FROM questions WHERE is_active = 0 ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?', [limit, (page - 1) * limit]);
+  res.json({ items: rows.map(out), total, page, limit });
+}));
+
+router.post('/:id/restore', wrap(async (req, res) => {
+  const id = toInt(req.params.id, 0);
+  const [rows] = await pool.query('SELECT * FROM questions WHERE id = ? AND is_active = 0', [id]);
+  if (!rows.length) throw new HttpError('Soal terhapus tidak ditemukan.', 404);
+  assertOwner(req, rows[0]);
+  await assertRestorable(rows);
+  await pool.query('UPDATE questions SET is_active = 1, updated_at = ? WHERE id = ?', [Date.now(), id]);
+  await audit(req, 'question_restore', String(id));
+  res.json({ message: 'Dipulihkan.' });
+}));
+
+// body: { ids: [..], action: 'delete' | 'restore' | 'subject' | 'usage', value }
+router.post('/bulk', wrap(async (req, res) => {
+  const b = req.body || {};
+  const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map((x) => toInt(x, 0)).filter((x) => x > 0))];
+  if (!ids.length || ids.length > 500) throw new HttpError('Pilih 1 sampai 500 soal.');
+  const [rows] = await pool.query('SELECT * FROM questions WHERE id IN (?)', [ids]);
+  if (rows.length !== ids.length) throw new HttpError('Sebagian soal tidak ditemukan.', 404);
+  rows.forEach((r) => assertOwner(req, r));
+
+  let column; let value;
+  if (b.action === 'delete') [column, value] = ['is_active', 0];
+  else if (b.action === 'restore') { await assertRestorable(rows); [column, value] = ['is_active', 1]; }
+  else if (b.action === 'usage' && USAGES.includes(b.value)) [column, value] = ['usage_type', b.value];
+  else if (b.action === 'subject') {
+    const [s] = await pool.query('SELECT id FROM subtests WHERE id = ?', [str(b.value, 20)]);
+    if (!s.length) throw new HttpError('Mapel / subtes tidak ditemukan.');
+    [column, value] = ['subtest_id', s[0].id];
+  } else throw new HttpError('Aksi massal tidak valid.');
+
+  await pool.query(`UPDATE questions SET ${column} = ?, updated_at = ? WHERE id IN (?)`, [value, Date.now(), ids]);
+  await audit(req, `question_bulk_${b.action}`, `${ids.length} soal`);
+  res.json({ updated: ids.length });
+}));
+
 router.get('/:id', wrap(async (req, res) => {
   const [rows] = await pool.query('SELECT * FROM questions WHERE id = ? AND is_active = 1', [toInt(req.params.id, 0)]);
   if (!rows.length) throw new HttpError('Soal tidak ditemukan.', 404);
@@ -548,6 +609,7 @@ router.put('/:id', wrap(async (req, res) => {
   const imageUrl = b.imageUrl !== undefined ? b.imageUrl : old.image_url;
   const optionImages = Array.isArray(b.optionImages) ? b.optionImages : imagesOf(old, parseJson(old.options, []).length);
   const v = await validate(b, { imageUrl, optionImages });
+  await assertEditNotDuplicate(old, v);
   await withTransaction((conn) => conn.query(
     `UPDATE questions SET subtest_id = ?, passage = ?, text = ?, image_url = ?, options = ?, option_images = ?, correct_index = ?,
             explanation = ?, difficulty = ?, usage_type = ?, updated_at = ? WHERE id = ?`,

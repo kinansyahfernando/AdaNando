@@ -374,7 +374,7 @@ const login = async (id, password) => (await call('POST', '/api/v1/auth/login', 
     r = await call('POST', '/api/v1/practice/check', { token: tokB, body: { questionId: latihanId, chosenIndex: 0 } });
     assert.equal(r.json.correct, true); ok('periksa jawaban latihan oleh server');
     r = await call('POST', '/api/v1/practice/finish', { token: tokB, body: { answers: [{ questionId: latihanId, chosenIndex: 1 }, { questionId: ids[0], chosenIndex: 0 }] } });
-    assert.equal(r.json.total, 1); assert.equal(r.json.wrong, 1); ok('hasil latihan dinilai server (soal ujian diabaikan)');
+    assert.equal(r.json.total, 1); assert.equal(r.json.correct, 1); ok('hasil latihan memakai jawaban pertama yang diperiksa (soal ujian diabaikan)');
     r = await call('GET', '/api/v1/results/history', { token: tokB });
     assert.ok(r.json.items.length >= 2); ok('riwayat Potensi terisi');
 

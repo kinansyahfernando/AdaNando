@@ -156,7 +156,7 @@ router.delete('/:id', wrap(async (req, res) => {
   try {
     await conn.beginTransaction();
     await conn.query('DELETE FROM attempt_sections WHERE attempt_id IN (SELECT id FROM exam_attempts WHERE user_id = ?)', [id]);
-    for (const table of ['violation_logs', 'exam_attempts', 'tryout_attempts', 'practice_results', 'room_players']) {
+    for (const table of ['violation_logs', 'exam_attempts', 'tryout_attempts', 'practice_results', 'practice_log', 'question_reports', 'room_players']) {
       await conn.query(`DELETE FROM ${table} WHERE user_id = ?`, [id]);
     }
     // Room yang dibuat siswa ini: yang masih menunggu ditutup. Riwayat peserta lain tetap ada.
